@@ -1,0 +1,40 @@
+name = "gemma-4-e4b"
+
+[reference]
+repo_id = "google/gemma-4-E4B-it"
+revision = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+
+[protocol]
+ctx = 2048
+stride = 2048
+tokens = 65536
+top_k = 64
+dtype = "bf16"
+seed = 0
+exact_windows = 4
+
+[[quants]]
+name = "unsloth-bnb-4bit"
+[quants.model]
+repo_id = "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit"
+revision = "6f10b2aa522ba471321d8246fd71a3dfa8c5b9a2"
+
+[[corpora]]
+name = "wikitext2"
+repo_id = "Salesforce/wikitext"
+revision = "b08601e04326c79dfdd32d625aee71d232d685c3"
+config = "wikitext-2-raw-v1"
+split = "test"
+
+[[corpora]]
+name = "c4"
+repo_id = "allenai/c4"
+revision = "1588ec454efa1a09f29cd18ddd04fe05fc8653a2"
+config = "en"
+split = "validation"
+
+[[corpora]]
+name = "python"
+repo_id = "codeparrot/codeparrot-clean-valid"
+revision = "4db92d2ec0c1b4c41eeb439cfae16854511d9dcd"
+split = "train"

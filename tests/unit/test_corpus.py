@@ -1,0 +1,116 @@
+"""Unit tests for adapters.corpus: window cutting, the pinned-slice guard, and the streaming budget."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+import torch
+
+from llm_quantization_quality_eval.adapters import corpus
+from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus, cut_windows
+from llm_quantization_quality_eval.core.platform.errors import ConfigError
+from llm_quantization_quality_eval.core.schema import CorpusName, CorpusRef, Dtype, EvalProtocol
+
+_PROTOCOL = EvalProtocol(ctx=8, stride=8, tokens=8 * 40, top_k=4, dtype=Dtype.FP32, seed=1)
+
+
+def test_cut_windows_steps_by_stride_and_drops_the_partial_tail() -> None:
+    got = cut_windows(list(range(20)), ctx=8, stride=4, tokens=20)
+    assert got.shape == (4, 8)
+    assert got[1].tolist() == list(range(4, 12))
+    assert got.dtype == torch.int64
+
+
+def test_cut_windows_reads_only_the_first_tokens() -> None:
+    got = cut_windows(list(range(100)), ctx=4, stride=4, tokens=10)
+    assert got.tolist() == [[0, 1, 2, 3], [4, 5, 6, 7]]
+
+
+def test_cut_windows_refuses_fewer_tokens_than_one_window() -> None:
+    with pytest.raises(ConfigError, match="fewer than one window of 8"):
+        _ = cut_windows([1, 2, 3], ctx=8, stride=8, tokens=100)
+
+
+class _Tokenizer:
+    def __call__(self, text: str, add_special_tokens: bool) -> dict[str, list[int]]:
+        assert add_special_tokens is False
+        return {"input_ids": [len(word) for word in text.split()]}
+
+
+def _patch_sources(
+    monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, str]], seen: dict[str, object]
+) -> None:
+    def fake_load(repo: str, config: str | None, **kwargs: object) -> Iterator[dict[str, str]]:
+        seen.update(repo=repo, config=config, **kwargs)
+        return iter(rows)
+
+    monkeypatch.setattr(corpus, "load_dataset", fake_load)
+    monkeypatch.setattr(
+        corpus.AutoTokenizer, "from_pretrained", staticmethod(lambda _name: _Tokenizer())
+    )
+
+
+def test_windows_streams_the_pinned_slice_and_cuts_token_windows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, object] = {}
+    _patch_sources(monkeypatch, [{"text": "aa bb cc dd " * 100}] * 10, seen)
+    got = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], "org/ref", _PROTOCOL)
+    assert got.shape == (40, 8)
+    assert seen["repo"] == "Salesforce/wikitext"
+    assert seen["streaming"] is True
+    assert seen["revision"] == PINNED_CORPORA[CorpusName.WIKITEXT2].revision
+    assert "data_files" not in seen
+
+
+def test_c4_reads_only_the_first_validation_shard(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+    _patch_sources(monkeypatch, [{"text": "aa bb cc dd " * 100}] * 10, seen)
+    _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.C4], "org/ref", _PROTOCOL)
+    assert seen["data_files"] == {"validation": "en/c4-validation.00000-of-00008.json.gz"}
+
+
+def test_python_corpus_reads_the_content_column(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+    _patch_sources(monkeypatch, [{"content": "aa bb cc dd " * 100}] * 10, seen)
+    got = HfCorpus().windows(PINNED_CORPORA[CorpusName.PYTHON], "org/ref", _PROTOCOL)
+    assert got.shape[1] == 8
+
+
+def test_streaming_stops_at_the_character_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    consumed: list[int] = []
+
+    def rows() -> Iterator[dict[str, str]]:
+        for i in range(10_000):
+            consumed.append(i)
+            yield {"text": "x" * 1000}
+
+    monkeypatch.setattr(corpus, "load_dataset", lambda *_a, **_k: rows())
+    text = corpus._stream_text(PINNED_CORPORA[CorpusName.WIKITEXT2], "text", max_chars=5000)
+    assert len(consumed) < 10
+    assert len(text) >= 5000
+
+
+def test_an_unpinned_revision_is_refused_before_any_download(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def no_download(*_a: object, **_k: object) -> None:
+        raise AssertionError("must not stream")
+
+    monkeypatch.setattr(corpus, "load_dataset", no_download)
+    pinned = PINNED_CORPORA[CorpusName.WIKITEXT2]
+    other = CorpusRef(
+        name=pinned.name,
+        repo_id=pinned.repo_id,
+        revision="f" * 40,
+        config=pinned.config,
+        split="test",
+    )
+    with pytest.raises(ConfigError, match="not the pinned slice"):
+        _ = HfCorpus().windows(other, "org/ref", _PROTOCOL)
+
+
+def test_a_corpus_that_is_too_short_raises(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _patch_sources(monkeypatch, [{"text": "aa bb"}], {})
+    with pytest.raises(ConfigError, match="fewer than one window"):
+        _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], "org/ref", _PROTOCOL)
