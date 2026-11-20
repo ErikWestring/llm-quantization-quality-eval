@@ -1,0 +1,26 @@
+name = "demo-cpu"
+
+[reference]
+repo_id = "Qwen/Qwen3.5-0.8B"
+revision = "2fc06364715b967f1860aea9cf38778875588b17"
+
+[protocol]
+ctx = 128
+stride = 128
+tokens = 4096
+top_k = 64
+dtype = "fp32"
+seed = 0
+
+[[quants]]
+name = "rtn-int4"
+[quants.model]
+repo_id = "local/rtn-int4"
+revision = "2fc06364715b967f1860aea9cf38778875588b17"
+
+[[corpora]]
+name = "wikitext2"
+repo_id = "Salesforce/wikitext"
+revision = "b08601e04326c79dfdd32d625aee71d232d685c3"
+config = "wikitext-2-raw-v1"
+split = "test"

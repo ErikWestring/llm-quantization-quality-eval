@@ -1,0 +1,39 @@
+name = "qwen3.5-4b-wikitext"
+
+[reference]
+repo_id = "Qwen/Qwen3.5-4B"
+revision = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+
+[protocol]
+ctx = 2048
+stride = 2048
+tokens = 65536
+top_k = 64
+dtype = "bf16"
+seed = 0
+exact_windows = 4
+
+[[quants]]
+name = "fp8-dynamic"
+[quants.model]
+repo_id = "RedHatAI/Qwen3.5-4B-FP8-dynamic"
+revision = "397b7ba47a99b3221ebfc0cfc5a279118cb733ad"
+
+[[quants]]
+name = "gptq-w4a16"
+[quants.model]
+repo_id = "RedHatAI/Qwen3.5-4B-quantized.w4a16"
+revision = "7a613872f394578b0b52b683ff4ac47516b4bcaf"
+
+[[quants]]
+name = "autoround-int4"
+[quants.model]
+repo_id = "Intel/Qwen3.5-4B-int4-AutoRound"
+revision = "0a857215cab37e8caa857a053005a73cf98ff2c4"
+
+[[corpora]]
+name = "wikitext2"
+repo_id = "Salesforce/wikitext"
+revision = "b08601e04326c79dfdd32d625aee71d232d685c3"
+config = "wikitext-2-raw-v1"
+split = "test"

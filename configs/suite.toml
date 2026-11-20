@@ -1,0 +1,2 @@
+# The shipped GPU configs, run in order by `qeval run-all`.
+configs = ["qwen3.5-4b.toml", "gemma-4-e4b.toml"]
