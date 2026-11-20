@@ -1,0 +1,82 @@
+"""Full-vocabulary reference traces on disk: the exact-KL companion of the top-k teacher cache.
+
+One safetensors file per (cache key, corpus, window) holding the reference's float32 log-probs
+[T, V]. The file metadata carries a digest of the window's token ids, so a trace made from other
+tokens raises CacheMismatch instead of being scored against. Traces are large (a 262k-vocab model is
+~1 GB per 1024-token window), so callers keep the window count small and `drop` them after scoring."""
+
+import os
+import shutil
+from collections.abc import Sequence
+from pathlib import Path
+
+import torch
+from safetensors import safe_open
+from safetensors.torch import save_file
+
+from llm_quantization_quality_eval.adapters.teacher.teacher_cache import tokens_digest
+from llm_quantization_quality_eval.adapters.teacher.teacher_runner import require_host_storage
+from llm_quantization_quality_eval.core.scoring.judge_errors import CacheMismatch, NoTeacherCache
+from llm_quantization_quality_eval.core.scoring.judge_models import CacheKey, ShardId
+
+__all__ = ["FullTraceStore"]
+
+_FLOAT32_BYTES = 4
+_LOGPROB_DIMS = 2  # [tokens, vocabulary]
+_TENSOR = "logprobs"
+_DIGEST = "tokens_sha256"
+
+
+class FullTraceStore:
+    """Writes, reads and drops the full-vocabulary traces under `<root>/full/`."""
+
+    def __init__(self, root: Path) -> None:
+        self._root: Path = root / "full"
+
+    def require_space(self, windows: int, positions: int, vocab_size: int) -> None:
+        """Raise HostStorageInsufficient unless `windows` traces of [positions, vocab_size] fit on disk."""
+        self._root.mkdir(parents=True, exist_ok=True)
+        require_host_storage(self._root, windows * positions * vocab_size * _FLOAT32_BYTES)
+
+    def _path(self, key: CacheKey, shard: ShardId, index: int) -> Path:
+        return self._root / key / f"{shard}-{index}.safetensors"
+
+    def save(
+        self,
+        key: CacheKey,
+        shard: ShardId,
+        index: int,
+        token_ids: Sequence[int],
+        logprobs: torch.Tensor,
+    ) -> None:
+        """Write one window's float32 log-probs [T, V] atomically."""
+        if logprobs.dtype != torch.float32 or logprobs.ndim != _LOGPROB_DIMS:
+            raise ValueError(
+                f"a trace is float32 [T, V], got {logprobs.dtype} {tuple(logprobs.shape)}"
+            )
+        path = self._path(key, shard, index)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(f"{path.name}.partial")
+        save_file(
+            {_TENSOR: logprobs.cpu().contiguous()},
+            str(partial),
+            metadata={_DIGEST: tokens_digest([token_ids])},
+        )
+        os.replace(partial, path)
+
+    def load(
+        self, key: CacheKey, shard: ShardId, index: int, token_ids: Sequence[int]
+    ) -> torch.Tensor:
+        """The window's trace; NoTeacherCache when missing, CacheMismatch when made from other tokens."""
+        path = self._path(key, shard, index)
+        if not path.exists():
+            raise NoTeacherCache(f"no full-vocabulary trace at {path}")
+        with safe_open(str(path), framework="pt") as handle:
+            stored = (handle.metadata() or {}).get(_DIGEST)
+            if stored != tokens_digest([token_ids]):
+                raise CacheMismatch(f"trace {path} was made from other tokens")
+            return handle.get_tensor(_TENSOR)
+
+    def drop(self, key: CacheKey) -> None:
+        """Free the disk of every trace under `key`."""
+        shutil.rmtree(self._root / key, ignore_errors=True)
