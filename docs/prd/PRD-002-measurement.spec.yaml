@@ -1,0 +1,204 @@
+prd_id: PRD-002
+title: "Measurement of quality loss"
+status: Approved
+owner: maintainers
+profile: M
+target_type: cli
+objective: "A reader comparing quantized checkpoints of one model gets, for each checkpoint, its divergence from the reference with an interval and a noise floor, so that a loss smaller than the measurement can resolve is not read as damage: a quant whose divergence cannot be told from the noise floor is labelled 'within noise'."
+summary: "The measurement core scores each quantized checkpoint against its BF16 reference on fixed text windows: divergence, top-1 agreement and perplexity change, each with a bootstrap interval, plus a noise floor measured from the reference against itself. Child of PRD-001 (umbrella). Reports are PRD-004; the command line is PRD-005."
+problem_statement: "Public quantization comparisons commonly report one perplexity or divergence number per checkpoint without an interval or a noise floor. No count of such comparisons has been measured; what would be measured is the share of sampled published comparisons that state an interval. Without an interval and a noise floor a reader cannot tell a real loss from run-to-run numeric variation."
+product_goals:
+  - "Every measured value carries its uncertainty."
+  - "A loss is called real only when it exceeds the measured noise floor."
+  - "The same pinned inputs give the same numbers on rerun on the same hardware and software."
+users_and_use_cases:
+  - "As an evaluator, I want KL divergence and top-1 agreement per quant, so that I see damage a matching perplexity hides"
+  - "As an evaluator, I want each quant's loss against the reference labelled within or above the noise floor, so that I do not read noise as damage"
+  - "As a reader of a published table, I want to know which model and text revisions were scored, so that I can reproduce the numbers"
+non_goals:
+  - "Task accuracy or benchmark scores (never)."
+  - "Speed, memory or throughput measurement (never)."
+  - "A winner, ranking or recommendation among quants (never)."
+  - "Scoring on an untouched holdout corpus."
+  - "Quantizing a model; checkpoints are inputs (never)."
+constraints:
+  - "Quantized and reference models are scored on identical token windows."
+  - "Model and text revisions are pinned by full 40-character commit hash."
+  - "A corpus yields at least 30 windows (MIN_SUBSETS, the floor below which the bootstrap interval is not trusted; the run configuration is refused otherwise)."
+  - "Window length (ctx), stride, top-k and seed are protocol settings of the run configuration; the window is the resampling unit and the default seed is 0."
+  - "The measurement maths reads no files and no environment; the stored reference result of FR-8 is supplied to it by the caller."
+functional_requirements:
+  - id: FR-1
+    priority: MUST
+    text: "For each quant and corpus the run measures mean divergence from the reference, top-1 agreement with the reference and perplexity change, each over the same text windows as the reference. A quant whose scores are bit-identical to the reference on every window is refused instead of scored. (Goal 2 - Damage that perplexity hides)"
+  - id: FR-2
+    priority: MUST
+    text: "Each of the three means of FR-1 (divergence, top-1 agreement, perplexity change), and the noise floor each carry a 95 % bias-corrected accelerated bootstrap interval resampled over text windows, 10,000 resamples, fixed seed (default 0). (Goal 1 - Honest difference)"
+  - id: FR-3
+    priority: MUST
+    text: "The run measures a noise floor, with its own interval over windows, by scoring the reference against itself at batch size 1 and at a larger batch size (2, AA_BATCH_SIZE), and states each quant's divergence as a multiple of the floor's mean. (Goal 1 - Honest difference)"
+  - id: FR-4
+    priority: MUST
+    text: "A quant whose divergence interval has its lower bound at or below the upper bound of the noise floor's interval is labelled 'within noise'; any other quant is labelled 'above noise'. The label uses these intervals only. (Goal 1 - Honest difference)"
+  - id: FR-5
+    priority: MUST
+    text: "Every quant is measured against the reference only. The run computes no paired difference, p-value, verdict or ranking between quants; each quant's numbers stand on their own. (Goal 1 - Honest numbers)"
+  - id: FR-6
+    priority: MUST
+    text: "A run with the same pinned revisions, settings and seed produces the same measured values on rerun on the same machine and software versions; across hardware or kernels the values may differ by the noise floor's order, and the repository does not assert more. (Goal 3 - Reproducible)"
+  - id: FR-7
+    priority: MUST
+    text: "A model or text revision given as anything but a full 40-character commit hash is refused before any model is loaded. (Goal 3 - Reproducible)"
+  - id: FR-8
+    priority: MUST
+    text: "A reference result stored for earlier use is reused only when model, text, window settings and precision (the dtype) all match. A changed identity is a miss and is recomputed. A stored result whose contents contradict its key is refused: the run fails with an error. (Goal 3 - Reproducible)"
+  - id: FR-9
+    priority: MUST
+    text: "Results whose divergence is within the noise floor stay in the stored results with their numbers. (Goal 5 - Misses kept)"
+  - id: FR-10
+    priority: SHOULD
+    text: "Each result records the calibration text name of its quant, and the result carries a `calibration_overlap` field listing each scored corpus whose name equals that calibration set (the flag; no warning or failure is raised). (Goal 4 - Limits first)"
+  - id: FR-11
+    priority: MUST
+    text: "A scoring pass that produces a non-finite divergence, top-1 or perplexity value for any window fails the run with an error naming the metric, the first affected window indices and the count of affected windows, and stores no result for it. (Goal 4 - Limits first)"
+  - id: FR-12
+    priority: SHOULD
+    text: "Besides the mean, each result records the median, 99th percentile, 99.9th percentile and maximum of the per-token divergence (the KL at one token position, before averaging over a window), so rare large errors stay visible. (Goal 2 - Damage that perplexity hides)"
+non_functional_requirements:
+  - id: NFR-1
+    text: "Interval estimates are stable: two resamplings of the same values with different seeds (a test-only comparison; a run always uses its one fixed seed) agree on interval width."
+    threshold: "|width_a - width_b| / mean(width_a, width_b) <= 5 % at the default 10,000 resamples"
+    risk: medium
+    verified_by: "test_interval_width_is_stable_across_resampling_seeds"
+acceptance_criteria:
+  - id: AC-1.1
+    parent_fr: FR-1
+    given: "a reference and a quant that return identical outputs on every window"
+    when: "the quant is scored"
+    then: "the run refuses the quant as identical to the reference instead of reporting a score"
+    verified_by: "tests/unit/test_run_eval.py::test_unquantized_clone_is_refused"
+  - id: AC-1.2
+    parent_fr: FR-1
+    given: "a quant whose outputs differ from the reference on some windows"
+    when: "the quant is scored"
+    then: "mean divergence is greater than 0 and top-1 agreement is less than 1"
+    verified_by: "tests/unit/test_run_eval.py::test_more_noise_means_more_kl_and_results_validate"
+  - id: AC-1.3
+    parent_fr: FR-1
+    given: "a corpus with fewer than 30 windows"
+    when: "scoring starts"
+    then: "the configuration is refused before any model is loaded and no result is stored"
+    verified_by: "tests/unit/test_failure_paths.py::test_too_few_windows_for_the_bootstrap_is_refused"
+  - id: AC-2.1
+    parent_fr: FR-2
+    given: "per-window divergences with a non-zero spread"
+    when: "the interval is computed"
+    then: "lower < mean < upper"
+    verified_by: "test_interval_with_spread_brackets_its_mean_strictly"
+  - id: AC-2.2
+    parent_fr: FR-2
+    given: "per-window divergences that are all equal"
+    when: "the interval is computed"
+    then: "lower == mean == upper"
+    verified_by: "tests/unit/test_bootstrap_ci.py::test_constant_values_give_point_interval"
+  - id: AC-3.1
+    parent_fr: FR-3
+    given: "a completed run"
+    when: "the results are read"
+    then: "a noise floor value greater than or equal to 0 is present and every quant states a floor multiple"
+    verified_by: "tests/unit/test_run_eval.py::test_noise_floor_rescores_the_reference_at_a_second_batch_size"
+  - id: AC-3.2
+    parent_fr: FR-3
+    given: "a noise floor of 0"
+    when: "a floor multiple is computed"
+    then: "the divisor of the floor multiple is raised to a fixed resolution of 1e-7 nats, so the multiple is always defined and no division error is raised; the stored floor keeps its measured value"
+    verified_by: "test_a_zero_floor_is_divided_at_the_resolution_and_stored_as_measured"
+  - id: AC-4.1
+    parent_fr: FR-4
+    given: "a quant whose divergence interval lies wholly at or below the upper bound of the noise floor's interval"
+    when: "the result is labelled"
+    then: "the label reads within noise"
+    verified_by: "tests/integration/test_report.py::test_rows_say_whether_they_are_within_the_noise_floor"
+  - id: AC-4.2
+    parent_fr: FR-4
+    given: "a quant whose divergence interval has its lower bound above the upper bound of the noise floor's interval"
+    when: "the result is labelled"
+    then: "the label reads above noise"
+    verified_by: "tests/integration/test_report.py::test_rows_say_whether_they_are_within_the_noise_floor"
+  - id: AC-4.3
+    parent_fr: FR-4
+    given: "a quant whose divergence interval has its lower bound at or below the upper bound of the noise floor's interval and its upper bound above it"
+    when: "the result is labelled"
+    then: "the label reads within noise"
+    verified_by: "tests/integration/test_report.py::test_a_row_inside_the_floor_is_labelled_within_noise"
+  - id: AC-5.1
+    parent_fr: FR-5
+    given: "three quants and one corpus"
+    when: "the run completes"
+    then: "the results hold one score per quant, measured against the reference, and no field that relates one quant to another"
+    verified_by: "test_three_quants_hold_independent_scores_against_the_reference"
+  - id: AC-6.1
+    parent_fr: FR-6
+    given: "two runs on the same hardware with the same pinned revisions, settings and seed"
+    when: "their results are compared"
+    then: "the resampling step returns identical interval bounds for the same values and seed"
+    verified_by: "tests/unit/test_bootstrap_ci.py::test_unweighted_is_plain_mean_and_seed_is_deterministic"
+  - id: AC-7.1
+    parent_fr: FR-7
+    given: "a revision given as a branch name or a 7-character prefix instead of a full 40-character commit hash"
+    when: "the run starts"
+    then: "the run is refused with an error naming the revision and no model is loaded"
+    verified_by: "tests/unit/test_schema.py::test_unpinned_revision_is_refused"
+  - id: AC-8.1
+    parent_fr: FR-8
+    given: "a stored reference result whose text (token ids) differs from the current run; model, window-setting and dtype mismatches are not separately tested"
+    when: "the run starts"
+    then: "the reference is recomputed under a different key and the stored one is not used"
+    verified_by: "tests/unit/test_teacher_cache.py::test_different_token_ids_get_a_different_key"
+  - id: AC-8.2
+    parent_fr: FR-8
+    given: "a stored reference result whose model, text, window settings and precision all match"
+    when: "the run starts"
+    then: "the stored shard is reused unchanged and not rebuilt; the noise-floor rescoring pass of FR-3 is separate and is still performed"
+    verified_by: "tests/unit/test_teacher_cache.py::test_rebuild_reuses_shard_and_mismatch_raises; tests/unit/test_run_eval.py::test_second_run_reuses_the_teacher_cache"
+  - id: AC-8.3
+    parent_fr: FR-8
+    given: "a stored shard that was written under a different key"
+    when: "the run starts"
+    then: "the run fails with a cache-mismatch error"
+    verified_by: "tests/unit/test_teacher_cache.py::test_rebuild_reuses_shard_and_mismatch_raises"
+  - id: AC-9.1
+    parent_fr: FR-9
+    given: "a pair whose difference is zero, negative, or positive with an interval that spans 0 (a null or inconclusive pair)"
+    when: "results are stored"
+    then: "the difference and its interval are present in the stored results"
+    verified_by: "test_null_and_inconclusive_pairs_keep_their_difference_and_interval, test_a_barely_noisy_quant_is_stored_with_its_numbers"
+  - id: AC-10.1
+    parent_fr: FR-10
+    given: "a quant whose calibration set name equals a scored corpus name"
+    when: "its result is stored"
+    then: "the stored result lists that corpus in its `calibration_overlap` field (no warning or failure is raised)"
+    verified_by: "test_calibration_set_equal_to_a_scored_corpus_is_listed_as_overlap"
+  - id: AC-11.1
+    parent_fr: FR-11
+    given: "a scoring pass where one window's divergence is NaN"
+    when: "the pass finishes"
+    then: "the run fails with an error naming the metric, the first window indices and the count, and no result is stored"
+    verified_by: "tests/unit/test_run_eval.py::test_nan_quant_outputs_are_refused_with_the_windows_named"
+  - id: AC-12.1
+    parent_fr: FR-12
+    given: "a scored quant"
+    when: "its result is stored"
+    then: "the stored corpus score holds median, 99th percentile, 99.9th percentile and maximum per-token divergence"
+    verified_by: "test_stored_score_holds_median_p99_p999_and_max_in_order"
+success_metrics:
+  - id: SM-1
+    signal: "Share of stored quant results that carry an interval and a floor multiple"
+    baseline: "none before the first real run"
+    computed_by: "not computed: no results store across runs exists"
+    guardrail: "100 % of stored results"
+    decision_rule: "applies to a release: if below 100 % then -> don't ship. The metric is not computed"
+open_questions:
+  - {id: OQ-1, text: "Is a quant labelled not distinguishable when the interval touches the floor exactly?", owner: maintainers, blocking: false, resolve_by: G-DS, decided: true, decision: "an interval whose lower bound is at or below the upper bound of the noise floor's interval is labelled within noise, so touching that bound counts as within noise"}
+dependencies:
+  - "PRD-001"
