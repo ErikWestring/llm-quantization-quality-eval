@@ -1,0 +1,13 @@
+adr_id: ADR-0002
+status: accepted
+deciders: [maintainers]
+reversibility: type-2
+implements: PRD-002
+downstream_targets: [DS-001 DSN-2, DS-002 DSN-2]
+supersedes: null
+superseded_by: null
+related: [ADR-0001]
+resolves: ["PRD-002 AC-3.1", "PRD-002 AC-3.2", "PRD-002 AC-4.1", "PRD-002 AC-4.3"]
+amends: []
+decided_by: []
+tags: [noise-floor]
