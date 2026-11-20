@@ -1,0 +1,277 @@
+prd_id: PRD-004
+title: "Reporting and reproducibility"
+status: Approved
+owner: maintainers
+profile: M
+target_type: cli
+objective: "A reader of a finished run gets the full measured result as validated files and can rebuild its report on a machine with no GPU, so a published quantization table can be re-derived and checked by anyone who holds the run folder."
+summary: "Every run leaves one folder holding a human-readable report, a schema-validated results record and a per-window record. The report can be regenerated from the stored records alone. Runs are logged, written atomically and indexed. Child of PRD-001 (umbrella); the CLI surface is PRD-005."
+problem_statement: "Public quantization comparisons rarely ship the files needed to re-derive their tables. No count of such comparisons has been measured; what would be measured is the share of sampled published comparisons that ship per-sample data. Without stored per-window values a report cannot be rebuilt or audited without rerunning hours of GPU work."
+product_goals:
+  - "A run folder is self-sufficient: it reproduces its own headline report (not the layer views, see non-goals) with no GPU and no download."
+  - "A stored record that is damaged, partial or from another run is refused by name rather than rendered."
+  - "A failed or interrupted run never leaves a half-written file that looks like a result."
+users_and_use_cases:
+  - "As an evaluator, I want to read one report per run, so that I see measured values, intervals and the noise floor without opening raw data"
+  - "As a reader without a GPU, I want to regenerate a report from a run folder, so that I can check a published table"
+  - "As an operator of a long suite, I want every run logged, so that a failure hours in can be diagnosed afterwards"
+non_goals:
+  - "A winner, ranking or recommendation in any report (never)."
+  - "Rebuilding the per-layer views (layer tables, heatmaps) from stored records alone."
+  - "Per-phase start, end and duration records in the event log."
+  - "Hosting, publishing or versioning run folders (never)."
+  - "Reports of tasks other than quality loss, such as speed or memory (never)."
+constraints:
+  - "Report, regeneration and index work on a machine with no GPU and no network."
+  - "No stored record is trusted unvalidated."
+functional_requirements:
+  - id: FR-1
+    priority: MUST
+    text: "A successful run leaves in its run folder a report, a results record and a per-window record, and the run fails if any of the three is missing or empty. (Goal: Reproducible pinned results)"
+  - id: FR-2
+    priority: MUST
+    text: "The report shows, per corpus, each quant's measured values with confidence intervals and as a multiple of the noise floor, in the order the quants were configured, with a disclaimer that a lower value does not make a quant better, and never ranks or recommends. (Goal: Honest measurement)"
+  - id: FR-3
+    priority: MUST
+    text: "The report states the reference revision, the noise floor, the notes attached to each quant, the caveats that fired and the software environment of the run. (Goal: Honest measurement)"
+  - id: FR-4
+    priority: MUST
+    text: "A report can be regenerated from a run folder with no GPU and no download, and the regenerated report states the same measured values as the original. (Goal: Reproducible pinned results)"
+  - id: FR-5
+    priority: MUST
+    text: "Regeneration refuses a run folder whose per-window record is absent, damaged, lacks a configured quant or corpus, or disagrees with the results record, and names the problem. (Goal: Loud, specific failure)"
+  - id: FR-6
+    priority: MUST
+    text: "A stored record that is unreadable, of an unsupported schema version, or inconsistent with its run configuration (a configured corpus missing, quants not in configured order) is refused with an error naming the file. The suite runner is the exception: it treats such a results record as not finished and reruns the config over the old folder. (Goal: Loud, specific failure)"
+  - id: FR-7
+    priority: MUST
+    text: "Every text output file (report, results record, layer table, index, FAILED note) is written whole or not at all: an interrupted or failed write leaves no partial file and keeps any earlier version. (Goal: Reproducible pinned results)"
+  - id: FR-8
+    priority: MUST
+    text: "Every command logs its events at a chosen level to the console and optionally to a file, and an unknown level is refused. (Goal: Loud, specific failure)"
+  - id: FR-9
+    priority: MUST
+    text: "Every run writes a log (run.jsonl) in its own run folder with one timestamped record per log event, including every resolved model revision and every error with context before it is raised. (Goal: Loud, specific failure)"
+  - id: FR-10
+    priority: MUST
+    text: "A single run (`qeval run`) that raises an exception still leaves a FAILED note in its run folder holding the error and its traceback, and a later successful single run in the same folder removes the note; an interrupt such as Ctrl-C (KeyboardInterrupt, SystemExit) leaves no note. If writing the note itself fails, that error masks the original one. The suite runner neither writes nor clears a note. (Goal: Loud, specific failure)"
+  - id: FR-11
+    priority: SHOULD
+    text: "An index lists every run folder that holds a report, one entry each with a link, in alphabetical order of folder name, written by the suite run. (Goal: Reproducible pinned results)"
+  - id: FR-12
+    priority: SHOULD
+    text: "The bootstrap intervals are deterministic: the same per-window values always give the same interval, because the resampling uses the configured seed, which defaults to 0. (Goal: Reproducible pinned results)"
+  - id: FR-13
+    priority: SHOULD
+    text: "A third party can recompute the mean KL of every quant and corpus in the results record from the per-window file alone. (Goal: Reproducible pinned results)"
+non_functional_requirements:
+  - id: NFR-1
+    text: "Regenerating a report from a stored run costs seconds, not a model load. The test times a regeneration of a two-quant, two-corpus run (the two corpora the tool supports) with fake ports on the machine that runs the suite; it does not control the machine class."
+    threshold: "<= 30 s for a two-quant, two-corpus run on a CPU-only machine"
+    risk: low
+    verified_by: "tests/integration/test_prd004_gaps.py::test_regeneration_of_a_two_quant_two_corpus_run_fits_the_time_budget"
+acceptance_criteria:
+  - id: AC-1.1
+    parent_fr: FR-1
+    given: "a run configured with two quants that completes"
+    when: "the run folder is listed"
+    then: "the report, the results record and the per-window record are all present and non-empty"
+    verified_by: "test_demo_writes_a_report_with_layer_views"
+  - id: AC-1.2
+    parent_fr: FR-1
+    given: "a run folder in which one required output is absent or zero bytes"
+    when: "the outputs are verified at the end of the run"
+    then: "the run fails with an error naming every missing or empty file"
+    verified_by: "test_verify_written_names_missing_and_empty_files"
+  - id: AC-1.3
+    parent_fr: FR-1
+    given: "a completed run"
+    when: "the per-window record is read back"
+    then: "it holds every arm, corpus and window value in the order written"
+    verified_by: "test_round_trip_keeps_every_arm_corpus_block_and_value"
+  - id: AC-2.1
+    parent_fr: FR-2
+    given: "a run with quants configured in a given order"
+    when: "the report is rendered"
+    then: "the quant rows appear in the configured order, not sorted by any measured value"
+    verified_by: "test_results_must_follow_config_quant_order"
+  - id: AC-2.2
+    parent_fr: FR-2
+    given: "a rendered report"
+    when: "its text is searched for the disclaimer"
+    then: "the one disclaimer paragraph is present: quants are tuned for different goals and a lower KL does not make one better"
+    verified_by: "test_write_produces_every_file_and_round_trips"
+  - id: AC-2.3
+    parent_fr: FR-2
+    given: "a quant whose interval is given as an estimate with a lower and an upper bound"
+    when: "an interval whose bounds are out of order is supplied"
+    then: "validation rejects it and no report is written"
+    verified_by: "test_interval_must_be_ordered"
+  - id: AC-3.1
+    parent_fr: FR-3
+    given: "a completed run with a configured reference and a measured environment"
+    when: "the report is rendered"
+    then: "it contains the reference revision, the noise floor per corpus and the environment line"
+    verified_by: "test_report_states_reference_revision_noise_floor_per_corpus_and_environment"
+  - id: AC-3.2
+    parent_fr: FR-3
+    given: "a run with a caveat recorded in its results"
+    when: "the report is rendered"
+    then: "the caveat appears under a caveats heading, and a run without caveats has no such heading"
+    verified_by: "test_caveat_appears_under_the_caveats_heading"
+  - id: AC-3.3
+    parent_fr: FR-3
+    given: "a finished report"
+    when: "its sections are listed"
+    then: "its headings are the run name, one section per corpus (each with its mean-KL image), the caveats when any fired, and the environment, with the disclaimer between the run name and the first corpus; it holds no generated statement of what the numbers show and no section linking the other files of the run"
+    verified_by: "test_report_sections_run_from_disclaimer_through_corpus_tables_to_environment"
+  - id: AC-3.4
+    parent_fr: FR-3
+    given: "a run with two or more quants"
+    when: "the report is rendered"
+    then: "it holds one table per corpus with a row per quant, each row with its intervals and noise-floor multiple, and no table that relates quants to each other"
+    verified_by: "test_write_produces_every_file_and_round_trips"
+  - id: AC-4.1
+    parent_fr: FR-4
+    given: "a run folder written by a completed run"
+    when: "the report is regenerated"
+    then: "the report file, the results record and the per-corpus images are rewritten in place (the layer views are not rebuilt, OQ-1), every measured value equals the original report's, and the command exits with status 0"
+    verified_by: "test_report_regenerates_a_run_directory_in_place"
+  - id: AC-4.2
+    parent_fr: FR-4
+    given: "a run folder and a machine with no GPU"
+    when: "the report is regenerated"
+    then: "no model is loaded and nothing is downloaded, and the report equals the original"
+    verified_by: "test_regeneration_loads_no_model_and_opens_no_connection"
+  - id: AC-5.1
+    parent_fr: FR-5
+    given: "a run folder with no per-window record"
+    when: "regeneration is requested"
+    then: "it exits non-zero with a message naming the missing file and leaves the report unchanged"
+    verified_by: "test_report_refuses_a_run_without_per_window_parquet"
+  - id: AC-5.2
+    parent_fr: FR-5
+    given: "a per-window record copied from another run"
+    when: "regeneration is requested"
+    then: "it exits non-zero with a message naming the disagreeing quant and corpus"
+    verified_by: "test_report_refuses_a_parquet_from_another_run"
+  - id: AC-5.3
+    parent_fr: FR-5
+    given: "a per-window record with no rows for one configured quant"
+    when: "regeneration is requested"
+    then: "it exits non-zero with a message naming the missing quant"
+    verified_by: "test_report_refuses_a_parquet_missing_a_quant"
+  - id: AC-5.4
+    parent_fr: FR-5
+    given: "a per-window record that is corrupt or has other columns"
+    when: "it is read"
+    then: "a schema error naming the file is raised"
+    verified_by: "test_a_corrupt_file_is_refused"
+  - id: AC-6.1
+    parent_fr: FR-6
+    given: "a results record that is not valid JSON"
+    when: "it is loaded"
+    then: "a schema error naming the file is raised"
+    verified_by: "test_corrupt_results_file_raises_schema_mismatch"
+  - id: AC-6.2
+    parent_fr: FR-6
+    given: "a results record carrying another schema version"
+    when: "it is validated"
+    then: "it is refused (the suite runner instead treats it as not finished and reruns the config)"
+    verified_by: "test_results_refuse_another_schema_version"
+  - id: AC-6.3
+    parent_fr: FR-6
+    given: "a results record whose scores omit a configured corpus, or whose quants do not follow the config"
+    when: "it is validated"
+    then: "it is refused"
+    verified_by: "test_results_refuse_scores_missing_a_corpus"
+  - id: AC-7.1
+    parent_fr: FR-7
+    given: "a file write that completes"
+    when: "the folder is listed"
+    then: "the file holds exactly the bytes written and no temporary file remains"
+    verified_by: "test_write_creates_the_file_with_the_bytes_and_leaves_no_temp"
+  - id: AC-7.2
+    parent_fr: FR-7
+    given: "an existing file and a write whose final rename fails"
+    when: "the write is attempted"
+    then: "the old file is unchanged and the temporary file is removed"
+    verified_by: "test_failed_rename_keeps_the_old_file_and_removes_the_temp"
+  - id: AC-7.3
+    parent_fr: FR-7
+    given: "a per-window write that completes"
+    when: "the folder is listed"
+    then: "only the per-window file is present and no .partial file remains (the interrupted case is not tested: a crash mid-write can leave a .parquet.partial file)"
+    verified_by: "test_write_leaves_no_partial_file"
+  - id: AC-8.1
+    parent_fr: FR-8
+    given: "a command run with a log file chosen"
+    when: "it finishes"
+    then: "the file exists, its directory was created if absent, and it holds the run's log records"
+    verified_by: "test_log_file_option_records_the_run"
+  - id: AC-8.2
+    parent_fr: FR-8
+    given: "a log level name that is not a known level"
+    when: "logging is configured"
+    then: "a value error naming the level is raised"
+    verified_by: "test_unknown_log_level_is_refused"
+  - id: AC-9.1
+    parent_fr: FR-9
+    given: "a completed run"
+    when: "its run folder is listed"
+    then: "run.jsonl holds one timestamped record (time, level, logger, message) per log event of the run, among them the scoring of the reference and of each quant per corpus and every model load with its resolved revision; phases carry no separate start, end or duration record"
+    verified_by: "test_run_folder_log_holds_timestamped_records_of_the_run, test_run_folder_log_names_the_resolved_revision_of_a_loaded_model"
+  - id: AC-10.1
+    parent_fr: FR-10
+    given: "a run that raises a pipeline error after its folder was created"
+    when: "the run folder is listed"
+    then: "a FAILED note holds the error message and its traceback and the error still reaches the caller"
+    verified_by: "test_a_failed_run_leaves_failed_md_and_still_raises"
+  - id: AC-10.2
+    parent_fr: FR-10
+    given: "a run folder that holds a FAILED note"
+    when: "a later successful single run completes in the same folder"
+    then: "the FAILED note is gone"
+    verified_by: "test_a_good_run_clears_an_old_failed_md"
+  - id: AC-10.3
+    parent_fr: FR-10
+    given: "a single run interrupted by Ctrl-C"
+    when: "the run folder is listed"
+    then: "no FAILED note exists (KeyboardInterrupt and SystemExit both)"
+    verified_by: "test_an_interrupted_run_leaves_no_failed_note"
+  - id: AC-11.1
+    parent_fr: FR-11
+    given: "a results folder with two run folders that each hold a report"
+    when: "the index is written"
+    then: "it contains a link to each report and no entry for a folder without a report"
+    verified_by: "test_index_lists_runs"
+  - id: AC-11.2
+    parent_fr: FR-11
+    given: "two run folders whose names sort in the opposite order to their creation"
+    when: "the index is written"
+    then: "the entries follow the alphabetical order of the folder names, not the time the runs finished"
+    verified_by: "test_index_lists_run_folders_in_alphabetical_order_of_name"
+  - id: AC-12.1
+    parent_fr: FR-12
+    given: "one array of per-window values"
+    when: "the bootstrap interval is computed twice with the same seed"
+    then: "both intervals are identical (that a different seed changes the value is not tested)"
+    verified_by: "tests/unit/test_bootstrap_ci.py::test_unweighted_is_plain_mean_and_seed_is_deterministic"
+  - id: AC-13.1
+    parent_fr: FR-13
+    given: "a run folder whose results record holds a mean KL per quant and corpus"
+    when: "the mean is recomputed from the per-window file"
+    then: "it equals the stored mean within a relative 1e-6, the tolerance of the mean-KL check that ships; the other aggregates (quantiles, same-top-1 rate, perplexity change) are not recomputed by the code or the test"
+    verified_by: "test_mean_kl_recomputed_from_the_per_window_file_matches_the_stored_value"
+success_metrics:
+  - id: SM-1
+    signal: "share of run folders whose report regenerates with the same measured values as the original"
+    baseline: "none before the first real run"
+    computed_by: "a regeneration of every run folder before release"
+    guardrail: "regeneration re-serialises the results record from what it loaded and never changes a measured value in it"
+    decision_rule: "if any run folder fails to regenerate at the first release gate, fix before publishing results"
+open_questions:
+  - {id: OQ-1, text: "Should regeneration also rebuild the per-layer tables and images from stored data?", owner: maintainers, blocking: false, resolve_by: G-DS, decided: false}
+  - {id: OQ-2, text: "Is the environment captured as its own file in the run folder or as a section of the results record? The code records it as a section of the results record (results.env, rendered under Environment in the report).", owner: maintainers, blocking: false, resolve_by: G-DS, decided: false}
+dependencies:
+  - "PRD-001"

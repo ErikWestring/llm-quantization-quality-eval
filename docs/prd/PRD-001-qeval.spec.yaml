@@ -1,0 +1,155 @@
+prd_id: PRD-001
+title: "Quality evaluation of quantized LLMs (umbrella)"
+status: Approved
+owner: maintainers
+profile: M
+target_type: cli
+objective: "A reader comparing quantized checkpoints of one model sees, for every checkpoint, how much quality it lost against the BF16 reference and whether that difference is larger than the measurement noise, so nobody has to guess a winner from a gap that could be noise."
+summary: "qeval scores quantized LLM checkpoints against their BF16 reference with KL divergence, top-1 agreement and perplexity, each with a confidence interval and a noise floor. This umbrella PRD holds the goals and the scope; PRD-002 (measurement), PRD-003 (layer analysis), PRD-004 (reporting and reproducibility) and PRD-005 (CLI and operations) refine them, each with this PRD as its one parent."
+problem_statement: "Quantization comparisons commonly report a single mean per checkpoint with no interval or noise floor, and a gap between two checkpoints is then read as a ranking even when it is within noise."
+product_goals:
+  - "Goal 1 - Honest numbers: every reported quality number carries its uncertainty, and the report says whether a checkpoint's loss is within the measured noise floor."
+  - "Goal 2 - Damage that perplexity hides: quality loss is reported as divergence from the reference distribution and top-1 agreement first, perplexity second."
+  - "Goal 3 - Reproducible: a pinned model and dataset revision plus the recorded environment reproduce the same numbers when the report is regenerated from stored results (no GPU) and when scoring is rerun on the same hardware."
+  - "Goal 4 - Limits first: the known weaknesses of the measurement are stated next to the numbers, with a number on each where one exists."
+  - "Goal 5 - Misses kept: null and negative results stay in the reported table with their numbers."
+  - "Goal 6 - Works on the first try: a clean clone reaches a real result with one install and one command."
+users_and_use_cases:
+  - "As a practitioner choosing between quantized checkpoints of one model, I want each checkpoint's quality loss against the BF16 reference with its uncertainty, so that I pick on evidence rather than on a gap that is noise."
+  - "As a reader of the published results, I want to rerun one row from pinned inputs and obtain the same numbers, so that I can trust the table."
+  - "As a maintainer, I want a self-test that runs without a GPU or a download, so that I know the tool works before I spend GPU time."
+non_goals:
+  - "Quantizing models: the tool scores checkpoints that already exist (never)."
+  - "Serving, throughput or latency measurement (never)."
+  - "Task-accuracy benchmarks such as multiple-choice suites."
+  - "Declaring a winner across model families (never)."
+constraints:
+  - "Only public checkpoints and public datasets are used, each pinned by revision."
+  - "The reference model is the BF16 checkpoint of the same model as the quantized ones."
+  - "The tool is built and run on one machine with at most two GPUs."
+functional_requirements:
+  - id: FR-1
+    priority: MUST
+    text: "For every quantized checkpoint and every evaluation corpus, the run reports mean divergence from the reference, top-1 agreement with the reference and the perplexity change, each with a 95% confidence interval."
+  - id: FR-2
+    priority: MUST
+    text: "Every reported divergence is shown as a multiple of the measured noise floor (the batch-composition spread of the reference) and labelled within or above noise. The tool scores each checkpoint against the reference only; it does not compare or rank checkpoints with one another."
+  - id: FR-3
+    priority: MUST
+    text: "A run records the pinned revision of every model and dataset and the environment it ran in, and rerunning the same configuration on the same hardware yields the same numbers, to within the 1e-7 nats resolution of the stored float32 log-probabilities. The noise floor bounds a different quantity: the spread under changed batch composition."
+  - id: FR-4
+    priority: MUST
+    text: "The report states the known limits of the measurement next to the numbers they qualify, states the protocol used (context length, stride, token count, precision)."
+  - id: FR-5
+    priority: MUST
+    text: "A checkpoint that completes scoring stays in the report with its numbers, whatever they are, including a loss within the noise floor. A checkpoint whose scoring raises fails the whole run, which writes a failure note and no report."
+  - id: FR-6
+    priority: MUST
+    text: "A clean checkout reaches a complete demo report from one install and one command, with a self-test that needs no GPU and no model download. A real run additionally needs its configured checkpoints."
+non_functional_requirements:
+  - id: NFR-1
+    text: "The self-test finishes on a CPU-only machine."
+    threshold: "within 10 min on 4 CPU cores"
+    risk: medium
+    verified_by: "test_smoke_without_a_config_runs_the_self_test"
+acceptance_criteria:
+  - id: AC-1.1
+    parent_fr: FR-1
+    given: "a reference and one quantized checkpoint scored on one corpus"
+    when: "the run completes"
+    then: "the stored result for that checkpoint and corpus has a mean divergence, a top-1 agreement and a perplexity change, each with a lower and an upper bound"
+    verified_by: "test_run_writes_the_report_under_the_config_name"
+  - id: AC-1.2
+    parent_fr: FR-1
+    given: "a configuration that lists no quantized checkpoint"
+    when: "the run is started"
+    then: "the run is refused with an error before any model is loaded and no report is written"
+    verified_by: "test_a_run_needs_a_quant"
+  - id: AC-2.1
+    parent_fr: FR-2
+    given: "a checkpoint whose mean-divergence interval has its lower bound at or below the upper bound of the noise floor"
+    when: "the report is rendered"
+    then: "its row is labelled within noise; otherwise above noise"
+    verified_by: "test_rows_say_whether_they_are_within_the_noise_floor"
+  - id: AC-2.3
+    parent_fr: FR-2
+    given: "a run with two or more quantized checkpoints"
+    when: "the report is rendered"
+    then: "each checkpoint has its own row against the reference and the report contains no ranking, winner or pairwise comparison between checkpoints"
+    verified_by: "test_the_headline_column_is_mean_kl_before_any_other_score"
+  - id: AC-2.2
+    parent_fr: FR-2
+    given: "a measured noise floor for the reference scored twice under different batch composition"
+    when: "the report is rendered"
+    then: "every divergence row shows its multiple of that floor, or, when the multiple exceeds 10,000 (a floor near its 1e-7 resolution), the bound \">10,000x\""
+    verified_by: "test_floor_multiple_above_the_cap_is_shown_as_a_bound, test_rows_say_whether_they_are_within_the_noise_floor"
+  - id: AC-3.1
+    parent_fr: FR-3
+    given: "a finished run"
+    when: "its stored result is read"
+    then: "every model and dataset has a revision hash, and the environment record names the software versions and the GPU model"
+    verified_by: "test_stored_run_pins_every_input_and_names_software_and_gpu"
+  - id: AC-3.2
+    parent_fr: FR-3
+    given: "a stored run and its original configuration"
+    when: "the report is regenerated from the stored files without a GPU"
+    then: "the regenerated report has the same numbers as the original"
+    verified_by: "test_report_regenerates_a_run_directory_in_place"
+  - id: AC-3.3
+    parent_fr: FR-3
+    given: "a finished run and its original configuration"
+    when: "the run is repeated on the same pinned inputs and hardware"
+    then: "after one repeat, each repeated mean divergence differs from the original by at most 1e-7 nats"
+    verified_by: "test_repeating_a_run_reproduces_every_mean_divergence"
+  - id: AC-4.1
+    parent_fr: FR-4
+    given: "a finished run"
+    when: "the report is rendered"
+    then: "it states the context length, stride, token count and precision the run used"
+    verified_by: "test_report_states_context_stride_tokens_and_precision"
+  - id: AC-5.1
+    parent_fr: FR-5
+    given: "several checkpoints scored in one run"
+    when: "the report is rendered"
+    then: "every checkpoint has a row with its numbers, in the same table"
+    verified_by: "test_every_checkpoint_has_a_row_in_the_same_table"
+  - id: AC-5.2
+    parent_fr: FR-5
+    given: "a checkpoint whose result is within the noise floor"
+    when: "the report is rendered"
+    then: "that checkpoint keeps its row with its numbers, labelled within noise"
+    verified_by: "test_a_checkpoint_within_the_noise_floor_keeps_its_row_and_numbers"
+  - id: AC-5.3
+    parent_fr: FR-5
+    given: "a run in which scoring of one checkpoint raises"
+    when: "the run is executed"
+    then: "the run fails, a failure note is written in place of the report, and the error is raised to the caller"
+    verified_by: "test_a_failed_run_leaves_failed_md_and_still_raises"
+  - id: AC-6.1
+    parent_fr: FR-6
+    given: "a clean checkout with no GPU and no network access"
+    when: "the self-test command is run"
+    then: "it scores a tiny model end to end, the scored numbers pass its checks, it prints a pass line (`smoke: ok`) and exits zero"
+    verified_by: "test_smoke_without_a_config_runs_the_self_test"
+  - id: AC-6.3
+    parent_fr: FR-6
+    given: "a self-test whose scored numbers fail a check (for example a quantized checkpoint identical to the reference)"
+    when: "the self-test command is run"
+    then: "it raises a pipeline error, the command prints one error line and exits non-zero, and it prints no `smoke: ok`"
+    verified_by: "test_selfcheck_refuses_a_quant_identical_to_the_reference"
+  - id: AC-6.2
+    parent_fr: FR-6
+    given: "a clean checkout with no GPU"
+    when: "the demo command is run"
+    then: "a report and a layers.md file with per-layer views (per-layer error tables) are written and the command exits zero"
+    verified_by: "test_demo_writes_a_report_with_layer_views"
+success_metrics:
+  - id: SM-1
+    signal: "share of result rows that carry an interval and a noise-floor multiple"
+    baseline: "established on the first real run"
+    computed_by: "a scan of the stored results file of every run before it is published"
+    guardrail: "no result row without an interval"
+    decision_rule: "if any row of a real run lacks an interval, the run is not published"
+open_questions: []
+dependencies:
+  - "Public Hugging Face checkpoints and datasets stay available at their pinned revisions."

@@ -1,0 +1,314 @@
+prd_id: PRD-005
+title: "CLI and operations"
+status: Approved
+owner: maintainers
+profile: M
+target_type: cli
+objective: "A person who has just installed the tool can run a first evaluation with one command and, when anything is wrong, is told the one cause in one line before any model work is spent for the setup problems the commands check up front (unwritable folders for all four commands, gated models for the self-test and the suite), so a broken setup costs seconds rather than hours of GPU time; the run and demo commands meet a gated model only when it is loaded."
+summary: "One command-line tool runs a comparison, a whole suite, a self-test, a CPU demo and report regeneration. Setup problems are caught before model work and every failure ends as one line with a non-zero status. Child of PRD-001 (umbrella); the stored outputs are PRD-004."
+problem_statement: "A pipeline failure found after the reference model is cached wastes the cost of that work, and a large-model run takes hours. The definition requires failures to surface in minutes through a self-test before a suite starts."
+product_goals:
+  - "From install to a first verified self-test result in one command and no configuration file."
+  - "Every bad input or unwritable folder is refused before model work starts, and a gated model is refused before model work starts by the self-test and the suite command (the run and demo commands refuse it at model load, FR-8)."
+  - "An unattended suite finishes every config it can and reports the ones it could not."
+users_and_use_cases:
+  - "As a new user, I want a self-test, so that I know the install works before I spend GPU time"
+  - "As a user without a GPU, I want a CPU demo, so that I see a real report"
+  - "As an operator, I want to run a whole suite unattended, so that one failing config does not hide the others"
+non_goals:
+  - "Quantizing any model (never)."
+  - "A graphical or web interface (never)."
+  - "Running a model that cannot be loaded by the standard library path, such as GGUF or MLX files (never)."
+  - "Tokenizer compatibility check between reference and quant before a run."
+  - "Distinct exit codes per failure class."
+  - "A run from model ids on the command line without a configuration file, options to choose corpus, token count, top-k or a single quant, a suite option to force a rerun or to stop at the first failure, and one summary line per suite configuration."
+constraints:
+  - "A command never prints a stack trace for a recognized failure, meaning a PipelineError (configuration, schema, gated-model, storage, smoke-check or suite-failure error). Any other exception, such as a GPU out-of-memory error, is not recognized and shows its traceback (FR-10)."
+  - "A gated model is refused before any of its files are downloaded (AC-8.5, at the model-loading step every command uses); the up-front refusal before any model work covers only the self-test and the suite command (FR-8)."
+  - "The command layer only parses input and reports; it holds no measurement logic, meaning it computes no score, divergence or per-layer metric itself and only invokes the code that does."
+functional_requirements:
+  - id: FR-1
+    priority: MUST
+    text: "One command runs a comparison from a run configuration and leaves its run folder named after the configuration, printing the path of its report; per-layer measurement is on unless switched off. (Goal: Install and run in one command)"
+  - id: FR-3
+    priority: MUST
+    text: "One command runs every configuration of a suite after smoke-checking each one (the file loads and validates, the first window of the reference is scored with normalised finite log-probs, no model is gated) and refusing duplicate configuration names, writes one run folder each plus the index, skips a configuration already finished for the identical configuration, continues past a failed configuration and then fails naming every failed one. Only PipelineError, ValueError, OSError and RuntimeError count as a failed configuration; any other exception aborts the suite; the index of the finished runs is still written. (Goal: Reproducible pinned results)"
+  - id: FR-5
+    priority: MUST
+    text: "A self-test runs on a CPU with no configuration and checks that the reference scored against itself has zero divergence (KL), that a quant's divergence from the reference is above zero, that the results validate and that a report exists, printing a success line or failing with the first failing check. (Goal: Honest measurement)"
+  - id: FR-6
+    priority: MUST
+    text: "The self-test given a configuration checks that the first window of the reference is scored with normalised, finite log-probs and that no model is gated, and with the GPU option also runs one real reference-versus-first-quant comparison that must have a divergence above zero. (Goal: Install and run in one command)"
+  - id: FR-7
+    priority: MUST
+    text: "A CPU demo scores a locally rounded int4 copy of the reference with no download of a quantized model and writes a report with per-layer views. (Goal: Install and run in one command)"
+  - id: FR-8
+    priority: MUST
+    text: "Before any model work, each of the run, suite, self-test and demo commands checks that its output and cache folders can be written, and a failed check ends the command naming the folder. The gated-model check runs up front only for the self-test and the suite command; the run and demo commands meet a gated model when it is loaded, after the reference may already be cached. The checks are point-in-time probes made before the work starts; a folder that fills up or becomes unwritable afterwards is not covered. (Goal: Loud, specific failure)"
+  - id: FR-9
+    priority: SHOULD
+    text: "The run command with its dry-run option prints every pinned model revision and the scoring plan without loading or writing anything, and a run whose teacher cache would not fit in the free disk room is refused before the cache is written, naming the bytes needed and free. (Goal: Loud, specific failure)"
+  - id: FR-10
+    priority: MUST
+    text: "A recognized failure (any PipelineError subclass: configuration, schema, gated-model, storage, smoke-check or suite-failure error) ends a command with status 1 and one line on standard error starting with error and carrying the cause and no stack trace; any other exception, such as a GPU out-of-memory error, is not recognized and still shows its traceback. Only the single run command writes the failure of a run (recognized or not) to the run folder's FAILED.md; the suite and demo commands write none. An interrupt (KeyboardInterrupt) is not caught and writes no FAILED.md. Success ends with status 0; unusable arguments end with status 2 (the argument parser's exit code). (Goal: Loud, specific failure)"
+  - id: FR-11
+    priority: MUST
+    text: "The run configurations all validate, and the suite (`qeval run-all`) lists the two headline GPU configurations (qwen3.5-4b, gemma-4-e4b). The shipped qwen3.5-4b-wikitext configuration is not in the suite and is run with the run command. (Goal: Reproducible pinned results)"
+  - id: FR-12
+    priority: SHOULD
+    text: "A list command shows the run configurations available; the dry-run option of the run command (FR-9) shows the models, quants, corpora and pinned revisions of one. (Goal: Reproducible pinned results)"
+  - id: FR-13
+    priority: SHOULD
+    text: "Every command's help text carries a working example, and a command given no arguments shows the list of commands. (Goal: Install and run in one command)"
+non_functional_requirements:
+  - id: NFR-1
+    text: "The no-configuration self-test completes on a CPU-only machine, measured as the wall time of the command on 4 CPU cores; the test measures the pipeline on a tiny in-memory model, and the wall time with the real model is a release check."
+    threshold: "<= 60 s"
+    risk: medium
+    verified_by: "test_self_test_finishes_within_its_budget"
+  - id: NFR-2
+    text: "The CPU demo completes on a CPU-only machine, measured as the wall time of the command on 4 CPU cores; the test measures the pipeline on a tiny in-memory model, and the wall time with the real model is a release check."
+    threshold: "<= 5 min"
+    risk: medium
+    verified_by: "test_demo_finishes_within_its_budget"
+acceptance_criteria:
+  - id: AC-1.1
+    parent_fr: FR-1
+    given: "a valid run configuration named alpha and an empty output folder"
+    when: "the run command is invoked with layers off"
+    then: "the folder alpha holds a report and the printed line is that report's path"
+    verified_by: "test_run_writes_the_report_under_the_config_name"
+  - id: AC-1.2
+    parent_fr: FR-1
+    given: "a valid run configuration"
+    when: "the run command is invoked with per-layer measurement switched off"
+    then: "the run folder holds no layer table"
+    verified_by: "test_run_leaves_no_layer_files_without_the_layers_option"
+  - id: AC-1.3
+    parent_fr: FR-1
+    given: "a valid run configuration"
+    when: "the run command is invoked without the option that switches layers off"
+    then: "the run folder holds the layer table and the layer images"
+    verified_by: "test_run_measures_layers_unless_switched_off"
+  - id: AC-3.1
+    parent_fr: FR-3
+    given: "a suite of two configurations"
+    when: "the suite command is invoked"
+    then: "each configuration has a run folder with a report, the index links both and the printed line is the index path"
+    verified_by: "test_run_all_writes_each_run_and_an_index"
+  - id: AC-3.2
+    parent_fr: FR-3
+    given: "a suite whose first configuration is finished with an identical configuration and whose second changed"
+    when: "the suite runs"
+    then: "the first is skipped and the second is rerun"
+    verified_by: "test_run_all_skips_a_finished_config_and_reruns_a_changed_one"
+  - id: AC-3.3
+    parent_fr: FR-3
+    given: "a suite of two configurations of which one fails"
+    when: "the suite runs"
+    then: "the other still has its report and the command fails with a message naming the failed one and the count"
+    verified_by: "test_run_all_continues_past_a_failure_then_reports_it"
+  - id: AC-3.4
+    parent_fr: FR-3
+    given: "a suite in which two configurations share a name"
+    when: "the suite runs"
+    then: "it is refused before any run starts (run_all raises a ValueError, which is not a PipelineError, so the command shows a traceback rather than the one failure line; the test covers run_all only)"
+    verified_by: "test_run_all_refuses_duplicate_names"
+  - id: AC-3.5
+    parent_fr: FR-3
+    given: "a suite file that is missing, malformed or lists something other than names"
+    when: "it is loaded"
+    then: "a configuration error naming the file is raised"
+    verified_by: "test_load_suite_refuses_a_missing_or_malformed_file"
+  - id: AC-3.6
+    parent_fr: FR-3
+    given: "a suite in which one configuration names a gated model"
+    when: "the suite command is invoked"
+    then: "it exits with status 1 naming the gated repository before any configuration runs, and no run folder is created"
+    verified_by: "test_suite_refuses_a_gated_config_before_any_run"
+  - id: AC-3.7
+    parent_fr: FR-3
+    given: "a suite of three configurations of which two fail"
+    when: "the suite runs"
+    then: "the command fails naming both failed configurations and the count of 2 of 3"
+    verified_by: "test_suite_names_every_failed_config_and_the_count"
+  - id: AC-3.8
+    parent_fr: FR-3
+    given: "a suite in which a configuration raises an exception outside PipelineError, ValueError, OSError and RuntimeError"
+    when: "the suite runs"
+    then: "the suite aborts at that exception, the configurations after it do not run, and the index of the finished runs is still written"
+    verified_by: "test_suite_aborts_on_an_unexpected_exception_and_indexes_what_finished"
+  - id: AC-5.1
+    parent_fr: FR-5
+    given: "a tiny real reference and its rounded copy on a CPU"
+    when: "the self-test runs"
+    then: "it prints the success line and exits with status 0"
+    verified_by: "test_smoke_without_a_config_runs_the_self_test"
+  - id: AC-5.2
+    parent_fr: FR-5
+    given: "a quant identical to the reference"
+    when: "the self-test runs"
+    then: "it fails with an error stating that the quant's divergence from the reference is not above zero"
+    verified_by: "test_selfcheck_refuses_a_quant_identical_to_the_reference"
+  - id: AC-5.3
+    parent_fr: FR-5
+    given: "a real tiny model"
+    when: "the self-test checks run"
+    then: "it passes each of the four no-configuration self-test checks (FR-5; the FR-6 checks belong to the self-test given a configuration): reference against itself is zero, the quant's divergence is above zero, the results validate, a report exists"
+    verified_by: "test_selfcheck_passes_on_a_real_tiny_llama"
+  - id: AC-6.1
+    parent_fr: FR-6
+    given: "a valid configuration"
+    when: "the self-test is invoked with it"
+    then: "it prints the number of positions and the vocabulary size scored, and the check that the first window's log-probabilities are normalised and finite passes"
+    verified_by: "test_smoke_with_a_config_prints_what_it_scored"
+  - id: AC-6.2
+    parent_fr: FR-6
+    given: "a valid configuration"
+    when: "the self-test is invoked with it and the GPU option"
+    then: "it also prints that the first quant was compared"
+    verified_by: "test_smoke_gpu_also_runs_a_comparison"
+  - id: AC-6.3
+    parent_fr: FR-6
+    given: "a first quant identical to the reference"
+    when: "the real comparison runs"
+    then: "it fails because the score is not above zero"
+    verified_by: "test_smoke_comparison_refuses_a_quant_identical_to_the_reference"
+  - id: AC-6.4
+    parent_fr: FR-8
+    given: "a configuration naming a gated quant (the id stays AC-6.4 because other documents cite it; it tests the FR-8 check at the use-case level, while AC-8.4 tests the command exit code)"
+    when: "the self-test runs"
+    then: "it fails with that repo named before any model is loaded"
+    verified_by: "test_smoke_refuses_a_gated_quant_before_loading_anything"
+  - id: AC-7.1
+    parent_fr: FR-7
+    given: "the demo configuration on a CPU"
+    when: "the demo command is invoked"
+    then: "the run folder holds a report and layer views"
+    verified_by: "test_demo_writes_a_report_with_layer_views"
+  - id: AC-7.2
+    parent_fr: FR-7
+    given: "the demo quant"
+    when: "it is scored and sized"
+    then: "its size is that of packed int4 weights"
+    verified_by: "test_demo_quant_is_scored_and_sized_as_packed_int4"
+  - id: AC-8.1
+    parent_fr: FR-8
+    given: "an output folder that cannot be written"
+    when: "each of the run, suite, self-test and demo commands is invoked"
+    then: "each exits with status 1 before any model work"
+    verified_by: "test_command_with_an_unusable_output_dir_exits_1_before_any_model_work"
+  - id: AC-8.2
+    parent_fr: FR-8
+    given: "a cache folder that cannot be written"
+    when: "folders are prepared"
+    then: "the cache folder is named in the refusal"
+    verified_by: "test_prepare_dirs_refuses_an_unwritable_cache"
+  - id: AC-8.3
+    parent_fr: FR-8
+    given: "a path that is a file where a folder is expected"
+    when: "it is checked"
+    then: "it is refused and the folder's role is named"
+    verified_by: "test_path_that_is_a_file_is_refused_naming_the_label"
+  - id: AC-8.4
+    parent_fr: FR-8
+    given: "a configuration naming a gated repo"
+    when: "the self-test command runs"
+    then: "it exits with status 1 and the message names the gated repo"
+    verified_by: "test_smoke_refuses_a_gated_repo_with_exit_1"
+  - id: AC-8.5
+    parent_fr: FR-8
+    given: "a gated repo"
+    when: "it is about to be loaded"
+    then: "it is refused and the count of download calls made is zero"
+    verified_by: "test_gated_repo_is_refused_before_any_download"
+  - id: AC-8.6
+    parent_fr: FR-8
+    given: "a folder that does not exist"
+    when: "it is checked"
+    then: "it is created and no probe file remains"
+    verified_by: "test_missing_dir_is_created_and_leaves_no_probe_file"
+  - id: AC-9.1
+    parent_fr: FR-9
+    given: "a configuration and a dry-run option"
+    when: "the run command is invoked"
+    then: "every pinned revision and the scoring plan are printed, nothing is loaded and nothing is written"
+    verified_by: "test_dry_run_prints_the_pinned_plan_and_loads_nothing"
+  - id: AC-9.2
+    parent_fr: FR-9
+    given: "a disk with less free room than the teacher cache needs"
+    when: "the teacher cache storage is checked"
+    then: "a storage error naming the bytes needed and the bytes free is raised"
+    verified_by: "test_preflight_refuses_when_storage_is_too_small"
+  - id: AC-10.1
+    parent_fr: FR-10
+    given: "a pipeline error raised during a run"
+    when: "the command ends"
+    then: "the status is 1 and the output (standard error) is exactly one line, starting with error and carrying the cause, with no traceback header and no file-and-line frame lines"
+    verified_by: "test_run_reports_a_pipeline_error_as_one_line_and_exit_1"
+  - id: AC-10.2
+    parent_fr: FR-10
+    given: "a broken run configuration"
+    when: "a command is invoked with it"
+    then: "it exits with status 1 and one line starting with error that names the file (the test checks the status and the file name)"
+    verified_by: "test_bad_config_is_one_message_and_exit_1"
+  - id: AC-10.3
+    parent_fr: FR-10
+    given: "a configuration path that does not exist on the command line"
+    when: "a command is invoked with it"
+    then: "the argument parser refuses it as a usage error with status 2, before any loading"
+    verified_by: "test_a_missing_config_file_is_a_usage_error"
+  - id: AC-10.4
+    parent_fr: FR-10
+    given: "a configuration file that is missing or broken when it reaches the loader directly (for example as a suite entry)"
+    when: "it is loaded"
+    then: "the message names the file"
+    verified_by: "test_load_config_names_the_file_for_a_missing_path"
+  - id: AC-10.5
+    parent_fr: FR-10
+    given: "an option the command does not define"
+    when: "a command is invoked with it"
+    then: "it exits with status 2 and prints its usage"
+    verified_by: "test_an_undefined_option_is_a_usage_error_with_status_2"
+  - id: AC-11.1
+    parent_fr: FR-11
+    given: "each shipped run configuration"
+    when: "it is validated"
+    then: "it validates and its name equals its file stem"
+    verified_by: "test_shipped_config_validates"
+  - id: AC-11.2
+    parent_fr: FR-11
+    given: "the shipped suite"
+    when: "it is loaded"
+    then: "it lists the three headline GPU configurations by name"
+    verified_by: "test_suite_lists_only_shipped_configs"
+  - id: AC-12.1
+    parent_fr: FR-12
+    given: "a folder of run configurations"
+    when: "the list command is invoked"
+    then: "each configuration's file name is printed"
+    verified_by: "test_list_prints_config_names"
+  - id: AC-13.1
+    parent_fr: FR-13
+    given: "the tool invoked with no arguments"
+    when: "it ends"
+    then: "the list of commands is printed"
+    verified_by: "test_no_arguments_prints_the_list_of_commands"
+  - id: AC-13.2
+    parent_fr: FR-13
+    given: "the help of any command"
+    when: "it is printed"
+    then: "it contains an example invocation naming that command, and the example of the list command exits with status 0"
+    verified_by: "test_every_command_help_carries_an_example_that_names_it, test_the_list_example_runs_and_exits_0"
+success_metrics:
+  - id: SM-1
+    signal: "share of fresh installs on a CPU-only machine where the self-test prints its success line"
+    baseline: "none before the first real run"
+    computed_by: "the self-test run on a fresh CPU-only environment before each release, counting a run that prints the success line as one"
+    guardrail: "the self-test fails on a quant identical to the reference (checked by AC-5.2 and AC-6.3)"
+    decision_rule: "if the self-test fails on a clean install at the first release gate, fix before publishing results (a manual check, no automated gate)"
+open_questions:
+  - {id: OQ-1, text: "Does a suite run check disk room per configuration or once for the largest?", owner: maintainers, blocking: false, resolve_by: G-DS, decided: false, note: "one disk check runs per run, not per suite"}
+dependencies:
+  - "PRD-001"
+  - "PRD-004"

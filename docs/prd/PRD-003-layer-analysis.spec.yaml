@@ -1,0 +1,123 @@
+prd_id: PRD-003
+title: "Layer analysis of a quantized model"
+status: Approved
+owner: maintainers
+profile: M
+target_type: cli
+objective: "An evaluator whose quant lost quality sees which layers and weight types account for the loss, so that the weak part of a recipe can be named from the run folder without a separate investigation."
+summary: "For each quant the run reports where the error sits: per-layer and per-weight-type output error, the divergence cost of swapping a single layer, and images that show the layer-by-weight-type pattern. Child of PRD-001 (umbrella). Aggregate quality measurement is PRD-002; where these views appear in the report is PRD-004."
+problem_statement: "A single divergence number for a quant says that quality was lost but not where. No count of how often the weak part of a recipe is located by hand has been measured; what would be measured is the number of layers an evaluator must inspect before naming the weak weight type, with and without these views."
+product_goals:
+  - "The weakest layers and weight types of a quant are named in the run output."
+  - "The layer views are diagnostic and never alter the headline quality numbers."
+users_and_use_cases:
+  - "As a quantization developer, I want per-layer error of my build, so that I know which layers to keep at higher precision"
+  - "As a reader of a published table, I want to see an image of layer by weight type, so that I can judge the pattern at a glance"
+non_goals:
+  - "Choosing or applying a mixed-precision recipe automatically (never)."
+  - "Rebuilding the layer views from stored records alone."
+  - "Layer-swap views for checkpoints whose layers cannot be swapped into the reference (a different layer layout or a packed format) (never); their block-error views are still produced (FR-7)."
+constraints:
+  - "The layer-swap view is produced only when the quant's decoder layers can be swapped into the reference's (same layer layout and tensors). Block-error views are not gated on this;"
+  - "Layer views never change a value in the headline results."
+  - "FR-1 to FR-7 apply when layer analysis is requested. The CLI `--layers/--no-layers` option defaults to on."
+functional_requirements:
+  - id: FR-1
+    priority: SHOULD
+    text: "For each quant the run reports the output error of every decoder layer, both in isolation and accumulated through the preceding layers. (Goal 4 - Limits first)"
+  - id: FR-2
+    priority: SHOULD
+    text: "For each quant the run reports the output error per weight type, per layer. (Goal 4 - Limits first)"
+  - id: FR-3
+    priority: SHOULD
+    text: "For each quant the run reports the divergence cost of swapping one layer at a time, in a column titled 'KL with only this layer from the build' (the exact title is load-bearing: it says the figure is the KL divergence of PRD-002 measured with one layer swapped, not a headline value). No label beyond that title marks the figure as a diagnostic. (Goal 4 - Limits first)"
+  - id: FR-4
+    priority: SHOULD
+    text: "A quant with fewer decoder layers than the reference is refused for layer views with an error naming the first reference modules its forward pass never reached, and its headline results are still present, with layers.md stating that the views were not measured. (Goal 4 - Limits first)"
+  - id: FR-5
+    priority: SHOULD
+    text: "The report holds a table of the largest layer errors per quant, and a layer-swap table. The table of the largest errors is ordered by isolated error, largest first, and names each module (layer and weight type). (Goal 4 - Limits first)"
+  - id: FR-6
+    priority: SHOULD
+    text: "The run folder holds a line chart of per-layer error, one layer-by-weight-type heatmap per quant on a colour scale shared by those heatmaps, and one comparison heatmap (quant by weight type, the mean of the per-layer squared relative error over layers with gaps left out, in dB) on its own scale. (Goal 4 - Limits first)"
+  - id: FR-7
+    priority: SHOULD
+    text: "A quant stored in a packed format (one whose layer tensors cannot be loaded into the reference's layers even when the layer count, order and weight types match) gets no layer-swap result, with a warning naming its repository and the first mismatch; its other layer views and headline results are still produced. (Goal 4 - Limits first)"
+non_functional_requirements:
+  - id: NFR-1
+    text: "Layer analysis runs on a small number of windows so that it adds a bounded share of the run time. The test measures the part that can be measured: the analysis reads exactly 4 windows of the first corpus, far fewer than a run scores. The share of total run time is a design bound; no timing is recorded and no check enforces it."
+    threshold: "target: <= 25 % of total run time for a two-quant run; no consequence is defined for exceeding it"
+    risk: low
+    verified_by: "tests/integration/test_prd003_gaps.py::test_layer_analysis_reads_only_the_probe_windows_of_the_first_corpus"
+acceptance_criteria:
+  - id: AC-1.1
+    parent_fr: FR-1
+    given: "a quant of a model with L decoder layers"
+    when: "layer analysis completes"
+    then: "the results hold, per layer module (one decoder layer's self_attn or mlp block, key `layers.<i>.<type>`), an isolated (LOCAL) and an accumulated (PROPAGATED) error value for the quant"
+    verified_by: "tests/unit/test_layer_diff.py::test_local_error_stays_in_the_changed_block_and_propagates_downstream"
+  - id: AC-1.2
+    parent_fr: FR-1
+    given: "a model whose weights are a deep copy of the reference's, passed to `measure_layer_diff` (the function every real quant goes through)"
+    when: "layer analysis completes"
+    then: "the isolated and accumulated errors per module equal 0 exactly (the same weights through the same kernels in the same order are bit-identical; AC-3.2 allows 1e-12 because its scoring path reduces over tokens)"
+    verified_by: "tests/unit/test_layer_diff.py::test_identity_build_has_zero_error_everywhere"
+  - id: AC-2.1
+    parent_fr: FR-2
+    given: "a quant with W weight types per layer and L layers"
+    when: "layer analysis completes"
+    then: "the results hold an error value per layer and weight type, with NaN (left out of means and images) where a layer has no such type"
+    verified_by: "tests/unit/test_layer_diff.py::test_linear_diff_pins_the_changed_linear_only"
+  - id: AC-3.1
+    parent_fr: FR-3
+    given: "a quant of a model with L decoder layers whose layers can be swapped into the reference (otherwise AC-7.1 applies)"
+    when: "layer analysis completes"
+    then: "the results hold L swap divergence values"
+    verified_by: "tests/unit/test_layer_swap.py::test_only_the_perturbed_layer_costs_kl; tests/integration/test_report.py::test_layers_report_lists_the_swap_kl_per_layer"
+  - id: AC-3.2
+    parent_fr: FR-3
+    given: "a layer swapped in from a build identical to the reference"
+    when: "its swap divergence is measured"
+    then: "the value is 0 within 1e-12"
+    verified_by: "tests/unit/test_layer_swap.py::test_an_identical_build_costs_nothing_anywhere"
+  - id: AC-4.1
+    parent_fr: FR-4
+    given: "a quant with fewer layers than the reference"
+    when: "layer analysis starts"
+    then: "an error names the first reference modules the quant's forward pass never reached, and the run still writes report.md and results.json with the quant's headline row, with layers.md stating that the views were not measured"
+    verified_by: "tests/integration/test_prd003_gaps.py::test_a_quant_with_fewer_layers_is_refused_naming_the_reference_modules_it_lacks; tests/integration/test_prd003_gaps.py::test_a_layer_count_mismatch_leaves_the_headline_report_and_says_so_in_layers_md"
+  - id: AC-7.1
+    parent_fr: FR-7
+    given: "a quant whose decoder layers do not hold the reference's tensors"
+    when: "layer analysis runs"
+    then: "the layer-swap result for the quant is empty, a warning names the quant's repository and the first mismatch (not both layouts), and its per-layer error tables are still written"
+    verified_by: "tests/unit/test_layer_swap.py::test_a_build_with_another_layer_layout_is_refused_and_leaves_the_reference_intact; tests/integration/test_report.py::test_layers_report_says_when_swap_kl_was_not_measured"
+  - id: AC-5.1
+    parent_fr: FR-5
+    given: "a completed layer analysis"
+    when: "the layer table is read"
+    then: "it lists the modules (layer and weight type) per quant ordered by isolated error, the largest first"
+    verified_by: "tests/integration/test_prd003_gaps.py::test_layer_table_lists_modules_by_local_error_with_the_largest_first"
+  - id: AC-6.1
+    parent_fr: FR-6
+    given: "a run with two quants"
+    when: "the run folder is listed"
+    then: "it holds the line chart, two per-quant heatmaps and one comparison heatmap"
+    verified_by: "tests/integration/test_report.py::test_write_produces_every_file_and_round_trips"
+  - id: AC-6.2
+    parent_fr: FR-6
+    given: "two quants with different error ranges"
+    when: "their images are generated"
+    then: "both per-quant heatmaps use the same colour scale limits"
+    verified_by: "tests/integration/test_report.py::test_heatmap_db_scale_is_shared_and_zero_error_is_finite"
+success_metrics:
+  - id: SM-1
+    signal: "Share of finished runs whose folder holds layer views for every quant with a matching layout"
+    baseline: "none before the first real run"
+    computed_by: "not computed: no cross-run log exists"
+    guardrail: "no change to any headline value with layer views on or off"
+    decision_rule: "if a headline value changes with layer views on or off -> redesign"
+open_questions:
+  - {id: OQ-1, text: "Are layer views produced by default or only on request?", owner: maintainers, blocking: false, resolve_by: G-DS, decided: true, decision: "layer views are produced by default and can be switched off with `--no-layers`"}
+dependencies:
+  - "PRD-001"
