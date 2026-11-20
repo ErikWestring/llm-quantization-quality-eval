@@ -1,0 +1,95 @@
+# Error handling that hides a failure: an except that only continues or returns None,
+# suppress(), and a broad except that never raises again. Failures are raised loud and specific,
+# never turned into a missing value.
+rules:
+  - id: except-continue-silent
+    pattern: |
+      try:
+          ...
+      except $E:
+          continue
+    message: An except that only `continue`s drops the error unseen. Log it or re-raise.
+    languages: [python]
+    severity: WARNING
+
+  - id: except-return-none
+    pattern-either:
+      - pattern: |
+          try:
+              ...
+          except $E:
+              return None
+      - pattern: |
+          try:
+              ...
+          except $E:
+              return
+    message: An except that returns None turns a failure into a missing value (never return None on error). Raise a specific error.
+    languages: [python]
+    severity: WARNING
+
+  - id: suppress-exception
+    pattern-either:
+      - pattern: contextlib.suppress(...)
+      - pattern: suppress(...)
+    message: suppress() hides the error it names. Handle it explicitly where it can occur.
+    languages: [python]
+    severity: WARNING
+
+  - id: except-broad-no-raise
+    patterns:
+      - pattern-either:
+          - pattern: |
+              try:
+                  ...
+              except Exception:
+                  ...
+          - pattern: |
+              try:
+                  ...
+              except Exception as $X:
+                  ...
+          - pattern: |
+              try:
+                  ...
+              except BaseException:
+                  ...
+      - pattern-not: |
+          try:
+              ...
+          except $E:
+              ...
+              raise
+      - pattern-not: |
+          try:
+              ...
+          except $E:
+              ...
+              raise $A
+      - pattern-not: |
+          try:
+              ...
+          except $E:
+              ...
+              raise $A from $B
+      - pattern-not: |
+          try:
+              ...
+          except $E as $X:
+              ...
+              raise
+      - pattern-not: |
+          try:
+              ...
+          except $E as $X:
+              ...
+              raise $A
+      - pattern-not: |
+          try:
+              ...
+          except $E as $X:
+              ...
+              raise $A from $B
+    message: A broad except (Exception/BaseException) that never raises again hides every failure class. Catch the specific error or re-raise.
+    languages: [python]
+    severity: WARNING

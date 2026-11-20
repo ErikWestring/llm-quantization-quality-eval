@@ -1,0 +1,257 @@
+[project]
+name = "llm-quantization-quality-eval"
+version = "1.0.0"
+description = "See how much a quantized LLM really changed, and whether the change is more than noise."
+readme = "README.md"
+authors = [{ name = "Erik Westring" }]
+keywords = ["llm", "quantization", "evaluation", "kl-divergence", "perplexity"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+# Pins are the versions the project ran and validated against.
+dependencies = [
+    "torch==2.14.0",
+    "transformers==5.17.0",
+    "safetensors==0.8.0",
+    "huggingface-hub==1.33.0",
+    "httpx==0.28.1",
+    "datasets==5.2.0",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "matplotlib==3.11.2",
+    "pydantic==2.14.4",
+    "typer==0.29.2",
+    "pyarrow==26.0.1",
+    "accelerate==1.16.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff==0.17.6",
+    "basedpyright==1.40.2",
+    "scipy-stubs==1.18.1.1",
+    "pytest==9.0.3",
+    "hypothesis==6.170.16",
+    "import-linter==2.11",
+    "semgrep==1.186.0",
+    "pyyaml==6.0.3",
+    "types-pyyaml==6.0.12.20261122",
+]
+# One extra per checkpoint format the shipped configs load; `recipes` is all of them.
+ct = [
+    "compressed-tensors==0.20.1",
+]
+autoround = [
+    "auto-round==0.16.1",
+]
+bnb = [
+    "bitsandbytes==0.50.2",
+]
+recipes = [
+    "compressed-tensors==0.20.1",
+    "auto-round==0.16.1",
+    "bitsandbytes==0.50.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/ErikWestring/llm-quantization-quality-eval"
+Issues = "https://github.com/ErikWestring/llm-quantization-quality-eval/issues"
+Changelog = "https://github.com/ErikWestring/llm-quantization-quality-eval/blob/main/CHANGELOG.md"
+
+[project.scripts]
+qeval = "llm_quantization_quality_eval.cli.main:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+# Gitignore-style patterns: a leading slash anchors each entry to the repository root.
+include = [
+    "/src", "/tests", "/configs", "/docs", "/scripts", "/examples",
+    "/README.md", "/LICENSE", "/CHANGELOG.md", "/CITATION.cff", "/CONTRIBUTING.md", "/SECURITY.md",
+    "/CODE_OF_CONDUCT.md", "/pyproject.toml", "/Makefile", "/uv.lock",
+]  # fmt: skip
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_quantization_quality_eval"]
+
+# Import direction core <- adapters <- app <- cli.
+[tool.importlinter]
+root_package = "llm_quantization_quality_eval"
+
+[[tool.importlinter.contracts]]
+name = "layers: core <- adapters <- app <- cli"
+type = "layers"
+containers = ["llm_quantization_quality_eval"]
+layers = ["cli", "app", "adapters", "core"]
+exhaustive = true
+exhaustive_ignores = ["__main__"]  # the `python -m` shim, above every layer
+
+# Acyclic: tests/contract/test_import_acyclic.py fails on any module import cycle.
+
+# Adapters talk through core ports only, never to a sibling adapter package. Packages are added
+# here as later steps create them. adapters.platform (atomic
+# writes) is the shared file-I/O base the others may import, so it is not in the list.
+[[tool.importlinter.contracts]]
+name = "adapters are independent"
+type = "independence"
+modules = [
+    "llm_quantization_quality_eval.adapters.teacher",
+    "llm_quantization_quality_eval.adapters.quantize",
+    "llm_quantization_quality_eval.adapters.hf_model",
+    "llm_quantization_quality_eval.adapters.corpus",
+    "llm_quantization_quality_eval.adapters.env",
+    "llm_quantization_quality_eval.adapters.report",
+    "llm_quantization_quality_eval.adapters.config_loader",
+    "llm_quantization_quality_eval.adapters.results_store",
+]
+
+# adapters.analysis (block hooks, layer swaps) is a second shared base: quantize reuses its
+# block_output, so it stays out of the list above but may import no sibling adapter itself.
+[[tool.importlinter.contracts]]
+name = "adapters.analysis is a base"
+type = "forbidden"
+source_modules = ["llm_quantization_quality_eval.adapters.analysis"]
+forbidden_modules = [
+    "llm_quantization_quality_eval.adapters.teacher",
+    "llm_quantization_quality_eval.adapters.quantize",
+    "llm_quantization_quality_eval.adapters.hf_model",
+    "llm_quantization_quality_eval.adapters.corpus",
+    "llm_quantization_quality_eval.adapters.env",
+    "llm_quantization_quality_eval.adapters.report",
+    "llm_quantization_quality_eval.adapters.config_loader",
+    "llm_quantization_quality_eval.adapters.results_store",
+]
+
+# adapters.platform (atomic writes) is the shared file-I/O base: it imports no sibling.
+[[tool.importlinter.contracts]]
+name = "adapters.platform is a base"
+type = "forbidden"
+source_modules = ["llm_quantization_quality_eval.adapters.platform"]
+forbidden_modules = [
+    "llm_quantization_quality_eval.adapters.teacher",
+    "llm_quantization_quality_eval.adapters.quantize",
+    "llm_quantization_quality_eval.adapters.hf_model",
+    "llm_quantization_quality_eval.adapters.corpus",
+    "llm_quantization_quality_eval.adapters.env",
+    "llm_quantization_quality_eval.adapters.report",
+    "llm_quantization_quality_eval.adapters.config_loader",
+    "llm_quantization_quality_eval.adapters.results_store",
+    "llm_quantization_quality_eval.adapters.analysis",
+]
+
+# The CLI is a thin shell: it reaches adapters only through app.wiring.
+[[tool.importlinter.contracts]]
+name = "cli reaches adapters only through app.wiring"
+type = "forbidden"
+source_modules = ["llm_quantization_quality_eval.cli"]
+forbidden_modules = ["llm_quantization_quality_eval.adapters"]
+allow_indirect_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "S", "T20", "PGH", "PL", "ERA"]
+ignore = [
+    "S311",  # seeded sampling, never a secret
+    "S603",  # subprocess calls pass an argv list of fixed tools, never a shell string
+    "S607",  # git, nvidia-smi and the like are resolved on PATH on purpose
+    "S105",  # "PASS"/"FAIL" verdict enum values, not passwords
+    "E501",  # ruff format owns line length; long strings and comments stay whole
+]
+
+[tool.ruff.lint.per-file-ignores]
+"{tests,scripts,examples}/**" = ["S", "T201", "PLR0912", "PLR0913", "PLR0915", "PLR2004"]
+
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+extraPaths = ["src"]
+exclude = ["scripts", ".venv", "**/__pycache__"]
+# Never infer return types from library source (torch and co.); use py.typed packages and stubs.
+useLibraryCodeForTypes = false
+reportUnknownParameterType = true
+reportUnknownMemberType = true
+reportUnknownVariableType = true
+reportUnknownArgumentType = true
+reportMissingTypeStubs = false
+
+# The unknown-type rules are on for core and cli. adapters and app handle torch, pyarrow and
+# matplotlib values whose library stubs are incomplete, so the rules stay off there.
+[[tool.basedpyright.executionEnvironments]]
+root = "src/llm_quantization_quality_eval/adapters"
+extraPaths = ["src"]
+reportUnknownParameterType = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+
+[[tool.basedpyright.executionEnvironments]]
+root = "src/llm_quantization_quality_eval/app"
+extraPaths = ["src"]
+reportUnknownParameterType = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+
+[[tool.basedpyright.executionEnvironments]]
+root = "examples"
+extraPaths = ["src"]
+reportUnknownParameterType = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+
+[[tool.basedpyright.executionEnvironments]]
+root = "tests"
+extraPaths = ["src", "scripts"]
+reportUnknownParameterType = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportUnusedParameter = false
+reportUnusedCallResult = false
+# Tests monkeypatch with lambdas, exercise private helpers and read untyped JSON.
+reportUnknownLambdaType = false
+reportPrivateUsage = false
+reportPrivateLocalImportUsage = false
+reportAny = false
+
+# Developer tools and the packages a checkpoint format loads at run time are never imported by src.
+[tool.deptry.per_rule_ignores]
+DEP002 = [
+    "accelerate",
+    "ruff",
+    "basedpyright",
+    "scipy-stubs",
+    "pytest",
+    "hypothesis",
+    "import-linter",
+    "semgrep",
+    "compressed-tensors",
+    "auto-round",
+    "bitsandbytes",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "scripts"]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "gpu: needs a free GPU; deselect with -m 'not gpu'",
+    "slow: downloads a public checkpoint; runs only under -m slow",
+]
+
+[dependency-groups]
+dev = [
+    "pytest-cov==7.1.0",
+]

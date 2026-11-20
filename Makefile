@@ -1,0 +1,43 @@
+.PHONY: sync lint types layers semgrep test check quality demo publish-gate publish-check publish-review
+RUN = uv run --frozen
+
+sync:
+	uv sync --locked --extra dev
+
+lint:
+	$(RUN) ruff check . && $(RUN) ruff format --check .
+
+types:
+	$(RUN) basedpyright
+
+layers:
+	$(RUN) lint-imports
+
+semgrep:
+	$(RUN) semgrep --config .semgrep/silent_errors.yml --config .semgrep/arch_rules.yml --error --quiet src
+
+test:
+	$(RUN) pytest -m "not gpu and not slow" -q --cov=llm_quantization_quality_eval --cov-fail-under=99
+
+# The gate: every step must pass.
+check: lint types layers semgrep test publish-gate
+
+# The publish-check groups that do not depend on git history or generated results.
+publish-gate:
+	for group in docs code config repo format; do $(RUN) python scripts/publish_check.py $$group --no-external || exit 1; done
+
+# Regenerate docs/quality.md; run it after any change to src, tests or pyproject.toml.
+quality:
+	$(RUN) python scripts/make_quality.py
+
+demo:
+	$(RUN) qeval demo
+
+# Pre-publication gate: scans the tree and the full git history; not part of `check`.
+# Optional spelling check: install codespell on PATH (`uv tool install codespell`).
+publish-check:
+	$(RUN) python scripts/publish_check.py all
+
+# Advisory editorial review by a local OpenAI-compatible LLM server; never part of a gate.
+publish-review:
+	$(RUN) python scripts/publish_check.py llm
