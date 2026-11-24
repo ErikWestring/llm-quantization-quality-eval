@@ -15,7 +15,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 # Pins are the versions the project ran and validated against.
 dependencies = [
-    "torch==2.14.0",
+    "torch==2.15.0",
     "transformers==5.17.0",
     "safetensors==0.8.0",
     "huggingface-hub==1.33.0",
