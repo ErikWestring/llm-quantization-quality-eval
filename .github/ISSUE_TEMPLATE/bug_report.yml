@@ -1,0 +1,29 @@
+name: Bug report
+description: Something qeval does that it should not, or a result that looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command and configuration you ran
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: The contents of the run's env.json, or Python, torch, transformers and GPU
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output or FAILED.md
+      render: text

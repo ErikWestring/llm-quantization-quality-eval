@@ -1,0 +1,135 @@
+name: ci
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.9"
+          enable-cache: true
+      - run: uv sync --locked --extra dev
+      - name: Lint, types, layering, semgrep and tests
+        run: make check
+  hygiene:
+    # The pre-commit hooks, a dependency audit against known vulnerabilities and an unused-dependency check.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.9"
+          enable-cache: true
+      - run: uv sync --locked --extra dev
+      - run: uvx pre-commit run --all-files
+      - name: Audit pinned dependencies
+        run: |
+          uv export --locked --no-hashes --no-emit-project > /tmp/requirements.txt
+          uvx pip-audit --strict --no-deps --disable-pip -r /tmp/requirements.txt
+      - run: uvx deptry src
+  publish-check:
+    # Scans the tree and the full history for leaks, private paths, dates and wording.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.9"
+          enable-cache: true
+      - run: uv sync --locked --extra dev
+      - run: make publish-check
+  package:
+    # The wheel and sdist build, the wheel holds only the package, and a fresh install runs the CLI.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.9"
+          enable-cache: true
+      - run: uv build --out-dir dist
+      - name: Wheel holds only the package and its metadata
+        run: |
+          python -m zipfile -l dist/*.whl | awk 'NR>1 {print $1}' \
+            | grep -v -E '^(llm_quantization_quality_eval/|llm_quantization_quality_eval-[^/]*\.dist-info/)' \
+            | (! grep .)
+      - name: Fresh install runs the CLI
+        run: |
+          uv venv /tmp/fresh
+          uv pip install --python /tmp/fresh/bin/python dist/*.whl
+          /tmp/fresh/bin/qeval --help
+  secrets:
+    # No key, token or password anywhere in the history.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks, checked against the release checksums
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -O "${base}/${archive}" -O "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check -
+          tar -xzf "${archive}" gitleaks
+      - run: ./gitleaks detect --source . --redact --verbose
+
+  demo:
+    # The README quickstart end to end on CPU: the demo runs and writes a valid report.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.9"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run qeval demo
+      - name: The demo wrote a report with one measured quant
+        run: |
+          test -s results/demo/report.md
+          uv run python -c "import json; r = json.load(open('results/demo/results.json')); assert [q['quant']['name'] for q in r['quants']] == ['rtn-int4'], r['quants']"
+  recipes:
+    # Every GPU recipe resolves from the declared packages alone: config valid, every pinned repo reachable.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.9"
+          enable-cache: true
+      - run: uv sync --locked --extra recipes
+      - name: Dry-run each shipped recipe
+        run: |
+          for config in configs/*.toml; do
+            case "$config" in configs/suite.toml|configs/demo-cpu.toml) continue ;; esac
+            uv run --locked --extra recipes qeval run "$config" --dry-run
+          done
