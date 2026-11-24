@@ -5,6 +5,7 @@
 import tempfile
 from collections.abc import Generator
 from contextlib import contextmanager
+from enum import StrEnum
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated
@@ -53,6 +54,17 @@ _DRY_RUN = Annotated[
         "--dry-run", help="Validate the config and repo access, print the plan, run nothing."
     ),
 ]
+
+
+class _LogLevel(StrEnum):
+    """The levels `--log-level` accepts; Click refuses anything else as a usage error."""
+
+    DEBUG = "DEBUG"
+    INFO = "INFO"
+    WARNING = "WARNING"
+    ERROR = "ERROR"
+
+
 _CONFIGS_DIR = Path("configs")
 _DEMO_CONFIG = _CONFIGS_DIR / "demo-cpu.toml"
 
@@ -81,7 +93,9 @@ def _show_version(is_requested: bool) -> None:
 
 @app.callback()
 def _main(
-    log_level: Annotated[str, typer.Option(help="DEBUG, INFO, WARNING or ERROR.")] = "INFO",
+    log_level: Annotated[
+        _LogLevel, typer.Option(case_sensitive=False, help="Log verbosity.")
+    ] = _LogLevel.INFO,
     log_file: Annotated[Path | None, typer.Option(help="Also write the log here.")] = None,
     show_version: Annotated[
         bool,
@@ -91,7 +105,7 @@ def _main(
     ] = False,
 ) -> None:
     del show_version  # handled eagerly by its callback
-    configure_logging(log_level, log_file)
+    configure_logging(log_level.value, log_file)
 
 
 @app.command("list")

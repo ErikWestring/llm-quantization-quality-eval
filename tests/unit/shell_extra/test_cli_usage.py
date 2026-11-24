@@ -284,20 +284,12 @@ def test_run_all_refuses_a_suite_whose_configs_disagree_on_dtype(
     assert "suite configs disagree on dtype" in result.output
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="--log-level LOUD escapes as a ValueError traceback (exit 1), not a usage error",
-)
 def test_an_unknown_log_level_is_a_usage_error_naming_the_flag(valid_toml: Path) -> None:
     result = _invoke("--log-level", "LOUD", "list", str(valid_toml.parent))
     assert result.exit_code == 2
     assert "--log-level" in result.output
-
-
-def test_an_unknown_log_level_fails_with_the_value_in_the_message(valid_toml: Path) -> None:
-    result = _invoke("--log-level", "LOUD", "list", str(valid_toml.parent))
-    assert result.exit_code == 1
-    assert "unknown log level 'LOUD'" in str(result.exception)
+    assert "LOUD" in result.output
+    assert "Traceback" not in result.output
 
 
 @pytest.mark.parametrize("level", ["debug", "INFO", "Warning", "error"])
