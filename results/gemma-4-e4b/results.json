@@ -1,0 +1,180 @@
+{
+  "schema_version": 4,
+  "reference_params": 7996157418,
+  "config": {
+    "name": "gemma-4-e4b",
+    "reference": {
+      "repo_id": "google/gemma-4-E4B-it",
+      "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+    },
+    "quants": [
+      {
+        "name": "unsloth-bnb-4bit",
+        "model": {
+          "repo_id": "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit",
+          "revision": "6f10b2aa522ba471321d8246fd71a3dfa8c5b9a2"
+        },
+        "calibration_set": "unknown"
+      }
+    ],
+    "corpora": [
+      {
+        "repo_id": "Salesforce/wikitext",
+        "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+        "name": "wikitext2",
+        "config": "wikitext-2-raw-v1",
+        "split": "test"
+      },
+      {
+        "repo_id": "allenai/c4",
+        "revision": "1588ec454efa1a09f29cd18ddd04fe05fc8653a2",
+        "name": "c4",
+        "config": "en",
+        "split": "validation"
+      },
+      {
+        "repo_id": "codeparrot/codeparrot-clean-valid",
+        "revision": "4db92d2ec0c1b4c41eeb439cfae16854511d9dcd",
+        "name": "python",
+        "config": null,
+        "split": "train"
+      }
+    ],
+    "protocol": {
+      "ctx": 2048,
+      "stride": 2048,
+      "tokens": 65536,
+      "top_k": 64,
+      "dtype": "bf16",
+      "seed": 0,
+      "exact_windows": 4
+    }
+  },
+  "env": {
+    "git_sha": "24cf1a62bd404a464060b1ede53be26d691e5463",
+    "git_dirty": false,
+    "python": "3.12.13",
+    "torch": "2.14.0",
+    "transformers": "5.17.0",
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "driver": "595.91.07"
+  },
+  "floors": {
+    "wikitext2": {
+      "estimate": 0.010296091997821482,
+      "low": 0.008474730881642797,
+      "high": 0.012935412660182576
+    },
+    "c4": {
+      "estimate": 0.011078986378903647,
+      "low": 0.008974403646291953,
+      "high": 0.014161452899943935
+    },
+    "python": {
+      "estimate": 0.004944240412595238,
+      "low": 0.003317796258359695,
+      "high": 0.010716492596568455
+    }
+  },
+  "quants": [
+    {
+      "quant": {
+        "name": "unsloth-bnb-4bit",
+        "model": {
+          "repo_id": "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit",
+          "revision": "6f10b2aa522ba471321d8246fd71a3dfa8c5b9a2"
+        },
+        "calibration_set": "unknown"
+      },
+      "size_bytes": 10954819340,
+      "scores": {
+        "wikitext2": {
+          "mean_kl": {
+            "estimate": 0.4273279284289126,
+            "low": 0.4083482378896759,
+            "high": 0.44634936173500317
+          },
+          "median_kl": 0.13918097902711057,
+          "p99_kl": 3.9229972703391454,
+          "p999_kl": 7.638890076656767,
+          "max_kl": 19.09535446419968,
+          "same_top_p": {
+            "estimate": 0.7636022227650219,
+            "low": 0.7559385686370298,
+            "high": 0.7713239928129159
+          },
+          "delta_ppl": {
+            "estimate": -49.83129904222994,
+            "low": -65.98176020810223,
+            "high": -34.99602708419445
+          },
+          "times_floor": 41.50389570327553,
+          "exact": {
+            "windows": 4,
+            "full_kl": 0.4342544660629946,
+            "topk_kl": 0.42718143825902233
+          }
+        },
+        "c4": {
+          "mean_kl": {
+            "estimate": 0.4020795302030006,
+            "low": 0.3760445521262772,
+            "high": 0.4294116688685275
+          },
+          "median_kl": 0.13085561826030623,
+          "p99_kl": 3.696976662965768,
+          "p999_kl": 7.684155495672795,
+          "max_kl": 16.725695689749237,
+          "same_top_p": {
+            "estimate": 0.772945163654128,
+            "low": 0.7645792623351246,
+            "high": 0.78114313629702
+          },
+          "delta_ppl": {
+            "estimate": -186.57937466708324,
+            "low": -215.72858742012068,
+            "high": -155.92690988348784
+          },
+          "times_floor": 36.29208633820791,
+          "exact": {
+            "windows": 4,
+            "full_kl": 0.45613575171780807,
+            "topk_kl": 0.4493611320685705
+          }
+        },
+        "python": {
+          "mean_kl": {
+            "estimate": 0.19077138753664302,
+            "low": 0.17427236165252008,
+            "high": 0.2067808231990057
+          },
+          "median_kl": 0.0031686183745552477,
+          "p99_kl": 2.814272496324228,
+          "p999_kl": 6.473755564735367,
+          "max_kl": 18.779590221198067,
+          "same_top_p": {
+            "estimate": 0.8941744015632633,
+            "low": 0.8865565461651197,
+            "high": 0.9027540302882266
+          },
+          "delta_ppl": {
+            "estimate": 0.20533043969932052,
+            "low": -0.015000237335346611,
+            "high": 0.3860885832072345
+          },
+          "times_floor": 38.584569441781426,
+          "exact": {
+            "windows": 4,
+            "full_kl": 0.19701322043842756,
+            "topk_kl": 0.1944423398244269
+          }
+        }
+      },
+      "calibration_overlap": []
+    }
+  ],
+  "caveats": [
+    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0."
+  ]
+}
