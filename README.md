@@ -6,6 +6,16 @@
 
 **See how much a quantized LLM really changed, and whether the change is more than noise.**
 
+**When to use it**
+
+- You have a quantized checkpoint and want to know how far it drifted from its BF16 original.
+- You want to compare several quants of the same model, for example the FP8, GPTQ and AutoRound builds on Hugging Face, and see which one stays closest.
+- You want a number with an interval, so a tiny gap is not mistaken for a real one.
+- You want to see which layers and weight types took the damage (`layers.md`, heatmaps).
+- You want a run others can repeat: revisions are pinned and the environment is recorded.
+
+It does not quantize models, measure speed, or score task accuracy. KL measures drift from the reference, not whether answers are right.
+
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
@@ -41,10 +51,15 @@ The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.
 it. That is a deliberate stress example, not a typical int4 result: real checkpoints (GPTQ,
 AutoRound) lose far less, as the table above shows. Open `results/demo/report.md`:
 
-```text
-| quant    | GiB  | bits/weight  | mean KL [95% CI]      | same top-1 [95% CI]  | delta token PPL [95% CI] |
-| rtn-int4 | 0.40 | 3.91         | 0.1912 [0.1818, 0.2016] | 0.716 [0.697, 0.733] | 13.122 [11.684, 14.735] |
-```
+The demo's row for `rtn-int4`, as `report.md` prints it:
+
+| Measure | Result | 95% interval | What it tells you |
+| :--- | ---: | :---: | :--- |
+| Size | 0.40 GiB | | The checkpoint on disk |
+| Bits per weight | 3.91 | | Effective width, scales included |
+| Mean KL to BF16 | **0.1912** | 0.1818 to 0.2016 | How far the output distribution moved; 0 means identical |
+| Same top-1 token | **71.6%** | 69.7% to 73.3% | How often both models pick the same next token |
+| Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
 "bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
 (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps in 16-bit,
@@ -54,16 +69,6 @@ Your numbers will differ slightly with the CPU and library versions. The demo's 
 zero on CPU, so its "x floor" column is not meaningful; GPU runs measure a real floor.
 
 The demo also writes per-layer error tables and heatmaps (`layers.md`, `heatmap.png`).
-
-## When to use it
-
-- You have a quantized checkpoint and want to know how far it drifted from its BF16 original.
-- You want a number with an interval, so a tiny gap is not mistaken for a real one.
-- You want to see which layers and weight types took the damage (`layers.md`, heatmaps).
-- You want a run others can repeat: revisions are pinned and the environment is recorded.
-
-It does not quantize models, measure speed, or score task accuracy. KL measures drift from the
-reference, not whether answers are right.
 
 ## What you get
 
@@ -109,11 +114,10 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 
 An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed):
 
-```text
-| quant          | GiB  | mean KL [95% CI]        | x floor | vs floor    | same top-1 [95% CI]  |
-| fp8-dynamic    | 7.48 | 0.0086 [0.0075, 0.0111] | 8.2x    | above noise | 0.969 [0.967, 0.970] |
-| gptq-w4a16     | 5.14 | 0.0553 [0.0517, 0.0612] | 52.8x   | above noise | 0.904 [0.901, 0.907] |
-```
+| Quant | Size | Mean KL (95% interval) | Times the noise floor | Same top-1 token |
+| :--- | ---: | :---: | ---: | :---: |
+| fp8-dynamic | 7.48 GiB | 0.0086 (0.0075 to 0.0111) | 8.2x | 96.9% |
+| gptq-w4a16 | 5.14 GiB | 0.0553 (0.0517 to 0.0612) | 52.8x | 90.4% |
 
 ## Using it on your own models
 
