@@ -36,7 +36,7 @@ dev = [
     "basedpyright==1.40.2",
     "scipy-stubs==1.18.1.1",
     "pytest==9.0.3",
-    "hypothesis==6.170.16",
+    "hypothesis==6.170.17",
     "import-linter==2.11",
     "griffe==2.4.1",
     "semgrep==1.186.0",
