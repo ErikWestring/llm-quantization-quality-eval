@@ -6,15 +6,17 @@
 
 **See how much a quantized LLM really changed, and whether the change is more than noise.**
 
-**When to use it**
+## When to use it
 
-- You have a quantized checkpoint and want to know how far it drifted from its BF16 original.
-- You want to compare several quants of the same model, for example the FP8, GPTQ and AutoRound builds on Hugging Face, and see which one stays closest.
-- You want a number with an interval, so a tiny gap is not mistaken for a real one.
-- You want to see which layers and weight types took the damage (`layers.md`, heatmaps).
-- You want a run others can repeat: revisions are pinned and the environment is recorded.
+| You want to | You give it | You get back (example, Qwen3.5-4B) |
+| --- | --- | --- |
+| **Compare quants from Hugging Face** and pick the one that stays closest | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 changed the output 8.2x the noise floor and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
+| **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
+| **Tell a real gap from noise** | nothing extra | a noise floor of 0.00105, measured as BF16 against itself, and each quant as a multiple of it |
+| **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
+| **Let others repeat the run** | a config with pinned revisions | `results.json`, an environment record and a report that rebuilds without a GPU |
 
-It does not quantize models, measure speed, or score task accuracy. KL measures drift from the reference, not whether answers are right.
+It does not quantize models, measure speed or score task accuracy. KL measures how far a quant drifted from the reference, not whether its answers are right.
 
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
