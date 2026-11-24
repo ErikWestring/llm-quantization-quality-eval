@@ -34,7 +34,9 @@ and corpus revisions by full hash. Text is scored raw, not chat-formatted.
 - **KL divergence**, KL(reference || quant) per position, over the reference's cached top 64
   probabilities plus the tail bucket. Reported as mean, median, p99, p99.9 and max.
 - **Top-1 agreement**: the share of positions where both models pick the same next token.
-- **Delta token perplexity**: the quant's perplexity minus the reference's, a secondary number.
+- **Delta token perplexity**: the quant's perplexity minus the reference's, a secondary number. It can be negative: a quant that is far from the reference in KL
+  can still score a lower perplexity on raw text, for instance when an instruction-tuned reference
+  is over-confident there. Read it next to the KL, never instead of it.
 - **Size**: GiB of the checkpoint files, and effective bits per weight: 8 x file bytes / the reference model's weight count, so scales and 16-bit tensors (embeddings, vision tower) are included.
 
 ## Noise floor and statistics
