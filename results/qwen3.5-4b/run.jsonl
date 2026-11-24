@@ -1,0 +1,37 @@
+{"time": "2026-11-24T10:57:37.389979+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "wikitext2: 152954 tokens read, 65536 kept"}
+{"time": "2026-11-24T10:57:39.693595+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "wikitext2: 152954 tokens read, 65536 kept"}
+{"time": "2026-11-24T10:57:44.530302+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "c4: 147476 tokens read, 65536 kept"}
+{"time": "2026-11-24T10:57:48.520772+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "python: 167838 tokens read, 65536 kept"}
+{"time": "2026-11-24T10:57:48.718227+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.hf_model", "message": "load Qwen/Qwen3.5-4B@851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a (9319828096 bytes) on cuda"}
+{"time": "2026-11-24T10:59:10.417859+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "reference scored on wikitext2 (32 windows)"}
+{"time": "2026-11-24T11:00:21.994053+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "reference scored on c4 (32 windows)"}
+{"time": "2026-11-24T11:01:45.838725+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "reference scored on python (32 windows)"}
+{"time": "2026-11-24T11:01:52.238727+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.hf_model", "message": "load RedHatAI/Qwen3.5-4B-FP8-dynamic@397b7ba47a99b3221ebfc0cfc5a279118cb733ad (8034259984 bytes) on cuda"}
+{"time": "2026-11-24T11:02:48.500182+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "fp8-dynamic scored on wikitext2"}
+{"time": "2026-11-24T11:03:37.336936+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "fp8-dynamic scored on c4"}
+{"time": "2026-11-24T11:04:23.593051+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "fp8-dynamic scored on python"}
+{"time": "2026-11-24T11:04:42.172322+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 1 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:04:54.207983+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 2 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:05:06.260406+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 3 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:05:18.666174+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 4 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:05:18.886092+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_views", "message": "layer views measured for fp8-dynamic on 4 probe windows"}
+{"time": "2026-11-24T11:05:19.485574+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.hf_model", "message": "load RedHatAI/Qwen3.5-4B-quantized.w4a16@7a613872f394578b0b52b683ff4ac47516b4bcaf (5522044272 bytes) on cuda"}
+{"time": "2026-11-24T11:06:08.495404+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "gptq-w4a16 scored on wikitext2"}
+{"time": "2026-11-24T11:06:54.742127+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "gptq-w4a16 scored on c4"}
+{"time": "2026-11-24T11:07:40.171686+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "gptq-w4a16 scored on python"}
+{"time": "2026-11-24T11:07:59.426639+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 1 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:08:11.835141+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 2 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:08:24.609418+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 3 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:08:36.819190+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 4 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:08:37.018129+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_views", "message": "layer views measured for gptq-w4a16 on 4 probe windows"}
+{"time": "2026-11-24T11:08:37.597434+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.hf_model", "message": "load Intel/Qwen3.5-4B-int4-AutoRound@0a857215cab37e8caa857a053005a73cf98ff2c4 (4583501352 bytes) on cuda"}
+{"time": "2026-11-24T11:09:25.738036+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "autoround-int4 scored on wikitext2"}
+{"time": "2026-11-24T11:10:14.917494+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "autoround-int4 scored on c4"}
+{"time": "2026-11-24T11:11:04.227638+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "autoround-int4 scored on python"}
+{"time": "2026-11-24T11:11:24.641756+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 1 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:11:36.774593+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 2 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:11:48.817324+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 3 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:12:00.868368+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 4 of 4 done for 32 layers"}
+{"time": "2026-11-24T11:12:01.072490+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_views", "message": "layer views measured for autoround-int4 on 4 probe windows"}
+{"time": "2026-11-24T11:12:02.287584+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to results/qwen3.5-4b/report.md"}
+{"time": "2026-11-24T11:12:02.650276+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to results/qwen3.5-4b/report.md"}
