@@ -253,24 +253,25 @@ def test_a_structurally_damaged_shard_fails_loudly_and_is_not_silently_reused(
         _ = _builder(root).build(_IDENTITY, _SHARD)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="a damaged shard raises safetensors' SafetensorError, not a CacheMismatch/PipelineError, "
-    + "so the CLI prints a traceback instead of one 'error:' line (teacher_cache.py:198, :277)",
-)
 def test_a_truncated_shard_is_reported_as_a_cache_mismatch(built: tuple[Path, CacheKey]) -> None:
     root, key = built
     path = _shard_path(root, key)
     _ = path.write_bytes(path.read_bytes()[:50])
-    with pytest.raises(CacheMismatch):
+    with pytest.raises(CacheMismatch, match="damaged shard"):
         _ = _builder(root).build(_IDENTITY, _SHARD)
+    with pytest.raises(CacheMismatch, match="damaged shard"):
+        _ = load_shard(_builder(root).lookup(key), _SHARD, _PROMPTS)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="only the header is validated: flipped tensor bytes load as wrong log-probs "
-    + "(no checksum; teacher_cache.py:190-220)",
-)
+def test_a_shard_written_before_checksums_still_loads(built: tuple[Path, CacheKey]) -> None:
+    root, key = built
+    path = _shard_path(root, key)
+    metadata = _metadata(path)
+    _ = metadata.pop("tensors_sha256")
+    save_file(load_file(str(path)), str(path), metadata=metadata)
+    assert len(load_shard(_builder(root).lookup(key), _SHARD, _PROMPTS)) == len(_PROMPTS)
+
+
 def test_flipped_bytes_inside_the_tensor_data_are_detected(built: tuple[Path, CacheKey]) -> None:
     root, key = built
     path = _shard_path(root, key)

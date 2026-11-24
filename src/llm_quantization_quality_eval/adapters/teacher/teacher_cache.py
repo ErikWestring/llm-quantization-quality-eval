@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import cast
 
 import torch
-from safetensors import safe_open
+from safetensors import SafetensorError, safe_open
 from safetensors.torch import save_file
 
 from llm_quantization_quality_eval.core.scoring.divergence import (
@@ -52,6 +52,8 @@ __all__ = [
 LogProbFn = Callable[[torch.Tensor], Iterable[torch.Tensor]]
 
 _GDN_KERNEL = "gdn_kernel"
+# checksum of the tensor bytes, so flipped data is refused; older shards carry none and pass
+_TENSORS_SHA256 = "tensors_sha256"
 
 
 def tokens_digest(prompts: Sequence[Sequence[int]]) -> str:
@@ -187,6 +189,30 @@ def _check_gdn_kernel(path: Path, metadata: Mapping[str, str]) -> None:
         )
 
 
+def _tensors_digest(tensors: Mapping[str, torch.Tensor]) -> str:
+    """SHA-256 over every tensor's name, dtype, shape and raw bytes, in name order."""
+    digest = hashlib.sha256()
+    for name in sorted(tensors):
+        tensor = tensors[name].contiguous()
+        digest.update(f"{name}|{tensor.dtype}|{tuple(tensor.shape)}|".encode())
+        digest.update(tensor.view(torch.uint8).numpy().tobytes())
+    return digest.hexdigest()
+
+
+def _read_shard(
+    path: Path, *, with_tensors: bool
+) -> tuple[dict[str, str], dict[str, torch.Tensor]]:
+    """The shard's metadata (and tensors); a damaged file is a CacheMismatch, not a raw error."""
+    try:
+        with safe_open(str(path), framework="pt") as handle:
+            metadata = cast(dict[str, str], dict(handle.metadata() or {}))
+            names = cast(list[str], list(handle.keys())) if with_tensors else []
+            tensors = {name: cast(torch.Tensor, handle.get_tensor(name)) for name in names}
+    except SafetensorError as err:
+        raise CacheMismatch(f"{path}: damaged shard ({err}); delete it and rebuild") from err
+    return metadata, tensors
+
+
 def load_shard(
     cache: TeacherCache, shard: ShardId, prompts: Sequence[Sequence[int]]
 ) -> list[CachedPosition]:
@@ -195,23 +221,21 @@ def load_shard(
     path = cache.root / f"{shard}.safetensors"
     if not path.is_file():
         raise NoTeacherCache(f"no shard {shard} in teacher cache {cache.root}")
-    with safe_open(str(path), framework="pt") as handle:
-        _check_gdn_kernel(path, handle.metadata())
-        stored = handle.metadata().get("tokens_sha256", "unrecorded")
-        if stored != tokens_digest(prompts):
-            raise CacheMismatch(
-                f"{path}: built from tokens {stored[:16]}, the probe is {tokens_digest(prompts)[:16]};"
-                + " rebuild the cache for this probe with llm_quantization_quality_eval.cli.quantize.bf16_baseline"
-            )
-        count = int(handle.metadata()["prompts"])
-        positions = [
-            CachedPosition(
-                handle.get_tensor(f"{i}.ids"),
-                handle.get_tensor(f"{i}.logprobs"),
-                handle.get_tensor(f"{i}.tail"),
-            )
-            for i in range(count)
-        ]
+    metadata, tensors = _read_shard(path, with_tensors=True)
+    _check_gdn_kernel(path, metadata)
+    stored = metadata.get("tokens_sha256", "unrecorded")
+    if stored != tokens_digest(prompts):
+        raise CacheMismatch(
+            f"{path}: built from tokens {stored[:16]}, the probe is {tokens_digest(prompts)[:16]};"
+            + " rebuild the cache for this probe with llm_quantization_quality_eval.cli.quantize.bf16_baseline"
+        )
+    stored_data = metadata.get(_TENSORS_SHA256)
+    if stored_data is not None and stored_data != _tensors_digest(tensors):
+        raise CacheMismatch(f"{path}: tensor bytes do not match their checksum; delete and rebuild")
+    positions = [
+        CachedPosition(tensors[f"{i}.ids"], tensors[f"{i}.logprobs"], tensors[f"{i}.tail"])
+        for i in range(int(metadata["prompts"]))
+    ]
     wrong_k = [i for i, p in enumerate(positions) if p.ids.shape[1] != cache.top_k]
     if wrong_k:
         raise CacheMismatch(
@@ -261,7 +285,11 @@ class TeacherCacheBuilder:
         # temp then rename: a killed write must not leave a shard that is_file() would accept
         partial = path.with_name(f"{path.name}.partial")
         # the kernel path stays out of the key: older shards keep their key
-        metadata = identity | {"prompts": str(len(prompts)), _GDN_KERNEL: gdn_kernel_path()}
+        metadata = identity | {
+            "prompts": str(len(prompts)),
+            _GDN_KERNEL: gdn_kernel_path(),
+            _TENSORS_SHA256: _tensors_digest(tensors),
+        }
         save_file(tensors, str(partial), metadata=metadata)
         os.replace(partial, path)
         return key
@@ -274,10 +302,10 @@ class TeacherCacheBuilder:
 
     @staticmethod
     def _check_identity(path: Path, identity: dict[str, str], prompts: int) -> None:
-        with safe_open(str(path), framework="pt") as handle:
-            stored = dict(handle.metadata())
+        stored, _ = _read_shard(path, with_tensors=False)
         _check_gdn_kernel(path, stored)
         _ = stored.pop(_GDN_KERNEL, None)
+        _ = stored.pop(_TENSORS_SHA256, None)
         expected = identity | {"prompts": str(prompts)}
         if stored != expected:
             raise CacheMismatch(f"{path}: stored {stored} != run {expected}")
