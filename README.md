@@ -20,6 +20,11 @@ It does not quantize models, measure speed or score task accuracy. KL measures h
 
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
+*How to read it:* top left, mean KL per corpus (log scale, lower is better); a point above the
+dashed noise floor is a real change, not noise. Top right, top-1 agreement (higher is better).
+Bottom, each point quantizes one decoder layer alone, so the tall points are the layers worth
+keeping in higher precision.
+
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
 
 A quantized model is a different model. `qeval` shows how far it moved, and where. Four terms carry
@@ -93,6 +98,10 @@ The headline table above shows the first three items; the rest come from the sam
 - **Perplexity change**, as a secondary number.
 
 ![Per-layer error, Qwen3.5-4B](results/qwen3.5-4b/layers.png)
+
+*How to read it:* one line per quant; the y axis is each layer's output error relative to its
+size (local relative L2, averaged over the layer's weight types). A peak marks a layer the quant
+handles badly, and a line that stays high throughout marks a quant that loses everywhere.
 
 Each quant is reported against the reference on its own. Different quants are tuned for different
 goals, and a lower KL does not make one better for your use.
