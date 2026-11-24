@@ -10,7 +10,7 @@ longer matches the code it measures.
 | Import-layer contracts (import-linter) | 5 kept, 0 broken |
 | Static rules (semgrep) | 0 findings |
 | Cyclomatic complexity (ruff C901) | 0 functions above 10 |
-| Line coverage | 100.0% |
+| Line coverage | 99.9% |
 | Tests | 1113 passed |
 
 ## Tests per suite
@@ -33,4 +33,4 @@ quality: parity fixtures that pin numbers against an independent reference, prop
 state invariants over generated inputs, and failure-path tests that prove bad input is refused
 with a named error.
 
-<!-- source-digest: 90bf6b75d744526144fe82ed091e1fefe61fde82a4283a469f381f48d3ff2230 -->
+<!-- source-digest: 1f9dffc042d60fe5ff58d82e560fe82726c367f5799ebc7b941cdbff6775ce73 -->

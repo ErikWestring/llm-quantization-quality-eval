@@ -92,10 +92,6 @@ def test_an_unpinned_reference_revision_names_the_reference_field(tmp_path: Path
     assert "got 'main'" in result.output
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the message locates the quant by list index (quants.1) and never prints its name",
-)
 def test_an_unpinned_quant_revision_names_the_quant(tmp_path: Path) -> None:
     result, _ = _dry_run(tmp_path, config_text(quants=(("q-a", SHA), ("q-b", "main"))))
     assert result.exit_code == 1
