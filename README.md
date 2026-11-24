@@ -4,9 +4,9 @@
 
 ![license MIT](https://img.shields.io/badge/license-MIT-blue) ![python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue) ![line coverage 99%+](https://img.shields.io/badge/line%20coverage-99%25%2B%20enforced-brightgreen) [![ci](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml)
 
-**Find out what quantization cost your model, before your users do.**
+**Which quant can you trust? Measure the quality loss of quantized LLMs, with confidence intervals and a noise floor.**
 
-Compare quants from Hugging Face, check your own, see where the damage is. On Qwen3.5-4B the FP8 build changes the top token about 3 times in 100. The GPTQ build changes it about 10 times in 100.
+On Qwen3.5-4B, FP8 keeps the same top-1 token 96.9% of the time and GPTQ int4 90.4%, both above the noise floor.
 
 ## When to use it
 
