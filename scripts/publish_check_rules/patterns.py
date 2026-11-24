@@ -105,7 +105,6 @@ COMMIT_SUBJECT = (
     r"(?:\([a-z0-9._/-]+\))?!?: \S"
 )
 COMMIT_SUBJECT_MAX_LEN = 72
-COMMIT_COPYRIGHT = r"(?mi)^Copyright:"
 COMMIT_CLAUDE = r"(?i)claude"
 COMMIT_COAUTHOR = r"(?i)co-authored-by"
 COMMIT_SESSION = r"(?i)session"
