@@ -7,6 +7,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from enum import StrEnum
 from importlib.metadata import version
+from importlib.resources import as_file, files
 from pathlib import Path
 from typing import Annotated
 
@@ -35,6 +36,7 @@ from llm_quantization_quality_eval.app.wiring import (
     run_and_write,
 )
 from llm_quantization_quality_eval.core.platform.errors import PipelineError
+from llm_quantization_quality_eval.core.schema import RunConfig
 
 __all__ = ["app"]
 
@@ -66,7 +68,6 @@ class _LogLevel(StrEnum):
 
 
 _CONFIGS_DIR = Path("configs")
-_DEMO_CONFIG = _CONFIGS_DIR / "demo-cpu.toml"
 
 
 @contextmanager
@@ -119,9 +120,18 @@ def list_configs(directory: Annotated[Path, typer.Argument()] = _CONFIGS_DIR) ->
             typer.echo(line)
 
 
+def _load_demo_config(config_path: Path | None) -> RunConfig:
+    """`config_path`, else the demo config packaged with qeval, so no working directory is assumed."""
+    if config_path is not None:
+        return load_config(config_path)
+    packaged = files("llm_quantization_quality_eval") / "configs" / "demo-cpu.toml"
+    with as_file(packaged) as path:
+        return load_config(path)
+
+
 def _selfcheck(cache: Path) -> None:
     """Run the demo into a temp directory and check KL(ref||ref)=0, KL(ref||quant)>0, schema, report."""
-    config = load_config(_DEMO_CONFIG)
+    config = _load_demo_config(None)
     with tempfile.TemporaryDirectory(prefix="qeval-smoke-") as tmp:
         run_selfcheck(config, build_context(config, cache), Path(tmp))
     typer.echo("smoke: ok")
@@ -222,7 +232,14 @@ def report_cmd(
 
 @app.command("demo")
 def demo_cmd(
-    config_path: _CONFIG = Path("configs/demo-cpu.toml"),
+    config_path: Annotated[
+        Path | None,
+        typer.Argument(
+            exists=True,
+            dir_okay=False,
+            help="Run TOML; omit for the demo config shipped with qeval.",
+        ),
+    ] = None,
     out: _OUT = Path("results/demo"),
     cache: _CACHE = Path("cache"),
     layers: _LAYERS = True,
@@ -233,7 +250,7 @@ def demo_cmd(
     Example: qeval demo
     """
     with _reported_errors():
-        config = load_config(config_path)
+        config = _load_demo_config(config_path)
         if dry_run:
             check_repos(config, check_repo_access)
             typer.echo(render_plan(config))

@@ -1,5 +1,6 @@
 """The qeval CLI: thin wiring over the app functions, plus every shipped config validating."""
 
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,25 @@ def test_shipped_config_validates(path: Path) -> None:
 def test_suite_lists_only_shipped_configs() -> None:
     suite = load_suite(_CONFIGS / "suite.toml")
     assert [c.name for c in suite] == ["qwen3.5-4b", "gemma-4-e4b"]
+
+
+def test_packaged_demo_config_matches_the_shipped_one() -> None:
+    """`qeval demo`/`smoke` read the packaged copy, so it must not drift from configs/demo-cpu.toml."""
+    packaged = files("llm_quantization_quality_eval") / "configs" / "demo-cpu.toml"
+    shipped = (_CONFIGS / "demo-cpu.toml").read_text(encoding="utf-8")
+    assert packaged.read_text(encoding="utf-8") == shipped
+
+
+def test_demo_dry_run_needs_no_configs_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checked: list[str] = []
+    monkeypatch.setattr("llm_quantization_quality_eval.cli.main.check_repo_access", checked.append)
+    monkeypatch.chdir(tmp_path)
+    result = _RUNNER.invoke(app, ["demo", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert "nothing was loaded or written" in result.output
+    assert checked
 
 
 def test_list_prints_config_names() -> None:

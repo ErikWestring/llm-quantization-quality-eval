@@ -184,6 +184,7 @@ cli.main: qeval: the command line. Each command parses arguments and calls one a
   -> app.summary
   -> app.wiring
   -> core.platform.errors
+  -> core.schema
 core:
 core.platform:
 core.platform.errors:
