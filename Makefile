@@ -16,7 +16,7 @@ layers:
 semgrep:
 	$(RUN) semgrep --config .semgrep/silent_errors.yml --config .semgrep/arch_rules.yml --error --quiet src
 
-# A new or removed src module must update ARCHITECT.md and the module view in the same change.
+# A new or removed src module must update docs/architecture.md and the module view in the same change.
 map-sync:
 	$(RUN) python scripts/check_map_co_update.py
 

@@ -1,4 +1,4 @@
-"""scripts/check_map_co_update.py: a new src module needs ARCHITECT.md and the module view in the same change."""
+"""scripts/check_map_co_update.py: a new src module needs the architecture page and module view updated."""
 
 import subprocess
 import sys
@@ -17,7 +17,7 @@ def _repo(tmp_path: Path) -> Path:
     _git(tmp_path, "config", "user.name", "t")
     (tmp_path / "src").mkdir()
     (tmp_path / "docs").mkdir()
-    for name in ("src/a.py", "ARCHITECT.md", "docs/arch_module_view.txt"):
+    for name in ("src/a.py", "docs/architecture.md", "docs/arch_module_view.txt"):
         (tmp_path / name).write_text("x\n", encoding="utf-8")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-q", "-m", "base")
@@ -35,13 +35,13 @@ def test_a_new_module_without_the_map_fails(tmp_path: Path) -> None:
     (repo / "src" / "b.py").write_text("y\n", encoding="utf-8")
     result = _run(repo)
     assert result.returncode == 1
-    assert "ARCHITECT.md" in result.stderr
+    assert "docs/architecture.md" in result.stderr
 
 
 def test_a_new_module_with_the_map_updated_passes(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
     (repo / "src" / "b.py").write_text("y\n", encoding="utf-8")
-    (repo / "ARCHITECT.md").write_text("changed\n", encoding="utf-8")
+    (repo / "docs" / "architecture.md").write_text("changed\n", encoding="utf-8")
     (repo / "docs" / "arch_module_view.txt").write_text("changed\n", encoding="utf-8")
     assert _run(repo).returncode == 0
 

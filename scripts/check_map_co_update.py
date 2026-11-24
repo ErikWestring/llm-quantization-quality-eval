@@ -1,7 +1,7 @@
-"""Fail when a change adds, removes or renames a module under src/ without updating the map.
+"""Fail when a change adds, removes or renames a module under src/ without updating the docs.
 
-Compares the working tree and index against HEAD. A structural change must touch ARCHITECT.md and
-docs/arch_module_view.txt in the same commit. Run by `make check`.
+Compares the working tree and index against HEAD. A structural change must touch
+docs/architecture.md and docs/arch_module_view.txt in the same commit. Run by `make check`.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-_MAP_FILES = ("ARCHITECT.md", "docs/arch_module_view.txt")
+_MAP_FILES = ("docs/architecture.md", "docs/arch_module_view.txt")
 
 
 def _changes() -> list[tuple[str, str]]:

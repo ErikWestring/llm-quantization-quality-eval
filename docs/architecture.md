@@ -74,6 +74,16 @@ The per-requirement chain (AC to test to oracle) is in [rtm.md](rtm.md).
 
 Shared bases: `adapters.platform` (atomic file writes) and `adapters.analysis` (block hooks, layer swaps) may be imported by sibling adapters but import none themselves.
 
+## Where new code goes
+
+- A port (an interface the pipeline needs): `core/ports.py`.
+- A domain shape or the run config: `core/schema.py`; what a run writes: `core/results.py`.
+- Statistics and divergence maths: `core/scoring/` and `core/stats.py`.
+- File, network or Hugging Face access: `adapters/`.
+- A use case that orchestrates ports: `app/`; building adapters for the CLI: `app/wiring.py`.
+- A command-line flag or command: `cli/main.py`.
+- A figure: `adapters/report_plots.py`; the report text: `adapters/report.py`.
+
 ## Enforced contracts (import-linter)
 
 Defined in `pyproject.toml`, run by `make check`:
@@ -88,6 +98,13 @@ Also enforced: a module-cycle test (`tests/contract/test_import_acyclic.py`) and
 
 - `arch_rules.yml` keeps `core` pure (`core-no-file-io`, `core-no-environment-access`: errors) and bans selecting a matplotlib backend at import time (`no-backend-selection-at-import`), because that is a global side effect.
 - `silent_errors.yml` flags error handling that hides a failure: an `except` that only continues or returns `None`, `suppress(...)`, and a broad `except Exception` that never raises again. A failure must be handled where it can occur or raised with a specific error.
+
+This page and the generated module list ([arch_module_view.txt](arch_module_view.txt), built by
+`scripts/gen_module_view.py` from the import graph and the module docstrings) are kept true by
+tests: `tests/contract/test_module_view_drift.py` fails when the module list differs from the code,
+`tests/contract/test_architecture_doc_drift.py` fails when this page names a path that does not
+exist or leaves out a layer, and `make map-sync` fails when a module is added or removed without
+updating both in the same commit.
 
 ## Tests
 
