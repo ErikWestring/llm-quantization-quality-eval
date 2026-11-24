@@ -268,6 +268,12 @@ make quality  # regenerate docs/quality.md
 contracts, complexity, coverage and the test count per suite); the publication gate fails when it
 is stale.
 
+`scripts/publish_check.py` and its rules in `scripts/publish_check_rules/` are that publication
+gate. They are release hygiene, not part of the evaluator: they scan the tree and the full git
+history for leaked secrets and private paths, broken links and anchors, stale generated docs,
+unpinned CI actions and commit-message format. `make check` runs the groups that do not need
+history; CI runs all of them (`make publish-check`).
+
 ## License
 
 MIT, see `LICENSE`. The models and corpora a run downloads keep their own licences: see [docs/licences.md](docs/licences.md).
