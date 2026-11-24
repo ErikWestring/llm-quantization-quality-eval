@@ -15,9 +15,9 @@ Noise floor (mean KL, reference vs itself), per corpus:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 7.48 | 13.79 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
-| gptq-w4a16 | 5.14 | 9.48 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
-| autoround-int4 | 4.27 | 7.87 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
+| fp8-dynamic | 6.86 | 13.62 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
+| gptq-w4a16 | 4.52 | 8.98 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
+| autoround-int4 | 3.65 | 7.24 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
 
 Tail of the KL distribution and perplexity:
 

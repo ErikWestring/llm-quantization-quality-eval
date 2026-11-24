@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "reference_params": 4659865088,
+  "reference_params": 4326350848,
   "config": {
     "name": "qwen3.5-4b",
     "reference": {
@@ -103,7 +103,7 @@
         },
         "calibration_set": "unknown"
       },
-      "size_bytes": 8034259984,
+      "size_bytes": 7367122944,
       "scores": {
         "wikitext2": {
           "mean_kl": {
@@ -198,7 +198,7 @@
         },
         "calibration_set": "unknown"
       },
-      "size_bytes": 5522044272,
+      "size_bytes": 4854892544,
       "scores": {
         "wikitext2": {
           "mean_kl": {
@@ -293,7 +293,7 @@
         },
         "calibration_set": "unknown"
       },
-      "size_bytes": 4583501352,
+      "size_bytes": 3916272128,
       "scores": {
         "wikitext2": {
           "mean_kl": {

@@ -18,7 +18,7 @@ class LoadedModel:
     ref: ModelRef
     directory: Path
     module: torch.nn.Module
-    size_bytes: int
+    size_bytes: int | None  # text weights on file; None when no checkpoint exists (the CPU demo)
     param_count: int  # weights in the checkpoint as the unquantized model counts them
 
 

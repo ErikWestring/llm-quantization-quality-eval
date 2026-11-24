@@ -63,24 +63,43 @@ def check_gated(repo_id: str) -> None:
         raise GatedModel(f"{repo_id} is gated ({gated}); accept its terms by hand, then rerun")
 
 
-def _size_bytes(directory: Path) -> int:
+# Tensors of the vision and audio towers: qeval scores text, so they count in neither size nor weights.
+_NON_TEXT_MARKERS: Final = (
+    ".visual.",
+    ".vision_tower.",
+    ".audio_tower.",
+    ".embed_vision.",
+    ".embed_audio.",
+)
+
+
+def _text_tensors(directory: Path) -> list[tuple[int, int]]:
+    """(weights, bytes) of every text tensor in the shard headers; no tensor is read."""
     shards = sorted(directory.glob("*.safetensors"))
     if not shards:
         raise ModelFilesMissing(f"no .safetensors shards in {directory}")
-    return sum(shard.stat().st_size for shard in shards)
-
-
-def _param_count(directory: Path) -> int:
-    """Weights in a checkpoint, from the shape of every tensor in the shard headers (no tensor is read)."""
-    total = 0
-    for shard in sorted(directory.glob("*.safetensors")):
+    tensors: list[tuple[int, int]] = []
+    for shard in shards:
         with shard.open("rb") as handle:
             header_len = int.from_bytes(handle.read(8), "little")
             header = cast(dict[str, object], json.loads(handle.read(header_len)))
         for name, entry in header.items():
-            if name != "__metadata__":
-                total += math.prod(cast(dict[str, list[int]], entry)["shape"])
-    return total
+            if name == "__metadata__" or any(m in f".{name}" for m in _NON_TEXT_MARKERS):
+                continue
+            tensor = cast(dict[str, list[int]], entry)
+            start, end = tensor["data_offsets"]
+            tensors.append((math.prod(tensor["shape"]), end - start))
+    return tensors
+
+
+def _size_bytes(directory: Path) -> int:
+    """Bytes of the text weights on file (the vision and audio towers are left out)."""
+    return sum(nbytes for _, nbytes in _text_tensors(directory))
+
+
+def _param_count(directory: Path) -> int:
+    """Text weights in a checkpoint (the vision and audio towers are left out)."""
+    return sum(params for params, _ in _text_tensors(directory))
 
 
 def _is_multimodal(directory: Path) -> bool:

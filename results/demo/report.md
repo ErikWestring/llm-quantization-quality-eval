@@ -15,7 +15,7 @@ Noise floor (mean KL, reference vs itself), per corpus:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| rtn-int4 | 0.40 | 3.91 | 0.1912 [0.1818, 0.2016] | >10,000x | above noise | 0.716 [0.697, 0.733] |
+| rtn-int4 | n/a | n/a | 0.1912 [0.1818, 0.2016] | >10,000x | above noise | 0.716 [0.697, 0.733] |
 
 Tail of the KL distribution and perplexity:
 

@@ -58,11 +58,25 @@ def test_load_and_forward_logprobs_normalise(
     monkeypatch.setattr(hf_model, "snapshot_download", _download)
     port = HfModel(Dtype.FP32, "cpu")
     loaded = port.load(ModelRef(repo_id="org/tiny", revision=_SHA))
-    assert loaded.size_bytes == sum(p.stat().st_size for p in tmp_path.glob("*.safetensors"))
+    assert loaded.size_bytes == sum(p.nbytes for p in loaded.module.state_dict().values())
     window = torch.arange(12, dtype=torch.int64) % 48
     logprobs = port.forward_logprobs(loaded, window)
     assert tuple(logprobs.shape) == (11, 48)
     assert torch.allclose(logprobs.exp().sum(-1), torch.ones(11), atol=1e-5)
+
+
+def test_size_and_weights_count_text_tensors_only(tmp_path: Path) -> None:
+    save_file(
+        {
+            "model.language_model.layers.0.weight": torch.zeros(4, 8, dtype=torch.bfloat16),
+            "model.visual.blocks.0.weight": torch.zeros(16, 16, dtype=torch.bfloat16),
+            "model.audio_tower.proj.weight": torch.zeros(2, 2),
+        },
+        str(tmp_path / "model.safetensors"),
+        metadata={"format": "pt"},
+    )
+    assert hf_model._param_count(tmp_path) == 32
+    assert hf_model._size_bytes(tmp_path) == 64
 
 
 def test_multimodal_architecture_picks_the_image_text_loader(tmp_path: Path) -> None:

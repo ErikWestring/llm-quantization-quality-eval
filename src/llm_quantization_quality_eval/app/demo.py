@@ -18,7 +18,6 @@ __all__ = ["DEMO_INT4_REPO", "DemoModels", "run_demo", "run_selfcheck"]
 
 _LOG = logging.getLogger(__name__)
 DEMO_INT4_REPO = "local/rtn-int4"
-_BYTES_PER_INT4_WEIGHT = 0.5
 # A deterministic fp32 reference re-run scores at the measurement resolution; anything above this
 # is a pipeline fault, not noise.
 _SELFCHECK_FLOOR_NATS = 1e-5
@@ -38,13 +37,12 @@ class DemoModels:
         changed = fake_quantize_int4(base.module)
         if changed == 0:
             raise ConfigError(f"{self._reference.repo_id} has no Linear layers to quantize")
-        weights = sum(p.numel() for p in base.module.parameters())
         _LOG.info("int4 round trip applied to %d Linear layers", changed)
         return LoadedModel(
             ref=ref,
             directory=base.directory,
             module=base.module,
-            size_bytes=int(weights * _BYTES_PER_INT4_WEIGHT),
+            size_bytes=None,
             param_count=base.param_count,
         )
 

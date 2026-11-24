@@ -17,7 +17,7 @@ Noise floor (mean KL, reference vs itself), per corpus:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| unsloth-bnb-4bit | 10.20 | 10.96 | 0.4273 [0.4083, 0.4463] | 41.5x | above noise | 0.764 [0.756, 0.771] |
+| unsloth-bnb-4bit | 9.31 | 10.64 | 0.4273 [0.4083, 0.4463] | 41.5x | above noise | 0.764 [0.756, 0.771] |
 
 Tail of the KL distribution and perplexity:
 
@@ -31,7 +31,7 @@ Tail of the KL distribution and perplexity:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| unsloth-bnb-4bit | 10.20 | 10.96 | 0.4021 [0.3760, 0.4294] | 36.3x | above noise | 0.773 [0.765, 0.781] |
+| unsloth-bnb-4bit | 9.31 | 10.64 | 0.4021 [0.3760, 0.4294] | 36.3x | above noise | 0.773 [0.765, 0.781] |
 
 Tail of the KL distribution and perplexity:
 
@@ -45,7 +45,7 @@ Tail of the KL distribution and perplexity:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| unsloth-bnb-4bit | 10.20 | 10.96 | 0.1908 [0.1743, 0.2068] | 38.6x | above noise | 0.894 [0.887, 0.903] |
+| unsloth-bnb-4bit | 9.31 | 10.64 | 0.1908 [0.1743, 0.2068] | 38.6x | above noise | 0.894 [0.887, 0.903] |
 
 Tail of the KL distribution and perplexity:
 

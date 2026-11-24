@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "reference_params": 873438784,
+  "reference_params": 772845888,
   "config": {
     "name": "demo-cpu",
     "reference": {
@@ -63,7 +63,7 @@
         },
         "calibration_set": "unknown"
       },
-      "size_bytes": 426492960,
+      "size_bytes": null,
       "scores": {
         "wikitext2": {
           "mean_kl": {

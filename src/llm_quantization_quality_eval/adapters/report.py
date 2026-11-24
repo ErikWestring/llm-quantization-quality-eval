@@ -64,10 +64,13 @@ def _headline_row(
     result: QuantResult, corpus: CorpusName, floor: Interval, reference_params: int
 ) -> str:
     score = result.scores[corpus]
-    bpw = bits_per_weight(result.size_bytes, reference_params)
+    size = bpw = "n/a"
+    if result.size_bytes is not None:
+        size = f"{result.size_bytes / 2**30:.2f}"
+        bpw = f"{bits_per_weight(result.size_bytes, reference_params):.2f}"
     return (
-        f"| {result.quant.name} | {result.size_bytes / 2**30:.2f} | "
-        + f"{bpw:.2f} | {_ci(score.mean_kl)} | "
+        f"| {result.quant.name} | {size} | "
+        + f"{bpw} | {_ci(score.mean_kl)} | "
         + f"{_times_floor(score.times_floor)} | {noise_label(score, floor)} | "
         + f"{_ci(score.same_top_p, '.3f')} |"
     )

@@ -34,9 +34,9 @@ of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.
 
 | quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 7.48 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
-| gptq-w4a16 | 5.14 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
-| autoround-int4 | 4.27 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
+| fp8-dynamic | 6.86 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
+| gptq-w4a16 | 4.52 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
+| autoround-int4 | 3.65 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
 
 ## Quickstart
 
@@ -61,9 +61,10 @@ The demo's row for `rtn-int4`, as `report.md` prints it:
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
 The demo reports no size: the int4 rounding happens in memory and no checkpoint is written, so
-there is no file to measure. For the real checkpoints in the Results section, "bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
-(read from the safetensors headers). It includes scales and the tensors a checkpoint keeps in 16-bit,
-such as embeddings and the vision tower, so it sits above the nominal width and differs between tools.
+there is no file to measure. For the real checkpoints in the Results section, size and "bits/weight" count the text model only: a vision or audio tower is left out of both
+sides. Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
+count (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps
+in 16-bit, such as embeddings, so it sits above the nominal width and differs between tools.
 
 Your numbers will differ slightly with the CPU and library versions. The demo's noise floor is
 zero on CPU, so its "x floor" column is not meaningful; GPU runs measure a real floor.
@@ -116,8 +117,8 @@ An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed)
 
 | Quant | Size | Mean KL (95% interval) | Times the noise floor | Same top-1 token |
 | :--- | ---: | :---: | ---: | :---: |
-| fp8-dynamic | 7.48 GiB | 0.0086 (0.0075 to 0.0111) | 8.2x | 96.9% |
-| gptq-w4a16 | 5.14 GiB | 0.0553 (0.0517 to 0.0612) | 52.8x | 90.4% |
+| fp8-dynamic | 6.86 GiB | 0.0086 (0.0075 to 0.0111) | 8.2x | 96.9% |
+| gptq-w4a16 | 4.52 GiB | 0.0553 (0.0517 to 0.0612) | 52.8x | 90.4% |
 
 ## Using it on your own models
 

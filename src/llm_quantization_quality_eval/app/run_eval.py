@@ -168,7 +168,7 @@ class _Baseline:
 
 def _quant_stage(
     quant: QuantSpec, config: RunConfig, models: ModelPort, base: _Baseline
-) -> tuple[int, _Scores, dict[CorpusName, ExactCheck], LayerDiff | None]:
+) -> tuple[int | None, _Scores, dict[CorpusName, ExactCheck], LayerDiff | None]:
     """Score one quant on every corpus; its weights are released when this returns."""
     windows, run = base.windows, base.cached
     loaded = models.load(quant.model)

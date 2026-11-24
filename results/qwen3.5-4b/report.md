@@ -17,9 +17,9 @@ Noise floor (mean KL, reference vs itself), per corpus:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 7.48 | 13.79 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
-| gptq-w4a16 | 5.14 | 9.48 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
-| autoround-int4 | 4.27 | 7.87 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
+| fp8-dynamic | 6.86 | 13.62 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
+| gptq-w4a16 | 4.52 | 8.98 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
+| autoround-int4 | 3.65 | 7.24 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
 
 Tail of the KL distribution and perplexity:
 
@@ -35,9 +35,9 @@ Tail of the KL distribution and perplexity:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 7.48 | 13.79 | 0.0049 [0.0046, 0.0058] | 8.4x | above noise | 0.970 [0.969, 0.972] |
-| gptq-w4a16 | 5.14 | 9.48 | 0.0397 [0.0366, 0.0499] | 68.7x | above noise | 0.903 [0.898, 0.907] |
-| autoround-int4 | 4.27 | 7.87 | 0.0283 [0.0253, 0.0390] | 48.9x | above noise | 0.920 [0.914, 0.924] |
+| fp8-dynamic | 6.86 | 13.62 | 0.0049 [0.0046, 0.0058] | 8.4x | above noise | 0.970 [0.969, 0.972] |
+| gptq-w4a16 | 4.52 | 8.98 | 0.0397 [0.0366, 0.0499] | 68.7x | above noise | 0.903 [0.898, 0.907] |
+| autoround-int4 | 3.65 | 7.24 | 0.0283 [0.0253, 0.0390] | 48.9x | above noise | 0.920 [0.914, 0.924] |
 
 Tail of the KL distribution and perplexity:
 
@@ -53,9 +53,9 @@ Tail of the KL distribution and perplexity:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 7.48 | 13.79 | 0.0044 [0.0039, 0.0060] | 11.5x | above noise | 0.983 [0.981, 0.985] |
-| gptq-w4a16 | 5.14 | 9.48 | 0.0322 [0.0291, 0.0367] | 84.2x | above noise | 0.947 [0.942, 0.952] |
-| autoround-int4 | 4.27 | 7.87 | 0.0254 [0.0231, 0.0291] | 66.5x | above noise | 0.955 [0.950, 0.958] |
+| fp8-dynamic | 6.86 | 13.62 | 0.0044 [0.0039, 0.0060] | 11.5x | above noise | 0.983 [0.981, 0.985] |
+| gptq-w4a16 | 4.52 | 8.98 | 0.0322 [0.0291, 0.0367] | 84.2x | above noise | 0.947 [0.942, 0.952] |
+| autoround-int4 | 3.65 | 7.24 | 0.0254 [0.0231, 0.0291] | 66.5x | above noise | 0.955 [0.950, 0.958] |
 
 Tail of the KL distribution and perplexity:
 

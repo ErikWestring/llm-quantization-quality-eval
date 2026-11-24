@@ -43,6 +43,5 @@ def test_demo_quant_is_scored_and_sized_as_packed_int4(tmp_path: Path) -> None:
     score = results.quants[0].scores[CorpusName.WIKITEXT2]
     assert score.mean_kl.estimate > 0
     assert score.times_floor > 1
-    weights = sum(p.numel() for p in TinyLlamaModels().load(base.reference).module.parameters())
-    assert results.quants[0].size_bytes == weights // 2
+    assert results.quants[0].size_bytes is None  # no checkpoint is written, so no size is claimed
     assert "rtn-int4" in report.read_text(encoding="utf-8")

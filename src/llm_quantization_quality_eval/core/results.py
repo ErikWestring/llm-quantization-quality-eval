@@ -64,7 +64,7 @@ class CorpusScore(_Frozen):
 
 class QuantResult(_Frozen):
     quant: QuantSpec
-    size_bytes: int
+    size_bytes: int | None  # text weights on file; None when no checkpoint exists (the CPU demo)
     scores: dict[CorpusName, CorpusScore]
     calibration_overlap: tuple[CorpusName, ...]
 

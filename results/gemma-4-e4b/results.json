@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "reference_params": 7996157418,
+  "reference_params": 7518069034,
   "config": {
     "name": "gemma-4-e4b",
     "reference": {
@@ -87,7 +87,7 @@
         },
         "calibration_set": "unknown"
       },
-      "size_bytes": 10954819340,
+      "size_bytes": 9998190532,
       "scores": {
         "wikitext2": {
           "mean_kl": {
