@@ -96,7 +96,7 @@ invisible, which is why the top-k figure is a lower bound on the full-vocabulary
 - **NMSE per decoder layer**, local and propagated, in `layers.md` and `layers.csv`.
 - **Layer-swap KL**: the reference with exactly one layer taken from the quant build; the KL of that
   hybrid shows what that single layer costs.
-- **Heatmaps** (`heatmap_<quant>.png`): per-module error across layers.
+- **Heatmap** (`heatmap.png`): weight-type error across layers, the quants side by side; GDN and full-attention layers in separate rows.
 
 Excerpts and the file list are in the README ("What a run writes").
 

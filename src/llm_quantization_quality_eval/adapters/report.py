@@ -11,7 +11,7 @@ from llm_quantization_quality_eval.adapters.report_plots import (
     kl_bar_chart,
     layer_line_chart,
     layer_weight_grid,
-    quant_heatmaps,
+    quant_heatmap,
 )
 from llm_quantization_quality_eval.core.results import (
     CorpusScore,
@@ -203,7 +203,8 @@ class FileReport:
         atomic_write_text(self._dir / "layers.csv", layers_csv(diffs))
         grids = {n: layer_weight_grid(d.per_module, LOCAL) for n, d in diffs.items()}
         layer_line_chart(grids, LOCAL, self._dir / "layers.png")
-        _ = quant_heatmaps(grids, self._dir)
+        linear_grids = {n: layer_weight_grid(d.per_linear, LOCAL) for n, d in diffs.items()}
+        quant_heatmap(linear_grids, self._dir / "heatmap.png")
 
 
 def write_index(results_root: Path) -> Path:

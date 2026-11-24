@@ -24,7 +24,7 @@ from llm_quantization_quality_eval.adapters.report import (
 from llm_quantization_quality_eval.adapters.report_plots import (
     layer_weight_grid,
     nmse_db,
-    quant_heatmaps,
+    quant_heatmap,
 )
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.summary import headline, headline_of_run
@@ -120,7 +120,13 @@ def _layer_diff() -> LayerDiff:
         for i in range(3)
         for kind in ("self_attn", "mlp")
     }
-    return LayerDiff(probe_sha="p", source_sha="s", build_sha="b", per_module=stats, per_linear={})
+    linears = {
+        f"model.layers.{i}.mlp.up_proj": {LOCAL: 0.1 * (i + 1), PROPAGATED: 0.2 * (i + 1)}
+        for i in range(3)
+    }
+    return LayerDiff(
+        probe_sha="p", source_sha="s", build_sha="b", per_module=stats, per_linear=linears
+    )
 
 
 def test_layers_report_lists_the_swap_kl_per_layer() -> None:
@@ -180,22 +186,35 @@ def test_write_produces_every_file_and_round_trips(tmp_path: Path) -> None:
         "layers.md",
         "layers.csv",
         "layers.png",
-        "heatmap_q4.png",
-        "heatmap_q8.png",
+        "heatmap.png",
     )
     for name in written:
         assert (tmp_path / "run" / name).stat().st_size > 0, name
     assert load_results(tmp_path / "run" / "results.json") == results
 
 
-def test_heatmap_db_scale_is_shared_and_zero_error_is_finite(tmp_path: Path) -> None:
-    kinds = ["mlp"]
-    grids = {"a": (kinds, np.array([[0.0], [0.1]])), "b": (kinds, np.array([[0.2], [0.3]]))}
+def test_nmse_db_floors_a_zero_error_instead_of_minus_infinity() -> None:
     db = nmse_db(np.array([0.1, 0.0]))
     assert db[0] == pytest.approx(-20.0)  # rel L2 0.1 is NMSE 0.01 = -20 dB
-    assert db[1] == pytest.approx(-200.0)  # a zero error is floored, never -inf
-    paths = quant_heatmaps(grids, tmp_path)
-    assert sorted(paths) == ["a", "b"]
+    assert db[1] == pytest.approx(-200.0)
+
+
+def test_heatmap_splits_gdn_and_full_attention_layers_into_two_rows(tmp_path: Path) -> None:
+    kinds = ["linear_attn.in_proj_qkv", "mlp.up_proj", "self_attn.q_proj"]
+    nan = np.nan
+    grid = np.array(
+        [[0.1, 0.2, nan], [0.1, 0.2, nan], [0.1, 0.2, nan], [nan, 0.3, 0.4]],
+    )
+    grids = {"a": (kinds, grid), "b": (kinds, grid * 2)}
+    path = tmp_path / "heat.png"
+    quant_heatmap(grids, path)
+    assert path.stat().st_size > 0
+
+
+def test_heatmap_of_a_model_without_gdn_layers_draws_one_row(tmp_path: Path) -> None:
+    grids = {"a": (["mlp.up_proj"], np.array([[0.0], [0.1]]))}
+    quant_heatmap(grids, tmp_path / "heat.png")
+    assert (tmp_path / "heat.png").stat().st_size > 0
 
 
 def test_floor_multiple_above_the_cap_is_shown_as_a_bound() -> None:

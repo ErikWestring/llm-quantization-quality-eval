@@ -6,6 +6,8 @@
 
 **See how much a quantized LLM really changed, and whether the change is more than noise.**
 
+<p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
+
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
 
 A quantized model is a different model. `qeval` scores each quantized checkpoint against its BF16
@@ -13,8 +15,6 @@ original on the same text and tells you how far the output distribution moved, h
 token changed and which layers carry the error, each with a 95% confidence interval and a measured
 noise floor, so a tiny gap is not mistaken for a real one. Example configs cover FP8, GPTQ,
 AutoRound and bnb 4-bit checkpoints.
-
-![Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B](docs/assets/hero.png)
 
 **Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
 of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.5-4b/report.md`
@@ -52,7 +52,7 @@ such as embeddings and the vision tower, so it sits above the nominal width and 
 Your numbers will differ slightly with the CPU and library versions. The demo's noise floor is
 zero on CPU, so its "x floor" column is not meaningful; GPU runs measure a real floor.
 
-The demo also writes per-layer error tables and heatmaps (`layers.md`, `heatmap_*.png`).
+The demo also writes per-layer error tables and heatmaps (`layers.md`, `heatmap.png`).
 
 ## When to use it
 
@@ -75,7 +75,7 @@ The headline table above shows the first three items; the rest come from the sam
   "within noise".
 - **Confidence intervals**: a 95% bootstrap interval on every mean, never a bare number.
 - **Per-layer damage**: for FP8, the attention blocks of layers 15 and 11 have the largest local
-  error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap_*.png`
+  error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap.png`
   shows all layers.
 - **Exact-versus-top-k check**: the cache keeps 64 probabilities per position, so KL is a lower
   bound. On the first 4 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.062369 against
@@ -103,7 +103,7 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 | `results/INDEX.md` | one line per run directory that holds a report |
 | `env.json` | library versions and hardware |
 | `kl_<corpus>.png` | KL per quant against the noise floor |
-| `layers.png`, `heatmap_<quant>.png` | per-layer swap KL and per-module error maps |
+| `layers.png`, `heatmap.png` | per-layer swap KL and one error map of all quants, GDN and full-attention layers apart |
 
 An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed):
 
