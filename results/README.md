@@ -26,7 +26,3 @@ qeval report results/<run>
 ```
 
 It reads `results.json` and `per_window.parquet`, and refuses a folder where either is missing, damaged or disagrees with the other.
-
-## Exceptions
-
-- `qwen3.5-4b-wikitext`: `layers.md` has the per-module error and the heatmap, but says the layer-swap KL was not measured. It was run before that measurement existed and has not been re-run; `qwen3.5-4b` and `gemma-4-e4b` carry it for every layer.
