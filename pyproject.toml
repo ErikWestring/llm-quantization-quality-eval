@@ -16,7 +16,7 @@ license-files = ["LICENSE"]
 # Pins are the versions the project ran and validated against.
 dependencies = [
     "torch==2.14.0",
-    "transformers==5.17.0",
+    "transformers==5.24.0",
     "safetensors==0.8.0",
     "huggingface-hub==1.33.0",
     "httpx==0.28.1",
