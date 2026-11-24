@@ -1,0 +1,200 @@
+{
+  "schema_version": 4,
+  "reference_params": 4659865088,
+  "config": {
+    "name": "qwen3.5-4b-wikitext",
+    "reference": {
+      "repo_id": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+    },
+    "quants": [
+      {
+        "name": "fp8-dynamic",
+        "model": {
+          "repo_id": "RedHatAI/Qwen3.5-4B-FP8-dynamic",
+          "revision": "397b7ba47a99b3221ebfc0cfc5a279118cb733ad"
+        },
+        "calibration_set": "unknown"
+      },
+      {
+        "name": "gptq-w4a16",
+        "model": {
+          "repo_id": "RedHatAI/Qwen3.5-4B-quantized.w4a16",
+          "revision": "7a613872f394578b0b52b683ff4ac47516b4bcaf"
+        },
+        "calibration_set": "unknown"
+      },
+      {
+        "name": "autoround-int4",
+        "model": {
+          "repo_id": "Intel/Qwen3.5-4B-int4-AutoRound",
+          "revision": "0a857215cab37e8caa857a053005a73cf98ff2c4"
+        },
+        "calibration_set": "unknown"
+      }
+    ],
+    "corpora": [
+      {
+        "repo_id": "Salesforce/wikitext",
+        "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+        "name": "wikitext2",
+        "config": "wikitext-2-raw-v1",
+        "split": "test"
+      }
+    ],
+    "protocol": {
+      "ctx": 2048,
+      "stride": 2048,
+      "tokens": 65536,
+      "top_k": 64,
+      "dtype": "bf16",
+      "seed": 0,
+      "exact_windows": 4
+    }
+  },
+  "env": {
+    "git_sha": "f9fcc2b1128a51962aa7298279739047f7141cd6",
+    "git_dirty": false,
+    "python": "3.12.13",
+    "torch": "2.14.0",
+    "transformers": "5.17.0",
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "driver": "595.91.07"
+  },
+  "floors": {
+    "wikitext2": {
+      "estimate": 0.0010474979603906287,
+      "low": 0.0008112275015940353,
+      "high": 0.0016069729223542064
+    }
+  },
+  "quants": [
+    {
+      "quant": {
+        "name": "fp8-dynamic",
+        "model": {
+          "repo_id": "RedHatAI/Qwen3.5-4B-FP8-dynamic",
+          "revision": "397b7ba47a99b3221ebfc0cfc5a279118cb733ad"
+        },
+        "calibration_set": "unknown"
+      },
+      "size_bytes": 8034259984,
+      "scores": {
+        "wikitext2": {
+          "mean_kl": {
+            "estimate": 0.008567720691098023,
+            "low": 0.007516601458798514,
+            "high": 0.011051889066365709
+          },
+          "median_kl": 0.0037042791234855547,
+          "p99_kl": 0.05127013467980921,
+          "p999_kl": 0.5176144707093073,
+          "max_kl": 13.310257126709276,
+          "same_top_p": {
+            "estimate": 0.9688415974596971,
+            "low": 0.9670554469956032,
+            "high": 0.9700170981924767
+          },
+          "delta_ppl": {
+            "estimate": 0.040267659793993715,
+            "low": 0.01766425673217853,
+            "high": 0.06409697490199129
+          },
+          "times_floor": 8.179224222931168,
+          "exact": {
+            "windows": 4,
+            "full_kl": 0.010677325655634517,
+            "topk_kl": 0.009899481447539873
+          }
+        }
+      },
+      "calibration_overlap": []
+    },
+    {
+      "quant": {
+        "name": "gptq-w4a16",
+        "model": {
+          "repo_id": "RedHatAI/Qwen3.5-4B-quantized.w4a16",
+          "revision": "7a613872f394578b0b52b683ff4ac47516b4bcaf"
+        },
+        "calibration_set": "unknown"
+      },
+      "size_bytes": 5522044272,
+      "scores": {
+        "wikitext2": {
+          "mean_kl": {
+            "estimate": 0.05533184967424176,
+            "low": 0.05168249117485763,
+            "high": 0.06115742635065557
+          },
+          "median_kl": 0.02573268291566238,
+          "p99_kl": 0.45949824138206685,
+          "p999_kl": 2.5442525481903897,
+          "max_kl": 22.15987386721877,
+          "same_top_p": {
+            "estimate": 0.9041279921836834,
+            "low": 0.9012121397166586,
+            "high": 0.9072423058133854
+          },
+          "delta_ppl": {
+            "estimate": 0.3855815258561073,
+            "low": 0.3384193855248956,
+            "high": 0.43661820020783537
+          },
+          "times_floor": 52.822871037961384,
+          "exact": {
+            "windows": 4,
+            "full_kl": 0.0623691994746497,
+            "topk_kl": 0.055731668902864274
+          }
+        }
+      },
+      "calibration_overlap": []
+    },
+    {
+      "quant": {
+        "name": "autoround-int4",
+        "model": {
+          "repo_id": "Intel/Qwen3.5-4B-int4-AutoRound",
+          "revision": "0a857215cab37e8caa857a053005a73cf98ff2c4"
+        },
+        "calibration_set": "unknown"
+      },
+      "size_bytes": 4583501352,
+      "scores": {
+        "wikitext2": {
+          "mean_kl": {
+            "estimate": 0.0446532599987441,
+            "low": 0.04076945380424406,
+            "high": 0.05074083538494994
+          },
+          "median_kl": 0.019042230012218407,
+          "p99_kl": 0.3701442976683042,
+          "p999_kl": 2.798473140413938,
+          "max_kl": 18.127543705566044,
+          "same_top_p": {
+            "estimate": 0.9176538837322912,
+            "low": 0.9148448949682462,
+            "high": 0.9204323400097703
+          },
+          "delta_ppl": {
+            "estimate": 0.3742306492432803,
+            "low": 0.31585506434581134,
+            "high": 0.43209670605990347
+          },
+          "times_floor": 42.62849350283431,
+          "exact": {
+            "windows": 4,
+            "full_kl": 0.04854966040272538,
+            "topk_kl": 0.04394910675537762
+          }
+        }
+      },
+      "calibration_overlap": []
+    }
+  ],
+  "caveats": [
+    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0."
+  ]
+}

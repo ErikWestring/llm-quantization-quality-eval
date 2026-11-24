@@ -1,0 +1,98 @@
+{
+  "schema_version": 4,
+  "reference_params": 873438784,
+  "config": {
+    "name": "demo-cpu",
+    "reference": {
+      "repo_id": "Qwen/Qwen3.5-0.8B",
+      "revision": "2fc06364715b967f1860aea9cf38778875588b17"
+    },
+    "quants": [
+      {
+        "name": "rtn-int4",
+        "model": {
+          "repo_id": "local/rtn-int4",
+          "revision": "2fc06364715b967f1860aea9cf38778875588b17"
+        },
+        "calibration_set": "unknown"
+      }
+    ],
+    "corpora": [
+      {
+        "repo_id": "Salesforce/wikitext",
+        "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+        "name": "wikitext2",
+        "config": "wikitext-2-raw-v1",
+        "split": "test"
+      }
+    ],
+    "protocol": {
+      "ctx": 128,
+      "stride": 128,
+      "tokens": 4096,
+      "top_k": 64,
+      "dtype": "fp32",
+      "seed": 0,
+      "exact_windows": 0
+    }
+  },
+  "env": {
+    "git_sha": "8ff9be59fde3cefd56346286b72595b181ab217e",
+    "git_dirty": false,
+    "python": "3.12.13",
+    "torch": "2.14.0",
+    "transformers": "5.17.0",
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "driver": "595.91.07"
+  },
+  "floors": {
+    "wikitext2": {
+      "estimate": 4.519598645365042e-8,
+      "low": 3.9313662153906504e-8,
+      "high": 5.4328778162970084e-8
+    }
+  },
+  "quants": [
+    {
+      "quant": {
+        "name": "rtn-int4",
+        "model": {
+          "repo_id": "local/rtn-int4",
+          "revision": "2fc06364715b967f1860aea9cf38778875588b17"
+        },
+        "calibration_set": "unknown"
+      },
+      "size_bytes": 426492960,
+      "scores": {
+        "wikitext2": {
+          "mean_kl": {
+            "estimate": 0.1912052797201695,
+            "low": 0.1817850506024746,
+            "high": 0.2015947674398879
+          },
+          "median_kl": 0.13254873926169192,
+          "p99_kl": 1.219782478759358,
+          "p999_kl": 2.9511893573464154,
+          "max_kl": 5.709010828590466,
+          "same_top_p": {
+            "estimate": 0.7160433070866141,
+            "low": 0.6968503937007874,
+            "high": 0.7334497895863887
+          },
+          "delta_ppl": {
+            "estimate": 13.122396486082614,
+            "low": 11.684365053233506,
+            "high": 14.735057660750172
+          },
+          "times_floor": 1912052.7972016952,
+          "exact": null
+        }
+      },
+      "calibration_overlap": []
+    }
+  ],
+  "caveats": [
+    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0."
+  ]
+}
