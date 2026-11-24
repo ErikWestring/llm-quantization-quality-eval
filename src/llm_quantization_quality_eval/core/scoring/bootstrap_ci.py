@@ -15,6 +15,7 @@ __all__ = ["CONFIDENCE", "MIN_SUBSETS", "RESAMPLES", "MeanCi", "TooFewSubsets", 
 MIN_SUBSETS = 30
 CONFIDENCE = 0.95
 RESAMPLES = 10_000
+_CONSTANT_SPREAD = 1e-12  # relative to max(1, |value|): below this the data counts as constant
 
 
 class TooFewSubsets(ValueError):
@@ -61,7 +62,9 @@ def bootstrap_mean_ci(
     if not np.all(weights > 0):
         raise ValueError("every subset weight must be positive")
     mean = float(sums.sum() / weights.sum())
-    if np.ptp(sums / weights) == 0:  # BCa is undefined on constant data; the interval is the point
+    ratios = sums / weights
+    # BCa is undefined on constant data; float noise (base + 0.1 - base) counts as constant
+    if np.ptp(ratios) <= _CONSTANT_SPREAD * max(1.0, float(np.linalg.norm(ratios, ord=np.inf))):
         return MeanCi(mean, mean, mean, sums.size)
     result = bootstrap(
         (sums, weights),

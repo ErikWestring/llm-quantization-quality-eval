@@ -33,4 +33,4 @@ quality: parity fixtures that pin numbers against an independent reference, prop
 state invariants over generated inputs, and failure-path tests that prove bad input is refused
 with a named error.
 
-<!-- source-digest: 7b221bbe55ffad944baf561a38ccdae7397f1d956cdc4c912eaf277118ecea82 -->
+<!-- source-digest: 4163b3d47c9e6a7ea20836fafadd09e9c430750ab75346164c9069cef3039dbe -->
