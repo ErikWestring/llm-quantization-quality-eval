@@ -124,13 +124,39 @@ An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed)
 A run is one TOML file: the reference model, the quantized checkpoints, the text corpora and the
 settings, each pinned by full revision hash.
 
+To score your own quants, copy a config and replace the four marked values:
+
 ```sh
-uv run qeval list configs                      # show the available configs
-uv run qeval smoke configs/qwen3.5-4b.toml     # check a config can run
-uv run qeval run configs/qwen3.5-4b.toml --out results --cache cache
-uv run qeval report results/qwen3.5-4b         # rebuild the report, no GPU needed
-uv run qeval run-all configs/suite.toml        # the GPU configs listed in the suite, plus an index page
+cp configs/qwen3.5-4b.toml configs/my-model.toml
 ```
+
+```toml
+name = "my-model"                          # 1. any name; the report goes to results/<name>/
+
+[reference]
+repo_id = "Qwen/Qwen3.5-4B"                # 2. the BF16 model on Hugging Face
+revision = "<40-character commit hash>"    # 3. its commit, see the command below
+
+[[quants]]
+name = "my-quant"                          # a label for the report table
+[quants.model]
+repo_id = "Intel/Qwen3.5-4B-int4-AutoRound"  # 4. a quantized build of the SAME model
+revision = "<40-character commit hash>"
+```
+
+Keep the `[protocol]` and `[[corpora]]` tables as they are. Get the hash for each repo with
+`curl -s https://huggingface.co/api/models/<repo_id> | jq -r .sha` (a branch or tag name is rejected,
+so a result can always be reproduced). Add one `[[quants]]` block per checkpoint to compare several.
+
+```sh
+uv run qeval run configs/my-model.toml --dry-run   # checks the config and that every repo is reachable; loads nothing
+uv run qeval run configs/my-model.toml --out results --cache cache
+uv run qeval report results/my-model               # rebuild the report from results.json, no GPU needed
+```
+
+Other commands: `qeval list configs` shows the shipped configs, `qeval smoke <config>` checks one
+can run, and `qeval run-all configs/suite.toml` runs the GPU configs listed in the suite and writes
+an index page.
 
 `configs/` holds ready-to-run recipes (see the table below). Every dependency is pinned in
 `pyproject.toml` and locked in `uv.lock`. Each checkpoint format needs one extra:
