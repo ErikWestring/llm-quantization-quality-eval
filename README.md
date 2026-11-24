@@ -1,0 +1,222 @@
+# llm-quantization-quality-eval (`qeval`)
+
+<p align="center"><img src="docs/assets/banner.svg" alt="qeval: KL to the BF16 reference, against a measured noise floor" width="100%"></p>
+
+![license MIT](https://img.shields.io/badge/license-MIT-blue) ![python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue) ![line coverage 99%+](https://img.shields.io/badge/line%20coverage-99%25%2B%20enforced-brightgreen) [![ci](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml)
+
+**See how much a quantized LLM really changed, and whether the change is more than noise.**
+
+[Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
+
+A quantized model is a different model. `qeval` scores each quantized checkpoint against its BF16
+original on the same text and tells you how far the output distribution moved, how often the top
+token changed and which layers carry the error, each with a 95% confidence interval and a measured
+noise floor, so a tiny gap is not mistaken for a real one. Example configs cover FP8, GPTQ,
+AutoRound and bnb 4-bit checkpoints.
+
+![Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B](docs/assets/hero.png)
+
+**Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
+of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.5-4b/report.md`
+(reference noise floor 0.0010):
+
+| quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
+| --- | --- | --- | --- | --- | --- |
+| fp8-dynamic | 7.48 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
+| gptq-w4a16 | 5.14 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
+| autoround-int4 | 4.27 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
+
+## Quickstart
+
+```sh
+git clone https://github.com/ErikWestring/llm-quantization-quality-eval.git && cd llm-quantization-quality-eval
+uv sync --locked
+uv run qeval demo          # no GPU needed (uses one if present), a few minutes on CPU, writes results/demo/; first run downloads ~1.6 GB
+```
+
+![Terminal recording: qeval rebuilds the demo report and prints its table](docs/assets/demo.gif)
+
+The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.5-0.8B to int4 on the fly with a crude round-to-nearest scheme and scores
+it. That is a deliberate stress example, not a typical int4 result: real checkpoints (GPTQ,
+AutoRound) lose far less, as the table above shows. Open `results/demo/report.md`:
+
+```text
+| quant    | GiB  | bits/weight  | mean KL [95% CI]      | same top-1 [95% CI]  | delta token PPL [95% CI] |
+| rtn-int4 | 0.40 | 3.91         | 0.1912 [0.1818, 0.2016] | 0.716 [0.697, 0.733] | 13.122 [11.684, 14.735] |
+```
+
+"bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
+(read from the safetensors headers). It includes scales and the tensors a checkpoint keeps in 16-bit,
+such as embeddings and the vision tower, so it sits above the nominal width and differs between tools.
+
+Your numbers will differ slightly with the CPU and library versions. The demo's noise floor is
+zero on CPU, so its "x floor" column is not meaningful; GPU runs measure a real floor.
+
+The demo also writes per-layer error tables and heatmaps (`layers.md`, `heatmap_*.png`).
+
+## When to use it
+
+- You have a quantized checkpoint and want to know how far it drifted from its BF16 original.
+- You want a number with an interval, so a tiny gap is not mistaken for a real one.
+- You want to see which layers and weight types took the damage (`layers.md`, heatmaps).
+- You want a run others can repeat: revisions are pinned and the environment is recorded.
+
+It does not quantize models, measure speed, or score task accuracy. KL measures drift from the
+reference, not whether answers are right.
+
+## What you get
+
+The headline table above shows the first three items; the rest come from the same
+`results/qwen3.5-4b/report.md`:
+
+- **Drift**: KL divergence (mean, median, p99, p99.9, max) and top-1 agreement.
+- **Noise floor**: the BF16 model compared with itself under different batch sizes (0.0010 on
+  wikitext2 here), so every mean is also shown as a multiple of it and labelled "above noise" or
+  "within noise".
+- **Confidence intervals**: a 95% bootstrap interval on every mean, never a bare number.
+- **Per-layer damage**: for FP8, the attention blocks of layers 15 and 11 have the largest local
+  error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap_*.png`
+  shows all layers.
+- **Exact-versus-top-k check**: the cache keeps 64 probabilities per position, so KL is a lower
+  bound. On the first 4 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.062369 against
+  0.055732 from the top 64, and the report prints both.
+- **Perplexity change**, as a secondary number.
+
+![Per-layer error, Qwen3.5-4B](results/qwen3.5-4b/layers.png)
+
+Each quant is reported against the reference on its own. Different quants are tuned for different
+goals, and a lower KL does not make one better for your use.
+
+## What a run writes
+
+One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
+
+| file | holds |
+| --- | --- |
+| `report.md` | the headline table per corpus, noise floors, protocol and caveats |
+| `layers.md` | per decoder layer: NMSE in dB (local and propagated) and the KL of swapping in that one layer, then the worst modules and Linears |
+| `layers.csv` | the same numbers for every layer, module and Linear, one tidy table |
+| `results.json` | every number with its interval, schema-versioned; `qeval report` rebuilds the rest from it |
+| `per_window.parquet` | the KL of every scored window, so a report needs no GPU |
+| `run.jsonl` | the run's event log (`run` and `run-all` only, not `demo`) |
+| `FAILED.md` | written instead of a report when a run dies: what failed and the traceback |
+| `results/INDEX.md` | one line per run directory that holds a report |
+| `env.json` | library versions and hardware |
+| `kl_<corpus>.png` | KL per quant against the noise floor |
+| `layers.png`, `heatmap_<quant>.png` | per-layer swap KL and per-module error maps |
+
+An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed):
+
+```text
+| quant          | GiB  | mean KL [95% CI]        | x floor | vs floor    | same top-1 [95% CI]  |
+| fp8-dynamic    | 7.48 | 0.0086 [0.0075, 0.0111] | 8.2x    | above noise | 0.969 [0.967, 0.970] |
+| gptq-w4a16     | 5.14 | 0.0553 [0.0517, 0.0612] | 52.8x   | above noise | 0.904 [0.901, 0.907] |
+```
+
+## Using it on your own models
+
+A run is one TOML file: the reference model, the quantized checkpoints, the text corpora and the
+settings, each pinned by full revision hash.
+
+```sh
+uv run qeval list configs                      # show the available configs
+uv run qeval smoke configs/qwen3.5-4b.toml     # check a config can run
+uv run qeval run configs/qwen3.5-4b.toml --out results --cache cache
+uv run qeval report results/qwen3.5-4b         # rebuild the report, no GPU needed
+uv run qeval run-all configs/suite.toml        # the GPU configs listed in the suite, plus an index page
+```
+
+`configs/` holds ready-to-run recipes (see the table below). Every dependency is pinned in
+`pyproject.toml` and locked in `uv.lock`. Each checkpoint format needs one extra:
+`uv sync --locked --extra ct` (compressed-tensors), `--extra autoround` or `--extra bnb`; or
+`--extra recipes` for all of them. [docs/recipes.md](docs/recipes.md) explains how to run a recipe
+and how to write your own.
+
+`qeval --version` prints the version. Exit codes: 0 success, 1 an error (printed as one line on
+stderr, never a traceback: a bad config, a failed run, a corrupt results file), 2 a usage error
+(unknown command, missing file argument).
+
+The BF16 model's output on each text is stored in `cache/` the first time and reused. Scoring
+another quant later does not load the BF16 model again.
+
+## Results
+
+The shipped configs are runnable examples. Each one was run once end to end;
+its output is in `results/<config>/` (`report.md`, `results.json`, per-layer views, `env.json`).
+Every quant gets its own row against the BF16 reference, with a confidence interval and a
+"within noise" or "above noise" label. The report never compares quants with one another.
+
+| config | what it shows | extras | hardware | layer views |
+| --- | --- | --- | --- | --- |
+| `demo-cpu` | the whole pipeline on a tiny model | none | CPU | NMSE, swap KL |
+| `qwen3.5-4b` | FP8, GPTQ and AutoRound checkpoints on three corpora | `ct`, `autoround` | 24 GiB GPU | NMSE, swap KL |
+| `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 24 GiB GPU | NMSE, swap KL |
+| `gemma-4-e4b` | an unsloth bnb 4-bit checkpoint | `bnb` | 24 GiB GPU | NMSE, swap KL |
+
+For Qwen3.5-4B, `layers.md` also has the layer-swap KL: the full-vocabulary KL when only that one
+decoder layer comes from the quantized build and every other layer from the reference.
+
+Gemma's `layers.md` has the same per-module error and layer-swap KL for all 42 layers. The
+bnb 4-bit layers keep their weights packed, so each one is read back as the dense weight it
+applies before it is swapped in.
+
+The headline KL is a lower bound: it covers the reference's top 64 probabilities plus a tail bucket.
+Configs with `exact_windows` also run a full-vocabulary check on the first windows, and the report's
+"Exact KL check" section prints both numbers and the gap.
+
+## How it works
+
+```mermaid
+flowchart LR
+    cfg["run.toml<br/>pinned revisions"] --> ref["BF16 reference<br/>top-64 cache per window"]
+    ref --> floor["noise floor<br/>BF16 vs BF16, two batch sizes"]
+    ref --> score["score each quant<br/>KL, top-1, token PPL"]
+    cfg --> score
+    score --> ci["bootstrap CIs<br/>resample windows"]
+    floor --> ci
+    ci --> rep["report.md + plots"]
+    score --> lay["per-layer error<br/>local, propagated, layer-swap KL"]
+    lay --> rep
+```
+
+For each text window the BF16 model's top 64 next-token probabilities and the leftover probability
+mass are stored. Each quant is run on the same windows and compared with them. Confidence intervals
+resample whole windows. See [docs/method_evaluation.md](docs/method_evaluation.md) for the
+protocol and [docs/architecture.md](docs/architecture.md) for the code layout. The
+[documentation index](docs/README.md) lists the requirement, design and test documents behind both.
+
+## Testing
+
+Tests run on CPU with fake model and corpus ports, so the suite needs no GPU and no download:
+
+- `tests/unit`: scoring math, statistics, stores, report rendering, the CLI.
+- `tests/integration` and `tests/e2e`: the pipeline end to end on a tiny Llama.
+- `tests/contract`, `tests/parity`, `tests/property`: port contracts, the numpy and torch KL
+  implementations agreeing, and Hypothesis properties of the estimators.
+
+`make check` runs them with a 99 percent line coverage floor, so the coverage badge is
+a static claim that the gate enforces. Per-suite test counts are in [docs/quality.md](docs/quality.md).
+
+## Limitations
+
+- Scoring uses raw text, not chat-formatted prompts. That is the usual setup for KL comparisons.
+- There is no held-out corpus. A quant whose config sets `calibration_set` to a scored corpus is
+  flagged in the table; the default is unknown, and no shipped config sets it.
+- KL measures drift from the reference, not task accuracy.
+
+## Development
+
+```sh
+make check    # ruff, basedpyright, import-linter, semgrep, pytest, publish-gate
+make quality  # regenerate docs/quality.md
+```
+
+[docs/quality.md](docs/quality.md) is the generated record of the gate results (lint, types, import
+contracts, complexity, coverage, tests); the publication gate fails when it is stale.
+
+[docs/quality.md](docs/quality.md) lists what each tool reports: type and lint results, import
+contracts, complexity, coverage and the test count per suite.
+
+## License
+
+MIT, see `LICENSE`. The models and corpora a run downloads keep their own licences: see [docs/licences.md](docs/licences.md).
