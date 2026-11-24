@@ -6,13 +6,15 @@
 
 **See how much a quantized LLM really changed, and whether the change is more than noise.**
 
+On Qwen3.5-4B, the FP8 build keeps the same top token 96.9% of the time; the GPTQ build keeps it 90.4% of the time and sits 52.8x above the noise floor.
+
 ## When to use it
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
 | **Compare quants from Hugging Face** and pick the one that stays closest | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 changed the output 8.2x the noise floor and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
-| **Tell a real gap from noise** | nothing extra | a noise floor of 0.00105, measured as BF16 against itself, and each quant as a multiple of it |
+| **Tell a real gap from noise** | nothing extra | a noise floor of 0.0010, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
 | **Let others repeat the run** | a config with pinned revisions | `results.json`, an environment record and a report that rebuilds without a GPU |
 
