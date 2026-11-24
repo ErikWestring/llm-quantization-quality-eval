@@ -186,6 +186,13 @@ Every quant gets its own row against the BF16 reference, with a confidence inter
 | `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 24 GiB GPU | NMSE, swap KL |
 | `gemma-4-e4b` | an unsloth bnb 4-bit checkpoint | `bnb` | 24 GiB GPU | NMSE, swap KL |
 
+<p align="center"><img src="docs/assets/tradeoff.png" alt="Checkpoint size against mean KL to the BF16 reference on wikitext2, with 95% CIs, the noise floor and the BF16 size, for Qwen3.5-4B and Gemma-4-E4B-it" width="100%"></p>
+
+What each checkpoint saves on disk next to how far its output moved. Every point is scored against
+its own BF16 reference; the dashed line is the noise floor (BF16 measured against itself), and
+the dotted line is the BF16 size. `python scripts/make_tradeoff.py docs/assets/tradeoff.png
+results/qwen3.5-4b results/gemma-4-e4b` redraws it from the committed `results.json` files.
+
 For Qwen3.5-4B, `layers.md` also has the layer-swap KL: the full-vocabulary KL when only that one
 decoder layer comes from the quantized build and every other layer from the reference.
 
