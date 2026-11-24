@@ -59,13 +59,15 @@ The demo's row for `rtn-int4`, as `report.md` prints it:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
-| Size | 0.40 GiB | | The checkpoint on disk |
-| Bits per weight | 3.91 | | Effective width, scales included |
+| Size | 0.40 GiB | | What the weights would take at 4 bits (an estimate, see below) |
+| Bits per weight | 3.91 | | The same estimate as a width; real checkpoints report their file size |
 | Mean KL to BF16 | **0.1912** | 0.1818 to 0.2016 | How far the output distribution moved; 0 means identical |
 | Same top-1 token | **71.6%** | 69.7% to 73.3% | How often both models pick the same next token |
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
-"bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
+The demo's 0.40 GiB is not a measured file: the int4 rounding happens in memory and nothing is
+written, so the size is 0.5 bytes per weight times the weight count (0.8B x 0.5 byte = 0.4 GiB).
+For the real checkpoints in the Results section, "bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
 (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps in 16-bit,
 such as embeddings and the vision tower, so it sits above the nominal width and differs between tools.
 
