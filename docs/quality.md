@@ -11,7 +11,7 @@ longer matches the code it measures.
 | Static rules (semgrep) | 0 findings |
 | Cyclomatic complexity (ruff C901) | 0 functions above 10 |
 | Line coverage | 100.0% |
-| Tests | 614 passed |
+| Tests | 616 passed |
 
 ## Tests per suite
 
@@ -19,7 +19,7 @@ longer matches the code it measures.
 |---|---|
 | contract | 4 |
 | e2e | 13 |
-| integration | 97 |
+| integration | 99 |
 | parity | 14 |
 | property | 7 |
 | unit | 479 |
@@ -33,4 +33,4 @@ quality: parity fixtures that pin numbers against an independent reference, prop
 state invariants over generated inputs, and failure-path tests that prove bad input is refused
 with a named error.
 
-<!-- source-digest: 8b9ddac8a9cf66ba063c5ae5508cb2efd1f9678b0b1bb03386f2aa71782c396f -->
+<!-- source-digest: baaaa970c2e8c3d99ed5517cadeb45aa628ee0bda315dcf47f28d910df30d91c -->

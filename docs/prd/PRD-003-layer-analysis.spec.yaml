@@ -109,7 +109,7 @@ acceptance_criteria:
     given: "two quants with different error ranges"
     when: "their images are generated"
     then: "both per-quant heatmaps use the same colour scale limits"
-    verified_by: "tests/integration/test_report.py::test_heatmap_db_scale_is_shared_and_zero_error_is_finite"
+    verified_by: "tests/integration/test_report.py::test_nmse_db_floors_a_zero_error_instead_of_minus_infinity"
 success_metrics:
   - id: SM-1
     signal: "Share of finished runs whose folder holds layer views for every quant with a matching layout"

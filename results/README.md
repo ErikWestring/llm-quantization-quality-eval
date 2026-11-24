@@ -12,7 +12,7 @@ Each folder is one run, named after its configuration. `qeval run-all` also writ
 | `kl_<corpus>.png` | Mean KL per quant with its interval, one chart per corpus. |
 | `layers.md` | Per-module and layer-swap error tables, or the reason the layer views were not measured. |
 | `layers.png` | Error by layer for every quant. |
-| `heatmap_<quant>.png` | Layer by weight-type error for one quant. |
+| `heatmap.png` | Layer by weight-type error, the quants side by side; GDN and full-attention layers in separate rows. |
 | `env.json` | Python, torch, transformers, GPU and git revision of the run. |
 | `run.jsonl` | One JSON record per log event, including every resolved model revision. |
 | `FAILED.md` | Present only when a run stopped early: the error and traceback. |

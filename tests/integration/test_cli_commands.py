@@ -221,7 +221,7 @@ def test_demo_writes_a_report_with_layer_views(
     assert "rtn-int4" in layers_md
     assert "local NMSE (dB)" in layers_md
     assert (run_dir / "layers.csv").is_file()
-    for name in ("layers.png", "heatmap_rtn-int4.png", "results.json"):
+    for name in ("layers.png", "heatmap.png", "results.json"):
         assert (run_dir / name).is_file(), name
     windows = read_per_window(run_dir / "per_window.parquet")
     assert {arm for arm, _ in windows} == {"rtn-int4", "reference-aa"}

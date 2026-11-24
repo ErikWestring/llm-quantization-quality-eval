@@ -101,7 +101,7 @@ The top-N error table is rendered from the C-2 results (render_layers), not by C
 
 DSN-1 how one layer's cost is isolated: Pick a layer swap because it measures that layer's marginal effect on output divergence.
 DSN-2 a different layout: Pick skipping the swap for that quant and keeping everything else.
-DSN-3 image scale: Pick one scale across all quants. heatmap_<quant>.png (dB) shares one scale across the quants; layers.png is a line chart and needs no shared colour scale.
+DSN-3 image scale: Pick one scale across all quants. heatmap.png (dB) is one image with the quants side by side on one shared scale; layers.png is a line chart and needs no shared colour scale.
 
 ## 6. Failure modes
 

@@ -86,7 +86,7 @@ def test_run_measures_layers_unless_switched_off(
     )
     assert result.exit_code == 0, result.output
     run_dir = out / config.name
-    for name in ("layers.md", "layers.png", "heatmap_rtn-int4.png"):
+    for name in ("layers.md", "layers.png", "heatmap.png"):
         assert (run_dir / name).stat().st_size > 0, name
 
 
