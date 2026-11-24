@@ -18,7 +18,7 @@ AutoRound and bnb 4-bit checkpoints.
 
 **Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
 of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.5-4b/report.md`
-(reference noise floor 0.0010):
+(reference noise floor 0.0010, bits/weight column left out):
 
 | quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- |
@@ -100,10 +100,11 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 | `per_window.parquet` | the KL of every scored window, so a report needs no GPU |
 | `run.jsonl` | the run's event log (`run` and `run-all` only, not `demo`) |
 | `FAILED.md` | written instead of a report when a run dies: what failed and the traceback |
-| `results/INDEX.md` | one line per run directory that holds a report |
 | `env.json` | library versions and hardware |
 | `kl_<corpus>.png` | KL per quant against the noise floor |
 | `layers.png`, `heatmap.png` | per-layer swap KL and one error map of all quants, GDN and full-attention layers apart |
+
+`run-all` also writes `results/INDEX.md` next to the run folders: one line per run that holds a report.
 
 An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed):
 
@@ -220,10 +221,8 @@ make quality  # regenerate docs/quality.md
 ```
 
 [docs/quality.md](docs/quality.md) is the generated record of the gate results (lint, types, import
-contracts, complexity, coverage, tests); the publication gate fails when it is stale.
-
-[docs/quality.md](docs/quality.md) lists what each tool reports: type and lint results, import
-contracts, complexity, coverage and the test count per suite.
+contracts, complexity, coverage and the test count per suite); the publication gate fails when it
+is stale.
 
 ## License
 
