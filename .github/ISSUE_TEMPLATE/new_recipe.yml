@@ -1,0 +1,24 @@
+name: New recipe
+description: Propose a reference model and quantized builds to compare
+labels: [recipe]
+body:
+  - type: input
+    id: reference
+    attributes:
+      label: Reference model (Hugging Face repo)
+    validations:
+      required: true
+  - type: textarea
+    id: quants
+    attributes:
+      label: Quantized builds (repo and format)
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and memory you can run it on
+  - type: textarea
+    id: notes
+    attributes:
+      label: Licences or gating that apply to the checkpoints

@@ -20,7 +20,7 @@ test:
 	$(RUN) pytest -m "not gpu and not slow" -q --cov=llm_quantization_quality_eval --cov-fail-under=99
 
 # The gate: every step must pass.
-check: lint types layers semgrep test
+check: lint types layers semgrep test publish-gate
 
 # The publish-check groups that do not depend on git history or generated results.
 publish-gate:
