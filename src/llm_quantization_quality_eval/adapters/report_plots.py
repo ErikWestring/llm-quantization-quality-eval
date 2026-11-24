@@ -3,7 +3,6 @@
 # matplotlib's pyplot API is Any-typed at this boundary; nothing else in the repo relaxes these.
 # pyright: reportAny=false, reportUnusedCallResult=false
 
-import copy
 import re
 from pathlib import Path
 
@@ -134,8 +133,7 @@ def quant_heatmap(grids: dict[str, tuple[list[str], np.ndarray]], path: Path) ->
     }
     values = np.concatenate([db.ravel() for _, db in sections.values()])
     low, high = (float(v) for v in np.nanpercentile(values, _SCALE_PERCENTILES))
-    cmap = copy.copy(colormaps["inferno"])
-    cmap.set_bad("lightgrey")
+    cmap = colormaps["inferno"].with_extremes(bad="lightgrey")
     n_quants = len(grids)
     fig = Figure(figsize=(4.4 * n_quants + 1.6, 3.6 * len(groups) + 0.8), layout="constrained")
     axes = fig.subplots(len(groups), n_quants, sharey="row", squeeze=False)
