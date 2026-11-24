@@ -75,8 +75,8 @@ build-backend = "hatchling.build"
 # Gitignore-style patterns: a leading slash anchors each entry to the repository root.
 include = [
     "/src", "/tests", "/configs", "/docs", "/scripts", "/examples",
-    "/README.md", "/LICENSE", "/CHANGELOG.md", "/CITATION.cff", "/CONTRIBUTING.md", "/SECURITY.md",
-    "/CODE_OF_CONDUCT.md", "/pyproject.toml", "/Makefile", "/uv.lock",
+    "/README.md", "/LICENSE", "/CHANGELOG.md", "/CITATION.cff", "/.github/CONTRIBUTING.md",
+    "/.github/SECURITY.md", "/.github/CODE_OF_CONDUCT.md", "/pyproject.toml", "/Makefile", "/uv.lock",
 ]  # fmt: skip
 
 [tool.hatch.build.targets.wheel]

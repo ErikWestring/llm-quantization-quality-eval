@@ -16,7 +16,7 @@ make check     # ruff, basedpyright, import-linter, semgrep, pytest, publish-gat
 ## Ground rules
 
 - The code is layered `core` <- `adapters` <- `app` <- `cli`, and `import-linter` enforces it.
-  `core` does no file I/O and reads no environment. [docs/architecture.md](docs/architecture.md)
+  `core` does no file I/O and reads no environment. [docs/architecture.md](../docs/architecture.md)
   shows where things live.
 - Every function is typed. Errors are raised, not swallowed.
 - New behaviour comes with a test. A bug fix comes with a test that fails without the fix.
@@ -27,5 +27,5 @@ make check     # ruff, basedpyright, import-linter, semgrep, pytest, publish-gat
 ## Adding a recipe
 
 A recipe is a TOML file in `configs/` that pins every model and corpus by full revision hash. See
-[docs/recipes.md](docs/recipes.md). Include the committed `results/<name>/` folder from a real run,
+[docs/recipes.md](../docs/recipes.md). Include the committed `results/<name>/` folder from a real run,
 and say which GPU you used.
