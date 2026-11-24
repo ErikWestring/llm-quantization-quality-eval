@@ -24,10 +24,9 @@ It does not quantize models, measure speed or score task accuracy. KL measures h
 
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
 
-A quantized model is a different model. `qeval` runs it and its BF16 original on the same text and
-shows how often the answer changes, how far the output moved and which layers took the damage. Every
-number has a 95% interval and is read against a noise floor (the BF16 model compared with itself),
-so a tiny gap is not mistaken for a real one. It works with FP8, GPTQ, AutoRound and bnb 4-bit.
+A quantized model is a different model. `qeval` shows how often it answers differently, and where.
+Every number comes with a 95% interval and a noise floor, so a tiny gap is never sold as real.
+Works with FP8, GPTQ, AutoRound and bnb 4-bit.
 
 **Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
 of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.5-4b/report.md`
