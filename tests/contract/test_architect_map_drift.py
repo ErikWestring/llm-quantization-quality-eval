@@ -6,7 +6,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[2]
 _MAP = (_ROOT / "ARCHITECT.md").read_text(encoding="utf-8")
 _PACKAGE = _ROOT / "src" / "llm_quantization_quality_eval"
-_FRONTMATTER = ("title:", "status:", "owner:", "last_reviewed:", "generated_from:")
+_FRONTMATTER = ("title:", "status:", "generated_from:")
 _SECTIONS = (
     "1. System context",
     "2. Modules",

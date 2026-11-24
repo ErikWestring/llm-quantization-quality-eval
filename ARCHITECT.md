@@ -1,8 +1,6 @@
 ---
 title: Architecture map (ARCHITECT.md)
 status: living
-owner: maintainers
-last_reviewed: 2026-11-24
 generated_from: import-graph + AST (scripts/gen_module_view.py -> docs/arch_module_view.txt)
 ---
 
