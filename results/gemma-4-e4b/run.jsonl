@@ -1,0 +1,7 @@
+{"time": "2026-11-24T12:31:30.994562+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "wikitext2: 150102 tokens read, 65536 kept"}
+{"time": "2026-11-24T12:31:33.976808+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "wikitext2: 150102 tokens read, 65536 kept"}
+{"time": "2026-11-24T12:31:39.430454+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "c4: 146675 tokens read, 65536 kept"}
+{"time": "2026-11-24T12:31:44.378373+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.corpus", "message": "python: 195249 tokens read, 65536 kept"}
+{"time": "2026-11-24T12:31:44.587498+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.hf_model", "message": "load google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c (15992595884 bytes) on cuda"}
+{"time": "2026-11-24T12:33:11.205838+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "reference scored on wikitext2 (32 windows)"}
+{"time": "2026-11-24T12:34:30.085270+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.run_eval", "message": "reference scored on c4 (32 windows)"}
