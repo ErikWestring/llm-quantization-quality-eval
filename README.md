@@ -160,6 +160,14 @@ Gemma's `layers.md` has the same per-module error and layer-swap KL for all 42 l
 bnb 4-bit layers keep their weights packed, so each one is read back as the dense weight it
 applies before it is swapped in.
 
+Two Gemma numbers look odd and are not errors in the table. Its noise floor (about 0.010 on
+wikitext2) is roughly ten times the Qwen floor (0.001), so only a KL well above 0.010 counts as a
+real difference for this model. Its delta token perplexity is negative (-50 on wikitext2) although
+the KL is 0.43 and top-1 agreement is 0.76. Gemma-4-E4B-it is an instruction-tuned model scored on
+raw text, and a perplexity gain with a large KL means the quant spreads probability differently,
+not that it is better. The KL is the number to read; the perplexity change is a secondary figure.
+The cause of the higher floor has not been isolated.
+
 The headline KL is a lower bound: it covers the reference's top 64 probabilities plus a tail bucket.
 Configs with `exact_windows` also run a full-vocabulary check on the first windows, and the report's
 "Exact KL check" section prints both numbers and the gap.
