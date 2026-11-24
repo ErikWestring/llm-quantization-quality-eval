@@ -1,4 +1,4 @@
-.PHONY: sync lint types layers semgrep test check quality demo publish-gate publish-check publish-review
+.PHONY: sync lint types layers semgrep map-sync test check quality demo publish-gate publish-check publish-review
 RUN = uv run --frozen
 
 sync:
@@ -16,11 +16,15 @@ layers:
 semgrep:
 	$(RUN) semgrep --config .semgrep/silent_errors.yml --config .semgrep/arch_rules.yml --error --quiet src
 
+# A new or removed src module must update ARCHITECT.md and the module view in the same change.
+map-sync:
+	$(RUN) python scripts/check_map_co_update.py
+
 test:
 	$(RUN) pytest -m "not gpu and not slow" -q --cov=llm_quantization_quality_eval --cov-fail-under=99
 
 # The gate: every step must pass.
-check: lint types layers semgrep test publish-gate
+check: lint types layers semgrep map-sync test publish-gate
 
 # The publish-check groups that do not depend on git history or generated results.
 publish-gate:
