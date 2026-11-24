@@ -64,6 +64,11 @@ class EvalProtocol(_Frozen):
             raise ValueError(f"tokens {self.tokens} is below ctx {self.ctx}: no full window")
         return self
 
+    @property
+    def n_windows(self) -> int:
+        """Full windows of `ctx` tokens every `stride` tokens over `tokens` (as the corpus cuts them)."""
+        return (self.tokens - self.ctx) // self.stride + 1
+
 
 def _require_sha(value: str) -> str:
     if not _SHA_RE.fullmatch(value):
@@ -115,7 +120,7 @@ class RunConfig(_Frozen):
             raise ValueError(f"quant names must be unique, got {names}")
         if not self.corpora:
             raise ValueError("a run needs at least one corpus")
-        n_windows = (self.protocol.tokens - self.protocol.ctx) // self.protocol.stride + 1
+        n_windows = self.protocol.n_windows
         if n_windows < MIN_SUBSETS:
             raise ValueError(
                 f"{n_windows} windows per corpus; the bootstrap interval needs at least {MIN_SUBSETS}"

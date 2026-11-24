@@ -250,10 +250,6 @@ def test_plan_mentions_the_exact_check_only_when_enabled() -> None:
     assert "exact KL" not in render_plan(base)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="render_plan divides tokens by stride, but windows = (tokens - ctx) // stride + 1",
-)
 def test_plan_window_count_matches_the_windows_a_run_scores_when_stride_is_below_ctx() -> None:
     base = make_config(("q",))
     proto = base.protocol.model_copy(update={"ctx": 8, "stride": 4, "tokens": 400})

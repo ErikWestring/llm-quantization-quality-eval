@@ -8,8 +8,7 @@ __all__ = ["render_plan"]
 def render_plan(config: RunConfig) -> str:
     """The reference, quants, corpora and scoring size of `config`; loads and writes nothing."""
     protocol = config.protocol
-    windows = protocol.tokens // protocol.stride
-    size = f"{protocol.tokens} tokens per corpus = {windows} windows of {protocol.ctx}"
+    size = f"{protocol.tokens} tokens per corpus = {protocol.n_windows} windows of {protocol.ctx}"
     lines = [
         f"run: {config.name}",
         f"reference: {config.reference.repo_id}@{config.reference.revision}",
