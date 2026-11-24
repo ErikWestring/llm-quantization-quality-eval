@@ -1,0 +1,35 @@
+# Layering the import contracts cannot express: core does no file I/O and reads no environment,
+# and no module picks a matplotlib backend as an import-time side effect.
+rules:
+  - id: core-no-file-io
+    pattern-either:
+      - pattern: open(...)
+      - pattern: $P.read_text(...)
+      - pattern: $P.write_text(...)
+      - pattern: $P.read_bytes(...)
+      - pattern: $P.write_bytes(...)
+    paths:
+      include:
+        - "src/llm_quantization_quality_eval/core/**"
+    message: core is pure domain logic; file reads and writes belong in an adapter.
+    languages: [python]
+    severity: ERROR
+
+  - id: core-no-environment-access
+    pattern-either:
+      - pattern: os.environ
+      - pattern: os.getenv(...)
+    paths:
+      include:
+        - "src/llm_quantization_quality_eval/core/**"
+    message: core takes configuration as arguments; reading the environment belongs in an adapter.
+    languages: [python]
+    severity: ERROR
+
+  - id: no-backend-selection-at-import
+    pattern-either:
+      - pattern: matplotlib.use(...)
+      - pattern: plt.switch_backend(...)
+    message: Selecting a matplotlib backend is a global side effect; draw with matplotlib.figure.Figure instead.
+    languages: [python]
+    severity: ERROR
