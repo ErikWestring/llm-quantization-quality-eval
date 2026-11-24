@@ -13,7 +13,8 @@
 A quantized model is a different model. `qeval` scores each quantized checkpoint against its BF16
 original on the same text and tells you how far the output distribution moved, how often the top
 token changed and which layers carry the error, each with a 95% confidence interval and a measured
-noise floor, so a tiny gap is not mistaken for a real one. Example configs cover FP8, GPTQ,
+noise floor (the BF16 model compared with itself at another batch size), so a tiny gap is not
+mistaken for a real one. Example configs cover FP8, GPTQ,
 AutoRound and bnb 4-bit checkpoints.
 
 **Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
