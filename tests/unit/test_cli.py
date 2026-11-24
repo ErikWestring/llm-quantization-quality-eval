@@ -52,7 +52,7 @@ def test_demo_dry_run_needs_no_configs_directory(
     result = _RUNNER.invoke(app, ["demo", "--dry-run"])
     assert result.exit_code == 0, result.output
     assert "nothing was loaded or written" in result.output
-    assert checked
+    assert checked == ["Qwen/Qwen3.5-0.8B"], "the in-process demo quant has no Hub repo to check"
 
 
 def test_list_prints_config_names() -> None:

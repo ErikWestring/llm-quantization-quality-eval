@@ -8,6 +8,7 @@ import torch
 from pydantic import BaseModel
 
 from llm_quantization_quality_eval.app.context import RunContext
+from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO
 from llm_quantization_quality_eval.app.run_eval import run_eval
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.ports import CorpusPort, ModelPort
@@ -36,9 +37,14 @@ class SmokeReport:
 
 
 def check_repos(config: RunConfig, check_gated: Callable[[str], None]) -> None:
-    """Check the reference first, then each quant in config order, so the first refusal is stable."""
+    """Check the reference first, then each quant in config order, so the first refusal is stable.
+
+    The demo int4 quant is built in-process from the reference, so it has no Hub repo to check.
+    """
     repos = dict.fromkeys([config.reference.repo_id, *(q.model.repo_id for q in config.quants)])
     for repo_id in repos:
+        if repo_id == DEMO_INT4_REPO:
+            continue
         check_gated(repo_id)
 
 
