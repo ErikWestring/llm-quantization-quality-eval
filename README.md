@@ -4,9 +4,9 @@
 
 ![license MIT](https://img.shields.io/badge/license-MIT-blue) ![python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue) ![line coverage 99%+](https://img.shields.io/badge/line%20coverage-99%25%2B%20enforced-brightgreen) [![ci](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml)
 
-**See how much a quantized LLM really changed, and whether the change is more than noise.**
+**Find out what quantization cost your model, before your users do.**
 
-On Qwen3.5-4B, the FP8 build keeps the same top token 96.9% of the time; the GPTQ build keeps it 90.4% of the time and sits 52.8x above the noise floor.
+Compare quants from Hugging Face, check your own, see where the damage is. On Qwen3.5-4B the FP8 build changes the top token about 3 times in 100. The GPTQ build changes it about 10 times in 100.
 
 ## When to use it
 
@@ -24,12 +24,10 @@ It does not quantize models, measure speed or score task accuracy. KL measures h
 
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
 
-A quantized model is a different model. `qeval` scores each quantized checkpoint against its BF16
-original on the same text and tells you how far the output distribution moved, how often the top
-token changed and which layers carry the error, each with a 95% confidence interval and a measured
-noise floor (the BF16 model compared with itself at another batch size), so a tiny gap is not
-mistaken for a real one. Example configs cover FP8, GPTQ,
-AutoRound and bnb 4-bit checkpoints.
+A quantized model is a different model. `qeval` runs it and its BF16 original on the same text and
+shows how often the answer changes, how far the output moved and which layers took the damage. Every
+number has a 95% interval and is read against a noise floor (the BF16 model compared with itself),
+so a tiny gap is not mistaken for a real one. It works with FP8, GPTQ, AutoRound and bnb 4-bit.
 
 **Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
 of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.5-4b/report.md`
@@ -59,15 +57,12 @@ The demo's row for `rtn-int4`, as `report.md` prints it:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
-| Size | 0.40 GiB | | What the weights would take at 4 bits (an estimate, see below) |
-| Bits per weight | 3.91 | | The same estimate as a width; real checkpoints report their file size |
 | Mean KL to BF16 | **0.1912** | 0.1818 to 0.2016 | How far the output distribution moved; 0 means identical |
 | Same top-1 token | **71.6%** | 69.7% to 73.3% | How often both models pick the same next token |
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
-The demo's 0.40 GiB is not a measured file: the int4 rounding happens in memory and nothing is
-written, so the size is 0.5 bytes per weight times the weight count (0.8B x 0.5 byte = 0.4 GiB).
-For the real checkpoints in the Results section, "bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
+The demo reports no size: the int4 rounding happens in memory and no checkpoint is written, so
+there is no file to measure. For the real checkpoints in the Results section, "bits/weight" is the effective width: 8 x checkpoint file bytes / the reference model's weight count
 (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps in 16-bit,
 such as embeddings and the vision tower, so it sits above the nominal width and differs between tools.
 
