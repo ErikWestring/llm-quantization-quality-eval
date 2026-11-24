@@ -10,7 +10,7 @@
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
-| **Compare quants from Hugging Face** and pick the one that stays closest | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 changed the output 8.2x the noise floor and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
+| **Compare quants from Hugging Face** and pick the one that stays closest | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
 | **Tell a real gap from noise** | nothing extra | a noise floor of 0.0010, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
@@ -18,19 +18,22 @@
 
 It does not quantize models, measure speed or score task accuracy. KL measures how far a quant drifted from the reference, not whether its answers are right.
 
-On Qwen3.5-4B, FP8 keeps the same top-1 token 96.9% of the time and GPTQ int4 90.4%, both above the noise floor.
-
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
 
-A quantized model is a different model. `qeval` shows how often it answers differently, and where.
-Every number comes with a 95% interval and a noise floor, so a tiny gap is never sold as real.
-Works with FP8, GPTQ, AutoRound and bnb 4-bit.
+A quantized model is a different model. `qeval` shows how far it moved, and where. Four terms carry
+every number below:
 
-**Qwen3.5-4B on wikitext2:** FP8 sits 8.2x above the noise floor and keeps the same top token 96.9%
-of the time; GPTQ int4 sits 52.8x above it and keeps 90.4%. From `results/qwen3.5-4b/report.md`
-(reference noise floor 0.0010, bits/weight column left out):
+- **KL** (Kullback-Leibler divergence): how far the quant's next-token probabilities moved from the
+  BF16 model's, averaged over every scored token. 0 means identical.
+- **Top-1 agreement**: how often both models pick the same most likely next token.
+- **Noise floor**: the KL of the BF16 model against itself at another batch size. A quant within it
+  cannot be told apart from the reference; "8.2x" means 8.2 times that floor.
+- **95% CI**: the range the mean falls in when the text is resampled (a BCa bootstrap over windows).
+
+**Qwen3.5-4B on wikitext2**, from `results/qwen3.5-4b/report.md` (noise floor 0.0010, bits/weight
+column left out). GPTQ moves the model 52.8x more than noise does:
 
 | quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- |
@@ -48,11 +51,10 @@ uv run qeval demo          # no GPU needed (uses one if present), a few minutes 
 
 ![Terminal recording: qeval rebuilds the demo report and prints its table](docs/assets/demo.gif)
 
-The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.5-0.8B to int4 on the fly with a crude round-to-nearest scheme and scores
-it. That is a deliberate stress example, not a typical int4 result: real checkpoints (GPTQ,
-AutoRound) lose far less, as the table above shows. Open `results/demo/report.md`:
-
-The demo's row for `rtn-int4`, as `report.md` prints it:
+The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.5-0.8B to int4
+on the fly with a crude round-to-nearest scheme and scores it. That is a deliberate stress example,
+not a typical int4 result: real checkpoints (GPTQ, AutoRound) lose far less, as the table above
+shows. `results/demo/report.md` prints this row for `rtn-int4`:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
@@ -61,8 +63,9 @@ The demo's row for `rtn-int4`, as `report.md` prints it:
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
 The demo reports no size: the int4 rounding happens in memory and no checkpoint is written, so
-there is no file to measure. For the real checkpoints in the Results section, size and "bits/weight" count the text model only: a vision or audio tower is left out of both
-sides. Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
+there is no file to measure. For the real checkpoints in the Results section, size and
+"bits/weight" count the text model only: a vision or audio tower is left out of both sides.
+Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
 count (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps
 in 16-bit, such as embeddings, so it sits above the nominal width and differs between tools.
 
@@ -112,13 +115,6 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 | `layers.png`, `heatmap.png` | per-layer swap KL and one error map of all quants, GDN and full-attention layers apart |
 
 `run-all` also writes `results/INDEX.md` next to the run folders: one line per run that holds a report.
-
-An excerpt of the headline table in its `report.md` (wikitext2, columns trimmed):
-
-| Quant | Size | Mean KL (95% interval) | Times the noise floor | Same top-1 token |
-| :--- | ---: | :---: | ---: | :---: |
-| fp8-dynamic | 6.86 GiB | 0.0086 (0.0075 to 0.0111) | 8.2x | 96.9% |
-| gptq-w4a16 | 4.52 GiB | 0.0553 (0.0517 to 0.0612) | 52.8x | 90.4% |
 
 ## Using it on your own models
 
