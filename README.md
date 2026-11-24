@@ -6,9 +6,7 @@
 
 **Which quant can you trust? Measure the quality loss of quantized LLMs, with confidence intervals and a noise floor.**
 
-On Qwen3.5-4B, FP8 keeps the same top-1 token 96.9% of the time and GPTQ int4 90.4%, both above the noise floor.
-
-## When to use it
+## When to use this repo
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
@@ -19,6 +17,8 @@ On Qwen3.5-4B, FP8 keeps the same top-1 token 96.9% of the time and GPTQ int4 90
 | **Let others repeat the run** | a config with pinned revisions | `results.json`, an environment record and a report that rebuilds without a GPU |
 
 It does not quantize models, measure speed or score task accuracy. KL measures how far a quant drifted from the reference, not whether its answers are right.
+
+On Qwen3.5-4B, FP8 keeps the same top-1 token 96.9% of the time and GPTQ int4 90.4%, both above the noise floor.
 
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
