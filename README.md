@@ -10,7 +10,7 @@
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
-| **Compare quants from Hugging Face** and pick the one that stays closest | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
+| **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
 | **Tell a real gap from noise** | nothing extra | a noise floor of 0.0010, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
