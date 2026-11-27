@@ -7,7 +7,13 @@ from fakes import ENV, SHA, FakeCorpus, FakeModels, TinyLlamaModels, make_config
 
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO, run_demo, run_selfcheck
+from llm_quantization_quality_eval.app.demo import (
+    DEMO_INT4_REPO,
+    run_demo,
+    run_selfcheck,
+    with_demo_quant,
+)
+from llm_quantization_quality_eval.app.wiring import run_and_write
 from llm_quantization_quality_eval.core.schema import CorpusName, ModelRef, QuantSpec
 
 
@@ -23,6 +29,21 @@ def test_selfcheck_passes_on_a_real_tiny_llama(tmp_path: Path) -> None:
     assert all(
         score.mean_kl.estimate > 0 for quant in results.quants for score in quant.scores.values()
     )
+
+
+def test_run_path_serves_the_demo_quant_without_the_hub(tmp_path: Path) -> None:
+    """`qeval run configs/demo-cpu.toml` goes through run_and_write, not run_demo."""
+    quant = QuantSpec(name="rtn-int4", model=ModelRef(repo_id=DEMO_INT4_REPO, revision=SHA))
+    config = make_config(("x",)).model_copy(update={"quants": (quant,)})
+    ctx = RunContext(TinyLlamaModels(), FakeCorpus(), tmp_path / "c", ENV)
+    report = run_and_write(config, with_demo_quant(config, ctx), tmp_path / "out")
+    results = load_results(report.parent / "results.json")
+    assert [q.quant.name for q in results.quants] == ["rtn-int4"]
+
+
+def test_with_demo_quant_leaves_a_hub_only_config_alone(tmp_path: Path) -> None:
+    ctx = RunContext(FakeModels(), FakeCorpus(), tmp_path / "c", ENV)
+    assert with_demo_quant(make_config(("q-small",)), ctx) is ctx
 
 
 def test_selfcheck_refuses_a_quant_identical_to_the_reference(tmp_path: Path) -> None:

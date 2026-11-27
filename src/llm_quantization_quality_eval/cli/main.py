@@ -14,7 +14,7 @@ from typing import Annotated
 import typer
 
 from llm_quantization_quality_eval.app.catalog import describe_configs
-from llm_quantization_quality_eval.app.demo import run_demo, run_selfcheck
+from llm_quantization_quality_eval.app.demo import run_demo, run_selfcheck, with_demo_quant
 from llm_quantization_quality_eval.app.logging_setup import configure_logging
 from llm_quantization_quality_eval.app.plan import render_plan
 from llm_quantization_quality_eval.app.regenerate import regenerate_report
@@ -186,7 +186,8 @@ def run_cmd(
         if dry_run:
             typer.echo(render_plan(config))
             return
-        report = run_and_write(config, build_context(config, cache, layers), out)
+        ctx = with_demo_quant(config, build_context(config, cache, layers))
+        report = run_and_write(config, ctx, out)
         _echo_finished(report)
 
 

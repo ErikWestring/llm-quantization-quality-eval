@@ -14,7 +14,7 @@ from llm_quantization_quality_eval.core.platform.errors import ConfigError, Smok
 from llm_quantization_quality_eval.core.ports import LoadedModel, ModelPort
 from llm_quantization_quality_eval.core.schema import ModelRef, RunConfig
 
-__all__ = ["DEMO_INT4_REPO", "DemoModels", "run_demo", "run_selfcheck"]
+__all__ = ["DEMO_INT4_REPO", "DemoModels", "run_demo", "run_selfcheck", "with_demo_quant"]
 
 _LOG = logging.getLogger(__name__)
 DEMO_INT4_REPO = "local/rtn-int4"
@@ -68,7 +68,16 @@ def run_selfcheck(config: RunConfig, ctx: RunContext, out_dir: Path) -> None:
                 raise SmokeFailed(f"KL(ref||{quant.quant.name}) on {corpus.value} is not above 0")
 
 
+def with_demo_quant(config: RunConfig, ctx: RunContext) -> RunContext:
+    """`ctx` with the demo int4 quant servable when `config` names it; otherwise `ctx` unchanged.
+
+    Every entry point that runs a config calls this, so `qeval run configs/demo-cpu.toml` works
+    like `qeval demo` instead of looking the in-process quant up on the Hub."""
+    if all(quant.model.repo_id != DEMO_INT4_REPO for quant in config.quants):
+        return ctx
+    return replace(ctx, models=DemoModels(ctx.models, config.reference))
+
+
 def run_demo(config: RunConfig, ctx: RunContext, out_dir: Path) -> Path:
     """Run `config` with the demo int4 quant available, write the report, return report.md."""
-    demo_ctx = replace(ctx, models=DemoModels(ctx.models, config.reference))
-    return run_report(config, demo_ctx, out_dir)
+    return run_report(config, with_demo_quant(config, ctx), out_dir)
