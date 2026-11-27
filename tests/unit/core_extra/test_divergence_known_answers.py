@@ -1,5 +1,6 @@
 """Hand-computed KL, top-1 and NLL cases on tiny distributions."""
 
+import dataclasses
 import math
 
 import pytest
@@ -193,7 +194,7 @@ def test_chunked_topk_kl_concatenates_chunks_in_position_order() -> None:
 def test_cached_position_is_immutable() -> None:
     cached = CachedPosition(torch.zeros(1, 1, dtype=torch.long), torch.zeros(1, 1), torch.zeros(1))
     field = "ids"
-    with pytest.raises(AttributeError):
+    with pytest.raises(dataclasses.FrozenInstanceError):
         setattr(cached, field, torch.ones(1, 1, dtype=torch.long))
 
 
