@@ -85,6 +85,7 @@ Entry: the DS is written. Exit: every RTM row names a test that is green with no
 | AC-10.3 | integration/test_cli_commands.py::test_a_missing_config_file_is_a_usage_error | intent | exit code 2 for a missing config file |
 | AC-10.4 | unit/test_failure_paths.py::test_load_config_names_the_file_for_a_missing_path | intent | ConfigError matching 'absent.toml' |
 | AC-10.5 | integration/test_cli_operations.py::test_an_undefined_option_is_a_usage_error_with_status_2 | intent | exit 2 and 'Usage:' in the output |
+| AC-10.6 | unit/shell_extra/test_cli_usage.py::test_a_full_disk_is_one_error_line_naming_the_file | intent | exit 1 and one 'no space left on device' line naming the file; a PermissionError keeps its traceback |
 | AC-11.1 | unit/test_cli.py::test_shipped_config_validates | intent | the shipped config validates, its name equals its file stem and it includes the wikitext2 corpus |
 | AC-11.2 | unit/test_cli.py::test_suite_lists_only_shipped_configs | intent | the suite is exactly qwen3.5-4b and gemma-4-e4b |
 | AC-12.1 | unit/test_cli.py::test_list_prints_config_names | intent | exit 0 and 'demo-cpu.toml' in the output |

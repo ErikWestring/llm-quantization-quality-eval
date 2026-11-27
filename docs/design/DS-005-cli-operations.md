@@ -1,15 +1,14 @@
 ---
 ds_id: DS-005
-status: Needs-Re-Approval
+status: Approved
 implements: PRD-005
 requirement_mappings:
   - {ref: "PRD-005 AC-1.1", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-1"}
   - {ref: "PRD-005 AC-1.3", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-1"}
-  - the suite does smoke every configuration first, app/run_all.py, so no run folder is created; smoke gate-checks every repo of a configuration from a set, app/smoke.py, so with two gated repos which one is named first is not deterministic; no test asserts either guarantee)"}
+  - {ref: "PRD-005 AC-3.6", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-2 (run_suite gate-checks every repo of every configuration before the first smoke loads a model, app/run_all.py, so no run folder is created; check_repos visits a configuration's repos in order, reference first, through an ordered dict.fromkeys, app/smoke.py, so the first gated repo is the one named; tests/integration/test_cli_operations.py asserts no run folder and no model load)"}
   - {ref: "PRD-005 AC-10.5", design_sections: ["DS-005 DSN-4"], component: "DS-005 C-6 (Click usage text, exit code 2)"}
+  - {ref: "PRD-005 AC-10.6", design_sections: ["DS-005 DSN-4", "DS-005 Sec 6"], component: "DS-005 C-6 (ENOSPC mapped to one line naming the file and the fix, cli/main.py)"}
   - {ref: "PRD-005 AC-1.2", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-1"}
-  - {ref: "PRD-005 AC-2.1", design_sections: ["DS-005 Sec 8"], component: "none"}
-  - {ref: "PRD-005 AC-2.2", design_sections: ["DS-005 Sec 8"], component: "none"}
   - {ref: "PRD-005 AC-3.1", design_sections: ["DS-005 C-2"], component: "DS-005 C-2"}
   - {ref: "PRD-005 AC-3.2", design_sections: ["DS-005 C-2"], component: "DS-005 C-2"}
   - {ref: "PRD-005 AC-3.3", design_sections: ["DS-005 C-2"], component: "DS-005 C-2"}
@@ -17,9 +16,6 @@ requirement_mappings:
   - {ref: "PRD-005 AC-3.5", design_sections: ["DS-005 C-2"], component: "DS-005 C-2"}
   - {ref: "PRD-005 AC-3.7", design_sections: ["DS-005 C-2", "DS-005 Sec 6"], component: "DS-005 C-2 (SuiteFailed names the failed configurations and the count, app/run_all.py)"}
   - {ref: "PRD-005 AC-3.8", design_sections: ["DS-005 Sec 6", "DS-005 Sec 8"], component: "DS-005 C-2"}
-  - {ref: "PRD-005 AC-4.1", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-2"}
-  - {ref: "PRD-005 AC-4.2", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-2"}
-  - {ref: "PRD-005 AC-4.3", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-2"}
   - {ref: "PRD-005 AC-5.1", design_sections: ["DS-005 DSN-2"], component: "DS-005 C-3"}
   - {ref: "PRD-005 AC-5.2", design_sections: ["DS-005 DSN-2"], component: "DS-005 C-3"}
   - {ref: "PRD-005 AC-5.3", design_sections: ["DS-005 DSN-2"], component: "DS-005 C-3"}
@@ -35,8 +31,8 @@ requirement_mappings:
   - {ref: "PRD-005 AC-8.4", design_sections: ["DS-005 DSN-3"], component: "DS-005 C-5"}
   - {ref: "PRD-005 AC-8.5", design_sections: ["DS-005 DSN-3"], component: "DS-005 C-5"}
   - {ref: "PRD-005 AC-8.6", design_sections: ["DS-005 DSN-3"], component: "DS-005 C-5"}
-  - {ref: "PRD-005 AC-9.1", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-5"}
-  - {ref: "PRD-005 AC-9.2", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-5"}
+  - {ref: "PRD-005 AC-9.1", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-1 (the dry run skips prepare_dirs and prints the GPU line and render_plan, app/plan.py; nothing is loaded or written)"}
+  - {ref: "PRD-005 AC-9.2", design_sections: ["DS-005 Sec 3"], component: "DS-001 C-3 teacher cache (the free-room check before the cache is written, adapters/teacher/teacher_runner.py); DS-005 only triggers it through run"}
   - {ref: "PRD-005 AC-10.1", design_sections: ["DS-005 DSN-4"], component: "DS-005 C-6"}
   - {ref: "PRD-005 AC-10.2", design_sections: ["DS-005 DSN-4"], component: "DS-005 C-6"}
   - {ref: "PRD-005 AC-10.3", design_sections: ["DS-005 DSN-4"], component: "DS-005 C-6"}
@@ -44,18 +40,20 @@ requirement_mappings:
   - {ref: "PRD-005 AC-11.1", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-7"}
   - {ref: "PRD-005 AC-11.2", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-7"}
   - {ref: "PRD-005 AC-12.1", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-7"}
-  - {ref: "PRD-005 AC-12.2", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-7"}
   - {ref: "PRD-005 AC-13.1", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-7"}
   - {ref: "PRD-005 AC-13.2", design_sections: ["DS-005 Sec 8"], component: "DS-005 C-7"}
 components:
-  - {id: C-2, name: SuiteCommand, responsibility: "run_suite (app/run_all.py): smoke every configuration first (the smoke loads the reference and scores one window per configuration, so its cost grows with the suite size, and no quant is ever loaded or scored by it: a broken quant is not caught up front), refuse duplicate names (ValueError, :40) and a suite whose configurations load models in different dtypes (ConfigError, wiring.py; one shared context serves the suite), skip configurations whose stored results.json holds a config equal to the whole RunConfig (`_is_finished`, :24-32; a SchemaMismatch counts as not finished; the completeness check of DS-004 C-1, `verify_written`, is not part of it, so a run killed after results.json was written but before per_window.parquet, the output check or the layer views counts as finished and is never re-run by the suite: a code defect, see DS-004 Sec 6), continue past PipelineError, ValueError, OSError and RuntimeError (:51) with a log line only, write the index after the loop (no finally, so an uncaught exception or KeyboardInterrupt skips it, although the run_all docstring says the index is written whatever happened), then raise SuiteFailed (exit 1) naming failed configurations (:54-56). Any other exception aborts the suite with no index. No per-configuration summary line and no stop-at-first-failure option"}
+  - {id: C-1, name: RunCommand, responsibility: "`qeval run` (cli/main.py): prepare_dirs (skipped in a dry run), load_config, check_repos over every repo of the configuration before any model work, then build_context (the GPU check, C-5) and run_and_write; `--dry-run` prints the GPU line and the plan (app/plan.py) and loads and writes nothing"}
+  - {id: C-2, name: SuiteCommand, responsibility: "run_suite (app/run_all.py): gate-check every repo of every configuration (check_repos), then smoke every configuration (the smoke loads the reference and scores one window per configuration, so its cost grows with the suite size, and no quant is loaded or scored by it: a broken quant is not caught up front); run_all refuses duplicate names (ValueError), build_suite_context refuses configurations that load models in different dtypes (ConfigError, wiring.py; one shared context serves the suite); a configuration is skipped when `_is_finished` finds results.json with a config equal to the whole RunConfig and every required output (verify_written, DS-004 C-1); a results.json of another schema raises SchemaMismatch, so that configuration fails and its folder is kept; PipelineError, ValueError, OSError and RuntimeError of one configuration are logged and the next one runs; the index is written in a finally block, so it is written even when another exception aborts the suite (AC-3.8); then SuiteFailed (exit 1) names the failed configurations and the count. No per-configuration summary line and no stop-at-first-failure option"}
   - {id: C-3, name: SelfTest, responsibility: "CPU checks of the zero, above-zero, validation and report conditions (`smoke` without a config, cli/main.py); with a config, `smoke` gate-checks every repo, loads the reference and checks one window (app/smoke.py); `--gpu` then adds one 2k-token comparison of the first quant (`smoke_comparison`, app/smoke.py), the only pre-run check that loads a quant"}
-  - {id: C-4, name: DemoCommand, responsibility: "score a locally rounded int4 copy of the reference and write a report with layer views"}
-  - {id: C-6, name: ExitMapper, responsibility: "_reported_errors context manager (cli/main.py) catches PipelineError (errors.py), prints one line, exits 1; used by run, run-all, smoke, demo and report (cli/main.py); only list is outside it and shows its trace; Click gives exit code 2 for unusable arguments"}
+  - {id: C-4, name: DemoCommand, responsibility: "score a locally rounded int4 copy of the reference and write a report with layer views; the dry run gate-checks the repos, a full run meets a gated reference at model load (HfModel.load) and reaches the GPU check only through build_context"}
+  - {id: C-5, name: EarlyChecks, responsibility: "prepare_dirs and ensure_writable_dir (app/wiring.py, adapters/platform/preflight.py) for the output and cache folders; check_repos and check_repo_access (app/smoke.py, app/wiring.py) for gated repos; check_gpu (adapters/platform/gpu_check.py) through pick_device when a context is built and through describe_gpu in the run and run-all dry runs"}
+  - {id: C-6, name: ExitMapper, responsibility: "_reported_errors context manager (cli/main.py) catches PipelineError (errors.py) and an OSError for a full disk (errno ENOSPC), prints one line, exits 1; any other OSError is re-raised with its traceback; used by every command (cli/main.py); Click gives exit code 2 for unusable arguments"}
+  - {id: C-7, name: ListAndReport, responsibility: "`qeval list` prints the configuration names in a folder (cli/main.py); `qeval report` regenerates report.md from results.json and per_window.parquet without a GPU (app/regenerate.py); neither calls prepare_dirs"}
 interfaces:
   - {name: Typer commands, kind: functions, signature: "cli/main.py: run, run-all, smoke, demo, list, report return None and signal failure by typer.Exit(1); exit 0 on success, 1 on a recognized failure, 2 on unusable arguments (Click)"}
-  - {name: prepare_dirs and check_repo_access, kind: functions, signature: "app/wiring.py (out_dir | None, cache_root) and :40 (repo_id); raise ConfigError or GatedModel naming the folder or model"}
-  - {name: pick_device and describe_gpu, kind: functions, signature: "app/wiring.py, no arguments; 'cuda' or 'cpu', and the dry run's one GPU line; raise GpuUnusable naming the fix when a GPU is present but unusable"}
+  - {name: prepare_dirs and check_repo_access, kind: functions, signature: "app/wiring.py: prepare_dirs(out_dir | None, cache_root) and check_repo_access(repo_id); raise ConfigError or GatedModel naming the folder or model"}
+  - {name: pick_device and describe_gpu, kind: functions, signature: "app/wiring.py, no arguments: pick_device() returns 'cuda' or 'cpu'; describe_gpu() returns the dry run's one GPU line; both raise GpuUnusable naming the fix when a GPU is present but unusable"}
 data_models: []
 decisions:
   - id: DSN-2
@@ -72,9 +70,9 @@ decisions:
     options:
       - {name: "before any model work, in every command", wins_if: "a late failure wastes GPU time"}
       - {name: "when a step first needs the resource", wins_if: "a check needs the resource it checks"}
-      - {name: "before model work in smoke and the suite, which read the repo list from the configuration; elsewhere when the step needs the resource", wins_if: "the check needs a configuration or repo list that only some commands read before model work"}
-    chosen: "before model work in smoke and the suite, which read the repo list from the configuration; elsewhere when the step needs the resource"
-    trade_offs: "folder writability is checked before model work only in the commands that call prepare_dirs (run, run-all, smoke, demo; not list or report); the gated-model check runs before model loading in smoke and run-all, and run and demo fail at model load; the first option's wins_if applies to `run`: a gated quant is found only after the whole reference stage, hours on a 4B model; reverse by calling check_repo_access over every repo of the configuration before the run (the loop of app/smoke.py); the suite smoke gate-checks every repo of every configuration (the reference and each quant, app/smoke.py) but loads and scores only the reference, so it costs one reference load and one scored window per configuration and does not catch a quant that is reachable but will not load"
+      - {name: "before model work in every command that reads a configuration first (run, run-all, smoke, the demo dry run); a full demo run when the model loads", wins_if: "the check needs a repo list that a command has before model work"}
+    chosen: "before model work in every command that reads a configuration first (run, run-all, smoke, the demo dry run); a full demo run when the model loads"
+    trade_offs: "folder writability is checked before model work only in the commands that call prepare_dirs (run, run-all, smoke, demo; not list or report); the gated-model check runs over every repo before any model loads in run (cli/main.py), smoke (app/smoke.py) and run-all, which checks every configuration before the first smoke (app/run_all.py); a full demo run meets a gated reference at model load (HfModel.load calls check_gated before snapshot_download), which costs no download; the suite smoke loads and scores only the reference, so it costs one reference load and one scored window per configuration and does not catch a quant that is reachable but will not load"
   - id: DSN-4
     question: "how failures end a command"
     reversibility: type-2
@@ -88,18 +86,19 @@ failure_modes:
   - {interface: check_gated, trigger: "Hub unreachable or repo missing", detection: "the Hub lookup fails (adapters/hf_model.py)", behaviour: "ConfigError, status 1 and one line naming the repo", blast_radius: "that command"}
   - {interface: pick_device, trigger: "a GPU is present but unusable (driver older than R580, torch not built for CUDA 13 or unable to reach the card, compute capability below 7.5, a failed first kernel)", detection: "check_gpu (adapters/platform/gpu_check.py) when the context is built, and in the run and run-all dry runs, before any download", behaviour: "GpuUnusable, status 1 and one line naming the fix; no GPU, or every GPU hidden by CUDA_VISIBLE_DEVICES, runs on the CPU", blast_radius: "that command"}
   - {interface: HfCorpus, trigger: "Hub unreachable while a corpus streams (offline mode, no network)", detection: "ConnectionError caught around the stream (adapters/corpus.py)", behaviour: "ConfigError, status 1 and one line naming the dataset", blast_radius: "that command"}
-  - {interface: Typer commands, trigger: "disk full (ENOSPC) in any command", detection: "OSError with errno ENOSPC in _reported_errors (cli/main.py)", behaviour: "status 1 and one line naming the file and the fix; any other OSError is re-raised with its traceback", blast_radius: "that command"}
-  - {interface: check_repo_access, trigger: "a gated model named", detection: "early in smoke and run-all (app/smoke.py); at model load in run and demo (adapters/hf_model.py)", behaviour: "GatedModel, status 1 and one line", blast_radius: "that command"}
+  - {interface: Typer commands, trigger: "disk full (ENOSPC) in any command", detection: "OSError with errno ENOSPC in _reported_errors (cli/main.py)", behaviour: "status 1 and one line naming the file and the fix; any other OSError is re-raised with its traceback; inside run-all, run_suite catches a configuration's OSError first, so a full disk there is that configuration's failure (SuiteFailed at the end)", blast_radius: "that command"}
+  - {interface: check_repo_access, trigger: "a gated model named", detection: "before any model loads in run, smoke, run-all (every configuration first) and the demo dry run (app/smoke.py, app/run_all.py, cli/main.py); at model load in a full demo run (adapters/hf_model.py)", behaviour: "GatedModel, status 1 and one line", blast_radius: "that command"}
   - {interface: run_suite, trigger: "one configuration of a suite fails with PipelineError, ValueError, OSError or RuntimeError", detection: "except at app/run_all.py", behaviour: "logged, next configuration runs; the index is written and SuiteFailed (exit 1) names the failures", blast_radius: "that configuration"}
-  - {interface: run_suite, trigger: "any other exception (AC-3.8)", detection: "uncaught", behaviour: "suite aborts; no index is written", blast_radius: "the suite"}
-  - {interface: run_suite, trigger: "a smoke failure of any configuration", detection: "ConfigError or GatedModel from smoke (app/smoke.py,54; SmokeFailed is raised only by the demo self-check, app/demo.py)", behaviour: "the suite stops before any run", blast_radius: "the suite"}
-  - {interface: run_suite, trigger: "results.json of another schema version in a finished folder", detection: "SchemaMismatch treated as not finished (:30-32)", behaviour: "the configuration reruns over the folder", blast_radius: "that run folder"}
+  - {interface: run_suite, trigger: "any other exception (AC-3.8)", detection: "uncaught by the per-configuration except", behaviour: "suite aborts, later configurations do not run; the finally block still writes the index of the finished runs", blast_radius: "the suite"}
+  - {interface: run_suite, trigger: "the index write itself fails with an OSError (not ENOSPC)", detection: "write_index in the finally block (app/run_all.py)", behaviour: "that OSError replaces SuiteFailed or the aborting exception and shows its traceback", blast_radius: "the suite"}
+  - {interface: run_suite, trigger: "a gated repo or a failed smoke of any configuration", detection: "GatedModel from the gate pass over every configuration, or ConfigError from smoke (app/smoke.py; SmokeFailed is raised only by the demo self-check, app/demo.py)", behaviour: "the suite stops before any run", blast_radius: "the suite"}
+  - {interface: run_suite, trigger: "results.json of another schema version in a run folder", detection: "SchemaMismatch from load_results in `_is_finished`, caught as a PipelineError", behaviour: "that configuration fails and its folder is kept; SuiteFailed names it", blast_radius: "that configuration"}
   - {interface: run_suite, trigger: "a run killed or failed after results.json was written", detection: "`_is_finished` sees a valid results.json with an equal config but `verify_written` finds report.md or per_window.parquet missing", behaviour: "the folder is re-run; a run lacking only the optional layer views is still skipped", blast_radius: "that run folder"}
   - {interface: run_and_write, trigger: "interrupted run (KeyboardInterrupt)", detection: "only Exception is caught", behaviour: "no FAILED.md is written", blast_radius: "that run"}
   - {interface: Typer commands, trigger: "unusable arguments", detection: "Click parser", behaviour: "exit code 2 with usage text", blast_radius: "that command"}
 nfr_mechanisms:
-  - {nfr_id: NFR-1, mechanism: "the self-test runs configs/demo-cpu.toml on the CPU in a temporary folder (cli/main.py); it finds the file through the relative `_CONFIGS_DIR` (cli/main.py), so the self-test and the demo work only from the repository root: pyproject.toml packages only src/llm_quantization_quality_eval, so the demo config is not in an installed wheel (a limit against the PRD objective of a first run right after install; the AC-5.1 and AC-7.1 conditions hold only in a repo checkout);
-  - {nfr_id: NFR-2, mechanism: "the demo rounds a small local reference to int4 itself (app/demo.py), so it needs no quantized download;
+  - {nfr_id: NFR-1, mechanism: "the self-test runs the demo config packaged with qeval (llm_quantization_quality_eval/configs/demo-cpu.toml, read through importlib.resources, cli/main.py) on the CPU in a temporary folder, so it works from any directory and from an installed wheel; the e2e tests time the pipeline on a tiny Llama, the wall time with the real model is a release check"}
+  - {nfr_id: NFR-2, mechanism: "the demo rounds a small local reference to int4 itself (app/demo.py), so it needs no quantized download; the wall time with the real model is a release check, as for NFR-1"}
 dependencies: ["DS-004 report and index writers", "Hugging Face hub (check_repo_access)"]
 observability_hooks: ["--log-level and --log-file (cli/main.py, app/logging_setup.py)", "FAILED.md and INDEX.md"]
 testing_hooks: ["TS-005"]
@@ -117,23 +116,24 @@ PRD-005: one install and one command lead to a report. Checks run before any wor
 | AC id | Design answer (section) |
 |---|---|
 | AC-1.1 to AC-1.3 | run command, configuration file path, C-1 |
-| AC-2.1, AC-2.2 | model-id run, Sec 8 |
 | AC-3.1 to AC-3.5 | suite command, C-2 |
+| AC-3.6 | every configuration's repos are gate-checked before the first smoke, C-2 |
 | AC-3.7 | SuiteFailed names the failed configurations and the count, C-2 |
-| AC-3.8 | any other exception aborts the suite and writes no index, C-2, Sec 6 |
-| AC-4.1 to AC-4.3 | force, stop-at-first-failure, summary line, Sec 8 |
+| AC-3.8 | any other exception aborts the suite; the finally block still writes the index, C-2, Sec 6 |
 | AC-5.1 to AC-6.4 | self-test, C-3, DSN-2 |
 | AC-7.1, AC-7.2 | demo command, Sec 3 |
 | AC-8.1 to AC-8.6 | early checks, C-5, DSN-3 |
-| AC-9.1, AC-9.2 | dry run and disk check, Sec 8 |
+| AC-9.1 | dry run, C-1 |
+| AC-9.2 | teacher cache free-room check (DS-001 C-3), triggered by C-1 |
 | AC-10.1 to AC-10.4 | exit mapper, DSN-4 |
 | AC-10.5 | Click usage text and exit code 2, C-6, DSN-4 |
+| AC-10.6 | a full disk is one error line, C-6, Sec 6 |
 | AC-11.1, AC-11.2, AC-12.1 | list and report commands, C-7 |
-| AC-12.2, AC-13.1, AC-13.2 | richer list and help examples, Sec 8 |
+| AC-13.1, AC-13.2 | richer list and help examples, Sec 8 |
 
 ## 3. Proposed design
 
-cli/main.py reaches the library through app/wiring.py for context, configuration, folders and gating, and imports app.demo, app.regenerate, app.run_all and app.smoke directly. Folder preparation runs first for run, run-all, smoke and demo (list and report do not call prepare_dirs). Then the command runs. For run, run-all, smoke, demo and report, _reported_errors turns a recognized failure into a status and one line; only list is outside it.
+cli/main.py reaches the library through app/wiring.py for context, configuration, folders and gating, and imports app.demo, app.regenerate, app.run_all and app.smoke directly. Folder preparation runs first for run, run-all, smoke and demo (list and report do not call prepare_dirs). Then the command runs. For every command, list and report included, _reported_errors turns a recognized failure into a status and one line.
 
 ```mermaid
 flowchart LR
@@ -147,7 +147,8 @@ flowchart LR
   C2 --> C6
   C3 --> C6
   C4 --> C6
-  argv -->|"no prepare_dirs; the report command is inside C-6, list is not"| C7["C-7 list and report"]
+  argv -->|"no prepare_dirs"| C7["C-7 list and report"]
+  C7 --> C6
 ```
 
 ## 4. Interfaces & data shapes
@@ -162,7 +163,7 @@ flowchart LR
 
 DSN-1 retired: the model-id run form is not built and is listed in Sec 8; the id is kept unused so DSN-2 to DSN-4 keep their numbers.
 DSN-2 self-test decision: Pick scored numbers and file checks because a broken scorer must fail it.
-DSN-3 early checks: Pick the hybrid (before model work where the configuration is loaded, else at need); run and demo fail at model load.
+DSN-3 early checks: Pick the hybrid: every command that reads a configuration first gate-checks it before model work; only a full demo run meets a gated reference at model load.
 DSN-4 failure exit: Pick status 1 with one line for recognized errors because users need the cause, not a trace.
 
 ## 6. Failure modes
@@ -170,17 +171,18 @@ DSN-4 failure exit: Pick status 1 with one line for recognized errors because us
 | Interface | Trigger | Detection | Behaviour | Blast radius |
 |---|---|---|---|---|
 | prepare_dirs | unwritable folder | ensure_writable_dir | status 1, one error line | that command |
-| check_repo_access | gated model | early in smoke and run-all, at load in run and demo (a gated quant of `run` is found after the whole reference stage) | status 1, one error line | that command |
-| check_gated | Hub unreachable or repo missing | the Hub lookup fails | status 1, one error line | that command |
+| check_repo_access | gated model | before any model loads in run, smoke, run-all (every configuration first) and the demo dry run; at load in a full demo run | status 1, one error line | that command |
+| check_gated | Hub unreachable or repo missing | the Hub lookup fails | ConfigError, status 1, one error line naming the repo | that command |
 | pick_device | GPU present but unusable | check_gpu before any download, also in dry runs | status 1, one line naming the fix | that command |
 | HfCorpus | Hub unreachable while a corpus streams (offline mode, no network) | ConnectionError around the stream | ConfigError, status 1, one line naming the dataset | that command |
-| Typer commands | disk full (ENOSPC) | OSError with errno ENOSPC at the command boundary | status 1, one line naming the file and the fix; any other OSError keeps its traceback | that command |
+| Typer commands | disk full (ENOSPC) | OSError with errno ENOSPC at the command boundary | status 1, one line naming the file and the fix; any other OSError keeps its traceback; in run-all it is that configuration's failure | that command |
 | run_suite | a configuration fails with PipelineError (ConfigError included), ValueError, OSError or RuntimeError | caught exceptions (run_all.py) | logged, continue, SuiteFailed at the end | that configuration |
-| run_suite | uncaught exception (AC-3.8) | none | suite aborts, no index | the suite |
+| run_suite | uncaught exception (AC-3.8) | none in the per-configuration except | suite aborts; the finally block writes the index of the finished runs | the suite |
+| run_suite | the index write fails with an OSError (not ENOSPC) | write_index in the finally block | that OSError replaces the suite's own outcome and shows its traceback | the suite |
 | run_suite | a configuration of a suite of three, two of which fail (AC-3.7) | except at run_all.py | SuiteFailed (exit 1) names both and the count, "2 of 3" (run_all.py) | those configurations |
 | run_suite | a run killed or failed after results.json was written | `_is_finished` checks results.json, an equal config and the required outputs (report.md, results.json, per_window.parquet) | re-run when a required output is missing; a run lacking only layers.md and the images is skipped | that run folder |
-| run_suite | a gated model or failed smoke of any configuration | smoke loop before any run (run_all.py; ConfigError or GatedModel, not SmokeFailed) | suite stops before any run folder is created; the message names the repo, not the configuration | the suite |
-| run_suite | results.json of another schema version in a finished folder | SchemaMismatch treated as not finished (run_all.py) | the configuration reruns over the folder | that run folder |
+| run_suite | a gated model or failed smoke of any configuration | gate pass over every configuration, then the smoke loop, before any run (run_all.py; GatedModel or ConfigError, not SmokeFailed) | suite stops before any model loads (gated) or before any run folder is created (smoke); the message names the repo, not the configuration | the suite |
+| run_suite | results.json of another schema version in a run folder | SchemaMismatch from `_is_finished`, caught as a PipelineError (run_all.py) | that configuration fails and its folder is kept; SuiteFailed names it | that configuration |
 | run_and_write | interrupted run (KeyboardInterrupt) | only Exception is caught | no FAILED.md is written, the interrupt propagates | that run |
 | Typer commands | unusable arguments | Click | exit 2 with usage | that command |
 | list | the directory is missing | `directory.glob` yields nothing, so it looks like an empty folder (cli/main.py) | prints nothing, exit 0 | that command |
@@ -204,18 +206,20 @@ sequenceDiagram
 
 | NFR (PRD id) | Mechanism | Measurement status |
 |---|---|---|
+| NFR-1 | the self-test reads the packaged demo config (importlib.resources) and runs on the CPU in a temporary folder | pipeline timed on a tiny Llama in tests/e2e; real-model wall time on 4 cores is a release check |
+| NFR-2 | the demo rounds a small local reference to int4 itself, no quantized download | as NFR-1 |
 
 ## 8. Risks & assumptions
 
 | Item | Owner | Blocking? | Resolve-by |
 |---|---|---|---|
-| An uncaught exception in a suite aborts it with no index (AC-3.8) | DS-005 C-2 | no | open |
-| `run` finds a gated or inaccessible quant only after the whole reference stage; the suite smoke gate-checks every repo but loads and scores only the reference, one load per configuration | DS-005 C-5 | no | open (improvement; PRD-005 FR-8 specifies the late check in run) |
+| The suite smoke loads and scores only the reference, one load per configuration, so a quant that is reachable but will not load is found only in its run | DS-005 C-2 | no | open (accepted: `smoke --gpu` loads the first quant) |
+| An OSError from the index write in run_suite's finally block replaces the suite's outcome | DS-005 C-2 | no | open (accepted: ENOSPC still gives one line) |
 | `_is_finished` does not check the optional layer views (DS-004 C-1): a run missing only those is skipped | DS-005 C-2 | no | open (accepted) |
-| The self-test and demo work only from the repository root (relative configs path; the demo config is not packaged) | DS-005 C-3, C-4 | no | open |
-| Hub unreachable or repo missing in check_gated gives a traceback | DS-005 C-5 | no | open |
+| The self-test and demo once worked only from the repository root | DS-005 C-3, C-4 | no | closed: both read the demo config packaged with qeval (importlib.resources, cli/main.py) |
+| Hub unreachable or repo missing in check_gated once gave a traceback | DS-005 C-5 | no | closed: ConfigError naming the repo (adapters/hf_model.py), Sec 6 |
 | `list` on a missing directory prints nothing and exits 0 | DS-005 C-7 | no | open |
-| Argument-only (model-id) run form, formerly DSN-1: build the same validated configuration from ids and options so one code path serves both entry points (ACs 2.1, 2.2) | DS-005 C-1 | no | open |
+| Argument-only (model-id) run form, formerly DSN-1: build the same validated configuration from ids and options so one code path serves both entry points (no PRD-005 AC asks for it) | DS-005 C-1 | no | open |
 
 ## 9. Boundaries -- NOT touched
 
