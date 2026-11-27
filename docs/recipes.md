@@ -30,9 +30,13 @@ Each checkpoint format needs one extra. Install only what your recipe loads:
 | Recipe | Reference | Quantized checkpoints | Extras | Hardware |
 | --- | --- | --- | --- | --- |
 | `demo-cpu` | Qwen3.5-0.8B | an int4 stub made in-process | none | CPU |
-| `qwen3.5-4b` | Qwen3.5-4B | FP8-dynamic, GPTQ W4A16, AutoRound INT4 | `ct`, `autoround` | one GPU, 24 GiB |
-| `qwen3.5-4b-wikitext` | Qwen3.5-4B | as above, wikitext2 only | `ct`, `autoround` | one GPU, 24 GiB |
-| `gemma-4-e4b` | Gemma-4-E4B-it | Unsloth bnb 4-bit | `bnb` | one GPU, 24 GiB |
+| `qwen3.5-4b` | Qwen3.5-4B | FP8-dynamic, GPTQ W4A16, AutoRound INT4 | `ct`, `autoround` | one GPU, 12 GiB; 48 GB RAM |
+| `qwen3.5-4b-wikitext` | Qwen3.5-4B | as above, wikitext2 only | `ct`, `autoround` | one GPU, 12 GiB; 48 GB RAM |
+| `gemma-4-e4b` | Gemma-4-E4B-it | Unsloth bnb 4-bit | `bnb` | one GPU, 12 GiB; 48 GB RAM |
+
+The hardware column is measured, not estimated: on an RTX 4090 the process peak was 11.5 GiB of
+VRAM for both Qwen recipes and 11.3 GiB for Gemma, and peak host RSS was about 33 GiB for Qwen and
+39 GiB for Gemma, most of it during the per-layer pass. `--no-layers` lowers the host RAM need.
 
 Every repository these recipes name is public and ungated, so no Hugging Face token is needed.
 Each recipe's committed output is in `results/<recipe>/`.

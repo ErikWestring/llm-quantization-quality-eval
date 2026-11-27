@@ -199,9 +199,9 @@ Every quant gets its own row against the BF16 reference, with a confidence inter
 | config | what it shows | extras | hardware | layer views |
 | --- | --- | --- | --- | --- |
 | `demo-cpu` | the whole pipeline on a tiny model | none | CPU | NMSE, swap KL |
-| `qwen3.5-4b` | FP8, GPTQ and AutoRound checkpoints on three corpora | `ct`, `autoround` | 24 GiB GPU | NMSE, swap KL |
-| `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 24 GiB GPU | NMSE, swap KL |
-| `gemma-4-e4b` | an unsloth bnb 4-bit checkpoint | `bnb` | 24 GiB GPU | NMSE, swap KL |
+| `qwen3.5-4b` | FP8, GPTQ and AutoRound checkpoints on three corpora | `ct`, `autoround` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
+| `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
+| `gemma-4-e4b` | an unsloth bnb 4-bit checkpoint | `bnb` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
 
 <p align="center"><img src="docs/assets/tradeoff.png" alt="Checkpoint size against mean KL to the BF16 reference on wikitext2, with 95% CIs, the noise floor and the BF16 size, for Qwen3.5-4B and Gemma-4-E4B-it" width="100%"></p>
 
