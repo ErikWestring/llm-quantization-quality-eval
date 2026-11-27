@@ -8,6 +8,7 @@ from fakes import ENV, FakeCorpus, FakeModels, make_config
 
 from llm_quantization_quality_eval.adapters.corpus import HfCorpus
 from llm_quantization_quality_eval.adapters.hf_model import HfModel
+from llm_quantization_quality_eval.adapters.platform.gpu_check import GpuReport
 from llm_quantization_quality_eval.app import wiring
 from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.run_eval import run_eval
@@ -15,12 +16,13 @@ from llm_quantization_quality_eval.app.wiring import (
     build_context,
     build_suite_context,
     check_repo_access,
+    describe_gpu,
     pick_device,
     prepare_dirs,
     render_report,
     run_and_write,
 )
-from llm_quantization_quality_eval.core.platform.errors import ConfigError, GatedModel
+from llm_quantization_quality_eval.core.platform.errors import ConfigError, GatedModel, GpuUnusable
 from llm_quantization_quality_eval.core.schema import Dtype
 
 
@@ -94,12 +96,43 @@ def test_prepare_dirs_refuses_an_unwritable_output(tmp_path: Path) -> None:
         prepare_dirs(blocker / "out", tmp_path / "cache")
 
 
-@pytest.mark.parametrize(("has_cuda", "device"), [(True, "cuda"), (False, "cpu")])
-def test_pick_device_follows_cuda_availability(
-    monkeypatch: pytest.MonkeyPatch, has_cuda: bool, device: str
+_ADA = GpuReport(name="RTX 4090", capability=(8, 9), driver="595.58.03", cuda="13.0")
+_TURING = GpuReport(name="T4", capability=(7, 5), driver="580.65.06", cuda="13.0")
+
+
+@pytest.mark.parametrize(("gpu", "device"), [(_ADA, "cuda"), (None, "cpu")])
+def test_pick_device_follows_the_gpu_check(
+    monkeypatch: pytest.MonkeyPatch, gpu: GpuReport | None, device: str
 ) -> None:
-    monkeypatch.setattr(wiring.torch.cuda, "is_available", lambda: has_cuda)
+    monkeypatch.setattr(wiring, "check_gpu", lambda: gpu)
     assert pick_device() == device
+
+
+def test_pick_device_warns_when_bf16_is_emulated(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(wiring, "check_gpu", lambda: _TURING)
+    assert pick_device() == "cuda"
+    assert "bf16 emulated" in caplog.text
+
+
+def test_pick_device_lets_an_unusable_gpu_stop_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _old_driver() -> GpuReport:
+        raise GpuUnusable("NVIDIA driver 575.51 found")
+
+    monkeypatch.setattr(wiring, "check_gpu", _old_driver)
+    with pytest.raises(GpuUnusable, match="575"):
+        _ = pick_device()
+
+
+@pytest.mark.parametrize(
+    ("gpu", "line"), [(_ADA, "gpu: RTX 4090, compute capability 8.9"), (None, "gpu: none")]
+)
+def test_describe_gpu_names_the_card_or_the_cpu(
+    monkeypatch: pytest.MonkeyPatch, gpu: GpuReport | None, line: str
+) -> None:
+    monkeypatch.setattr(wiring, "check_gpu", lambda: gpu)
+    assert describe_gpu().startswith(line)
 
 
 def test_pick_device_asks_for_expandable_cuda_segments_unless_the_user_chose(

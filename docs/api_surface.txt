@@ -31,6 +31,11 @@ llm_quantization_quality_eval.adapters.platform.atomic_write.def partial_path(pa
 llm_quantization_quality_eval.adapters.platform.atomic_write.def read_whole_lines(path: Path) -> list[str]
 llm_quantization_quality_eval.adapters.platform.atomic_write.def sweep_dead_partials(path: Path) -> None
 llm_quantization_quality_eval.adapters.platform.atomic_write.def write_bytes_atomic(path: Path, data: bytes) -> None
+llm_quantization_quality_eval.adapters.platform.gpu_check.class GpuReport
+llm_quantization_quality_eval.adapters.platform.gpu_check.MIN_CAPABILITY
+llm_quantization_quality_eval.adapters.platform.gpu_check.MIN_DRIVER_MAJOR
+llm_quantization_quality_eval.adapters.platform.gpu_check.def check_gpu() -> GpuReport | None
+llm_quantization_quality_eval.adapters.platform.gpu_check.def driver_major(version: str) -> int
 llm_quantization_quality_eval.adapters.platform.preflight.def ensure_writable_dir(path: Path, label: str) -> None
 llm_quantization_quality_eval.adapters.platform.preflight.def verify_written(directory: Path, names: Iterable[str]) -> None
 llm_quantization_quality_eval.adapters.quantize.chunked_head.CHUNK_POSITIONS
@@ -113,6 +118,7 @@ llm_quantization_quality_eval.app.summary.def headline_of_run(run_dir: Path) -> 
 llm_quantization_quality_eval.app.wiring.def build_context(config: RunConfig, cache_root: Path, layer_views: bool = False) -> RunContext
 llm_quantization_quality_eval.app.wiring.def build_suite_context(configs: Sequence[RunConfig], cache_root: Path, layer_views: bool = False) -> RunContext
 llm_quantization_quality_eval.app.wiring.def check_repo_access(repo_id: str) -> None
+llm_quantization_quality_eval.app.wiring.def describe_gpu() -> str
 llm_quantization_quality_eval.app.wiring.load_config
 llm_quantization_quality_eval.app.wiring.load_results
 llm_quantization_quality_eval.app.wiring.load_suite
@@ -124,6 +130,7 @@ llm_quantization_quality_eval.cli.main.app
 llm_quantization_quality_eval.core.platform.errors.class ConfigError(PipelineError)
 llm_quantization_quality_eval.core.platform.errors.class EmptyLayerDiff(PipelineError)
 llm_quantization_quality_eval.core.platform.errors.class GatedModel(PipelineError)
+llm_quantization_quality_eval.core.platform.errors.class GpuUnusable(PipelineError)
 llm_quantization_quality_eval.core.platform.errors.class ModelFilesMissing(PipelineError)
 llm_quantization_quality_eval.core.platform.errors.class OutputMissing(PipelineError)
 llm_quantization_quality_eval.core.platform.errors.class PipelineError(Exception)

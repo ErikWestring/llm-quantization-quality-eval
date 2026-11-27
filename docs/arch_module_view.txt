@@ -27,6 +27,8 @@ adapters.per_window_store: per_window.parquet: every window's KL, top-1 agreemen
   -> core.platform.errors
 adapters.platform:
 adapters.platform.atomic_write: Crash-safe file write: a unique temp file in the target directory, then an atomic rename.
+adapters.platform.gpu_check: Can this machine run a recipe on its GPU? Asked once, before any model is downloaded.
+  -> core.platform.errors
 adapters.platform.preflight: Directory checks around a run: fail in a second before a model loads, and confirm the files after.
   -> core.platform.errors
 adapters.quantize:
@@ -168,6 +170,7 @@ app.wiring: wiring: build the real ports (Hugging Face models and corpora) a CLI
   -> adapters.corpus
   -> adapters.env
   -> adapters.hf_model
+  -> adapters.platform.gpu_check
   -> adapters.platform.preflight
   -> adapters.report
   -> adapters.results_store

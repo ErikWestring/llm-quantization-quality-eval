@@ -44,14 +44,18 @@ uv run qeval run configs/qwen3.5-4b.toml --dry-run                      # valida
 uv run qeval run configs/qwen3.5-4b.toml --out results --cache cache    # the real run
 ```
 
-`--dry-run` loads the config and checks that every pinned repository is reachable. Run it first.
-No GPU is needed. A real run writes `results/<name>/` with `report.md`, `results.json`,
+`--dry-run` loads the config, checks that every pinned repository is reachable and checks the GPU:
+driver R580 or newer, a torch built for CUDA 13 that can reach the card, and compute capability
+7.5 or newer. A GPU that fails any of these stops the dry run, and a real run, with the fix; a
+machine with no GPU passes and runs on the CPU. Below capability 8.0 bf16 is emulated, so a run is
+slower and need not match `results/` bit for bit. Run it first. A real run writes `results/<name>/` with `report.md`, `results.json`,
 `per_window.parquet`, the per-layer tables and heatmaps, `env.json` and `run.jsonl`. A failed run
 writes `FAILED.md` with the cause instead of a partial report.
 
 The plan `--dry-run` prints for `qwen3.5-4b.toml` (the per-request HTTP log lines are left out):
 
 ```text
+gpu: NVIDIA GeForce RTX 4090, compute capability 8.9, driver 595.91.07, CUDA 13.0, bf16 native
 run: qwen3.5-4b
 reference: Qwen/Qwen3.5-4B@851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
 protocol: 65536 tokens per corpus = 32 windows of 2048, top-64, bf16, seed 0

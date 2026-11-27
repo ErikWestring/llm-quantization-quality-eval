@@ -1,15 +1,15 @@
 """wiring: build the real ports (Hugging Face models and corpora) a CLI run needs."""
 
+import logging
 import os
 from collections.abc import Sequence
 from pathlib import Path
-
-import torch
 
 from llm_quantization_quality_eval.adapters.config_loader import load_config, load_suite
 from llm_quantization_quality_eval.adapters.corpus import HfCorpus
 from llm_quantization_quality_eval.adapters.env import capture_env
 from llm_quantization_quality_eval.adapters.hf_model import HfModel, check_gated
+from llm_quantization_quality_eval.adapters.platform.gpu_check import check_gpu
 from llm_quantization_quality_eval.adapters.platform.preflight import ensure_writable_dir
 from llm_quantization_quality_eval.adapters.report import FileReport, write_failed_report
 from llm_quantization_quality_eval.adapters.results_store import load_results
@@ -24,6 +24,7 @@ __all__ = [
     "build_context",
     "build_suite_context",
     "check_repo_access",
+    "describe_gpu",
     "load_config",
     "load_results",
     "load_suite",
@@ -32,6 +33,8 @@ __all__ = [
     "render_report",
     "run_and_write",
 ]
+
+_LOG = logging.getLogger(__name__)
 
 
 def render_report(results: Results, out_dir: Path) -> Path:
@@ -69,10 +72,28 @@ def prepare_dirs(out_dir: Path | None, cache_root: Path) -> None:
 
 
 def pick_device() -> str:
-    """cuda when present. Before the first allocation it asks the allocator for expandable segments:
-    a model near the card's capacity (Gemma's 2 GiB fp32 logits) otherwise dies of fragmentation."""
+    """cuda when a usable GPU is present, cpu when there is none; a GPU that is present but unusable
+    raises GpuUnusable rather than quietly running a GPU recipe on the CPU.
+
+    Before the first allocation it asks the allocator for expandable segments: a model near the
+    card's capacity (Gemma's 2 GiB fp32 logits) otherwise dies of fragmentation."""
     _ = os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    gpu = check_gpu()
+    if gpu is None:
+        return "cpu"
+    if not gpu.native_bf16:
+        _LOG.warning("%s: a bf16 recipe runs slower here and may not match results/", gpu.line())
+    return "cuda"
+
+
+def describe_gpu() -> str:
+    """One line for a dry run: the GPU a run would use, or that it would use the CPU."""
+    gpu = check_gpu()
+    return (
+        "gpu: none, a run uses the CPU (only demo-cpu is sized for that)"
+        if gpu is None
+        else gpu.line()
+    )
 
 
 def build_suite_context(

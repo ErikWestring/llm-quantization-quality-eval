@@ -30,6 +30,7 @@ from llm_quantization_quality_eval.app.wiring import (
     build_context,
     build_suite_context,
     check_repo_access,
+    describe_gpu,
     load_config,
     load_suite,
     prepare_dirs,
@@ -187,6 +188,7 @@ def run_cmd(
         config = load_config(config_path)
         check_repos(config, check_repo_access)
         if dry_run:
+            typer.echo(describe_gpu())
             typer.echo(render_plan(config))
             return
         ctx = with_demo_quant(config, build_context(config, cache, layers))
@@ -209,6 +211,7 @@ def run_all_cmd(
     with _reported_errors():
         configs = load_suite(suite)
         if dry_run:
+            typer.echo(describe_gpu())
             for config in configs:
                 check_repos(config, check_repo_access)
                 typer.echo(render_plan(config))

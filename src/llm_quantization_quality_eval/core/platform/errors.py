@@ -2,6 +2,7 @@ __all__ = [
     "ConfigError",
     "EmptyLayerDiff",
     "GatedModel",
+    "GpuUnusable",
     "ModelFilesMissing",
     "OutputMissing",
     "PipelineError",
@@ -38,6 +39,10 @@ class ModelFilesMissing(PipelineError):
 
 class GatedModel(PipelineError):
     """A Hugging Face repo needs a licence acceptance or token; a run never downloads it."""
+
+
+class GpuUnusable(PipelineError):
+    """An NVIDIA GPU is present but a run could not use it: old driver, wrong torch build, old GPU."""
 
 
 class OutputMissing(PipelineError):
