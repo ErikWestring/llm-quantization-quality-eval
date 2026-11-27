@@ -260,6 +260,7 @@ a static claim that the gate enforces. Per-suite test counts are in [docs/qualit
 ## Development
 
 ```sh
+make sync     # uv sync --locked --extra dev: the gate's tools (add --extra recipes to keep the backends)
 make check    # ruff, basedpyright, import-linter, semgrep, pytest, publish-gate
 make quality  # regenerate docs/quality.md
 ```

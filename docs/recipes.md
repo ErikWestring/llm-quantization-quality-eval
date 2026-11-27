@@ -11,6 +11,7 @@ assumed to be installed.
 
 ```sh
 uv sync --locked --extra recipes     # every backend the shipped recipes load
+uv sync --locked --extra recipes --extra dev   # the same, plus the tools `make check` needs
 ```
 
 Each checkpoint format needs one extra. Install only what your recipe loads:

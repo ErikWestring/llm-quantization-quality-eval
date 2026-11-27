@@ -1,4 +1,4 @@
-.PHONY: sync lint types layers semgrep map-sync test check quality demo publish-gate publish-check publish-review
+.PHONY: sync dev-tools lint types layers semgrep map-sync test check quality demo publish-gate publish-check publish-review
 RUN = uv run --frozen
 
 sync:
@@ -23,8 +23,12 @@ map-sync:
 test:
 	$(RUN) pytest -m "not gpu and not slow" -q --cov=llm_quantization_quality_eval --cov-fail-under=99
 
+# Fail fast with the fix when the venv was synced without the dev extra.
+dev-tools:
+	@$(RUN) python -c "import hypothesis, pytest_cov, ruff, basedpyright" 2>/dev/null || { echo "make check needs the dev extra: run make sync (or uv sync --locked --extra dev --extra recipes)" >&2; exit 1; }
+
 # The gate: every step must pass.
-check: lint types layers semgrep map-sync test publish-gate
+check: dev-tools lint types layers semgrep map-sync test publish-gate
 
 # The publish-check groups that do not depend on git history or generated results.
 publish-gate:
