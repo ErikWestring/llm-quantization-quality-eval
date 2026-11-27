@@ -50,6 +50,21 @@ def test_a_streamed_model_parks_its_layers_and_computes_the_same_logits() -> Non
     assert not torch.equal(_logits(module), before)
 
 
+@pytest.mark.gpu
+def test_a_streamed_buffer_stays_loadable_after_an_inference_mode_forward() -> None:
+    # Gemma's decoder layers carry a buffer (layer_scalar); the layer swap loads a state_dict into
+    # it after the layer views ran forwards under inference_mode.
+    module = TinyLlamaModels().load(_REF).module.to("cuda")
+    layer = decoder_layer_list(module)[0]
+    layer.register_buffer("layer_scalar", torch.ones(1, device="cuda"))
+    stream_decoder_layers(module)
+    with torch.inference_mode():
+        _ = module(input_ids=_IDS.to("cuda"))
+    state = {k: v.clone() for k, v in layer.state_dict().items()}
+    _ = layer.load_state_dict(state)
+    assert layer.get_buffer("layer_scalar").device.type == "cpu"
+
+
 def test_parking_a_cpu_model_moves_nothing() -> None:
     module = TinyLlamaModels().load(_REF).module
     before = [t.data_ptr() for t in module.parameters()]
