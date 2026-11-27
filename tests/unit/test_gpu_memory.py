@@ -12,6 +12,8 @@ from fakes import SHA, TinyLlamaModels
 from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
 from llm_quantization_quality_eval.app import gpu_memory
 from llm_quantization_quality_eval.app.gpu_memory import (
+    held_on_host,
+    on_device,
     parked_on_host,
     stream_decoder_layers,
     vram_stage,
@@ -87,6 +89,20 @@ def test_parked_parts_go_home_and_a_host_table_stays_on_the_host() -> None:
         assert all(t.device.type == "cpu" for t in module.buffers())
     assert next(module.get_submodule("lm_head").parameters()).device.type == "cuda"
     assert next(table.parameters()).device.type == "cpu"
+    assert torch.equal(_logits(module), before)
+
+
+@pytest.mark.gpu
+def test_a_held_model_waits_on_the_host_and_one_layer_visits_the_card() -> None:
+    module = TinyLlamaModels().load(_REF).module.to("cuda")
+    before = _logits(module)
+    layer = decoder_layer_list(module)[1]
+    with held_on_host(module):
+        assert all(t.device.type == "cpu" for t in [*module.parameters(), *module.buffers()])
+        with on_device(layer, torch.device("cuda", 0)):
+            assert all(p.device.type == "cuda" for p in layer.parameters())
+        assert all(p.device.type == "cpu" for p in layer.parameters())
+    assert all(t.device.type == "cuda" for t in [*module.parameters(), *module.buffers()])
     assert torch.equal(_logits(module), before)
 
 

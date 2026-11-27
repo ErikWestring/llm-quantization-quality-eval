@@ -15,7 +15,14 @@ import torch
 
 from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
 
-__all__ = ["parked_on_host", "release_gpu_memory", "stream_decoder_layers", "vram_stage"]
+__all__ = [
+    "held_on_host",
+    "on_device",
+    "parked_on_host",
+    "release_gpu_memory",
+    "stream_decoder_layers",
+    "vram_stage",
+]
 
 _LOG = logging.getLogger(__name__)
 _GIB = 1024**3
@@ -77,14 +84,38 @@ def parked_on_host(module: torch.nn.Module) -> Generator[None]:
         else set()
     )
     resident = [t for t in on_card if id(t) not in in_layers]
-    homes = [t.device for t in resident]
-    for tensor in resident:
-        tensor.data = tensor.data.to("cpu")
-    release_gpu_memory()
+    with _moved(resident, torch.device("cpu")):
+        release_gpu_memory()
+        yield
+
+
+@contextmanager
+def held_on_host(module: torch.nn.Module) -> Generator[None]:
+    """Hold every tensor of `module` on the card in host memory for the block, then put each back.
+
+    For a build that is only read one decoder layer at a time (the layer swap): `on_device` brings
+    that one layer up while it is read. No-op for a model already on the CPU."""
+    with _moved([t for t in _tensors(module) if t.device.type != "cpu"], torch.device("cpu")):
+        release_gpu_memory()
+        yield
+
+
+@contextmanager
+def on_device(module: torch.nn.Module, device: torch.device) -> Generator[None]:
+    """`module`'s tensors on `device` for the block, each back where it was after."""
+    with _moved([t for t in _tensors(module) if t.device != device], device):
+        yield
+
+
+@contextmanager
+def _moved(tensors: list[torch.Tensor], device: torch.device) -> Generator[None]:
+    homes = [t.device for t in tensors]
+    for tensor in tensors:
+        tensor.data = tensor.data.to(device)
     try:
         yield
     finally:
-        for tensor, home in zip(resident, homes, strict=True):
+        for tensor, home in zip(tensors, homes, strict=True):
             tensor.data = tensor.data.to(home)
 
 

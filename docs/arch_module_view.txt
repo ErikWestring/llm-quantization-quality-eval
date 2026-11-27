@@ -96,6 +96,7 @@ app.gpu_memory: Give GPU memory back between models, and measure what each stage
 app.layer_swap: layer_swap: how much KL one decoder layer of a build costs when it is the only layer swapped in.
   -> adapters.quantize.chunked_head
   -> adapters.quantize.prefix_nmse
+  -> app.gpu_memory
   -> core.ports
 app.layer_views: Per-layer views: where in the network each quant loses quality, measured on a few probe windows.
   -> adapters.analysis.layer_diff
