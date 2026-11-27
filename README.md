@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/assets/banner.svg" alt="qeval: KL to the BF16 reference, against a measured noise floor" width="100%"></p>
 
-![license MIT](https://img.shields.io/badge/license-MIT-blue) ![python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue) ![line coverage 99%+](https://img.shields.io/badge/line%20coverage-99%25%2B%20enforced-brightgreen) [![ci](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml)
+![license MIT](https://img.shields.io/badge/license-MIT-blue) ![python 3.12](https://img.shields.io/badge/python-3.12-blue) ![line coverage 99%+](https://img.shields.io/badge/line%20coverage-99%25%2B%20enforced-brightgreen) [![ci](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml)
 
 **Which quant can you trust? Measure the quality loss of quantized LLMs, with confidence intervals and a noise floor.**
 
