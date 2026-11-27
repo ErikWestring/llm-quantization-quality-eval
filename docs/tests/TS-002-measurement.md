@@ -41,7 +41,7 @@ Tier 4 target: each RTM row has a positive and a negative case; each RTM row nam
 | unit | local and CI, no network | factories, seeded |
 | integration | local and CI, tmp_path | fake ports, seeded |
 | e2e | local and CI, CPU | a tiny model built in memory |
-The GPU path is run by hand on the shared 4090 with pinned public checkpoints, outside the gates; the `gpu` and `slow` markers are declared and no test uses them.
+The GPU path is run by hand on an RTX 4090 with pinned public checkpoints, outside the gates; the `gpu` and `slow` markers are declared and no test uses them.
 
 | NFR | Test kind |
 |---|---|

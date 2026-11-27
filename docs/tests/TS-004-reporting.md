@@ -44,7 +44,7 @@ Tier 4 target: each RTM row names the positive or negative case it asserts, and 
 | integration | local and CI, tmp_path | fake ports, seeded |
 | e2e | local and CI, CPU | a tiny model built in memory; no PRD-004 criterion runs at this level (the e2e tests belong to TS-001 and TS-005) |
 
-A GPU run is done by hand on the shared 4090 with pinned public checkpoints. It is not a test level: the `gpu` and `slow` markers are declared in `pyproject.toml`, no test uses them, and the gate runs `pytest -m "not gpu and not slow"`.
+A GPU run is done by hand on an RTX 4090 with pinned public checkpoints. It is not a test level: the `gpu` and `slow` markers are declared in `pyproject.toml`, no test uses them, and the gate runs `pytest -m "not gpu and not slow"`.
 
 | NFR | Test kind |
 |---|---|

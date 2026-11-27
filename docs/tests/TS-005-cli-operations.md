@@ -39,7 +39,7 @@ Property: the stated invariant holds over generated inputs. Metamorphic: a rerun
 | unit | local and CI, no network | factories, seeded |
 | integration | local and CI, tmp_path | fake ports (`FakeModels` and `FakeCorpus` in `tests/fakes.py`, which record every model load), seeded |
 | e2e | local and CI, CPU | a tiny model built in memory (`TinyLlamaModels` in `tests/fakes.py`, which calls `torch.manual_seed(3)` before building it); no e2e row compares numbers across runs, so thread scheduling cannot flip a result |
-| gpu run | the shared 4090, by hand | pinned public checkpoints; the `gpu` and `slow` markers are declared and no test uses them |
+| gpu run | an RTX 4090, by hand | pinned public checkpoints; the `gpu` and `slow` markers are declared and no test uses them |
 
 | NFR | Test kind |
 |---|---|

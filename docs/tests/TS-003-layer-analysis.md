@@ -37,7 +37,7 @@ Tier 3: each RTM row has at least one case; a negative case is required where th
 | unit | local and CI, no network | factories, seeded |
 | integration | local and CI, tmp_path | fake ports, seeded |
 | e2e | local and CI, CPU | a tiny model built in memory |
-| gpu run | the shared 4090, by hand | pinned public checkpoints; the `gpu` and `slow` markers are declared in `pyproject.toml` and no test uses them |
+| gpu run | an RTX 4090, by hand | pinned public checkpoints; the `gpu` and `slow` markers are declared in `pyproject.toml` and no test uses them |
 
 | NFR | Test kind |
 |---|---|
