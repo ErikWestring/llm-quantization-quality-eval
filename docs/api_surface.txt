@@ -76,6 +76,7 @@ llm_quantization_quality_eval.app.demo.def with_demo_quant(config: RunConfig, ct
 llm_quantization_quality_eval.app.exact_check.class TraceSet
 llm_quantization_quality_eval.app.exact_check.def dump_reference_traces(models: ModelPort, reference: LoadedModel, windows: torch.Tensor, traces: TraceSet) -> None
 llm_quantization_quality_eval.app.exact_check.def exact_check(models: ModelPort, model: LoadedModel, windows: torch.Tensor, traces: TraceSet) -> ExactCheck
+llm_quantization_quality_eval.app.gpu_memory.def parked_on_host(module: torch.nn.Module) -> Generator[None]
 llm_quantization_quality_eval.app.gpu_memory.def release_gpu_memory() -> None
 llm_quantization_quality_eval.app.gpu_memory.def stream_decoder_layers(module: torch.nn.Module) -> None
 llm_quantization_quality_eval.app.gpu_memory.def vram_stage(stage: str) -> Generator[None]

@@ -15,7 +15,7 @@ import torch
 
 from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
 
-__all__ = ["release_gpu_memory", "stream_decoder_layers", "vram_stage"]
+__all__ = ["parked_on_host", "release_gpu_memory", "stream_decoder_layers", "vram_stage"]
 
 _LOG = logging.getLogger(__name__)
 _GIB = 1024**3
@@ -50,6 +50,36 @@ def stream_decoder_layers(module: torch.nn.Module) -> None:
     release_gpu_memory()
 
 
+@contextmanager
+def parked_on_host(module: torch.nn.Module) -> Generator[None]:
+    """Hold a streamed `module`'s resident parts (head, embeddings, norms) in host memory for the
+    block, then put every tensor back on the device it came from.
+
+    For the reference while a quant is scored: the layer views need it later, the scoring never.
+    The decoder layers are left alone (`stream_decoder_layers` already keeps them on the host).
+    No-op for a model already on the CPU."""
+    on_card = [t for t in _tensors(module) if t.device.type != "cpu"]
+    in_layers = (
+        {id(t) for layer in decoder_layer_list(module) for t in _tensors(layer)}
+        if on_card
+        else set()
+    )
+    resident = [t for t in on_card if id(t) not in in_layers]
+    homes = [t.device for t in resident]
+    for tensor in resident:
+        tensor.data = tensor.data.to("cpu")
+    release_gpu_memory()
+    try:
+        yield
+    finally:
+        for tensor, home in zip(resident, homes, strict=True):
+            tensor.data = tensor.data.to(home)
+
+
+def _tensors(module: torch.nn.Module) -> list[torch.Tensor]:
+    return [*module.parameters(), *module.buffers()]
+
+
 def _process_bytes() -> int | None:
     """This process's memory on the current CUDA device per the driver, or None if NVML cannot say
     (no NVML library, or a driver that hides per-process usage, as some containers do)."""
@@ -72,10 +102,13 @@ def vram_stage(stage: str) -> Generator[None]:
     Process peak = allocator peak reserved + the driver-side overhead NVML shows above the
     allocator at the end of the stage (the CUDA context does not shrink). Blocks must not nest:
     each resets PyTorch's peak counters. Never creates a CUDA context itself, and logs nothing for a
-    stage that put nothing on the card (a CPU run on a machine with a GPU)."""
+    stage that put nothing on the card (a CPU run on a machine with a GPU). `resident at start` is
+    what earlier stages left allocated (a model kept loaded), so peak minus it is this stage's own."""
+    start = 0
     if torch.cuda.is_initialized():
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
+        start = torch.cuda.memory_allocated()
     yield
     if not torch.cuda.is_initialized():
         return
@@ -88,8 +121,10 @@ def vram_stage(stage: str) -> Generator[None]:
     overhead = None if process is None else process - torch.cuda.memory_reserved()
     peak = "n/a" if overhead is None else f"{(reserved + overhead) / _GIB:.2f}"
     _LOG.info(
-        "vram %s: peak allocated %.2f GiB, peak reserved %.2f GiB, process peak %s GiB",
+        "vram %s: resident at start %.2f GiB, peak allocated %.2f GiB, peak reserved %.2f GiB,"
+        + " process peak %s GiB",
         stage,
+        start / _GIB,
         allocated / _GIB,
         reserved / _GIB,
         peak,

@@ -11,7 +11,11 @@ from fakes import SHA, TinyLlamaModels
 
 from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
 from llm_quantization_quality_eval.app import gpu_memory
-from llm_quantization_quality_eval.app.gpu_memory import stream_decoder_layers, vram_stage
+from llm_quantization_quality_eval.app.gpu_memory import (
+    parked_on_host,
+    stream_decoder_layers,
+    vram_stage,
+)
 from llm_quantization_quality_eval.core.schema import ModelRef
 
 _GIB = 1024**3
@@ -46,6 +50,31 @@ def test_a_streamed_model_parks_its_layers_and_computes_the_same_logits() -> Non
     assert not torch.equal(_logits(module), before)
 
 
+def test_parking_a_cpu_model_moves_nothing() -> None:
+    module = TinyLlamaModels().load(_REF).module
+    before = [t.data_ptr() for t in module.parameters()]
+    with parked_on_host(module):
+        assert [t.data_ptr() for t in module.parameters()] == before
+    assert [t.data_ptr() for t in module.parameters()] == before
+
+
+@pytest.mark.gpu
+def test_parked_parts_go_home_and_a_host_table_stays_on_the_host() -> None:
+    module = TinyLlamaModels().load(_REF).module.to("cuda")
+    before = _logits(module)
+    stream_decoder_layers(module)
+    table = module.get_submodule("model.embed_tokens")
+    _ = table.to("cpu")  # stands in for Gemma's per-layer lookup tables, kept on the host
+    _ = table.register_forward_pre_hook(lambda _m, args: tuple(a.to("cpu") for a in args))
+    _ = table.register_forward_hook(lambda _m, _a, out: out.to("cuda"))
+    with parked_on_host(module):
+        assert all(t.device.type == "cpu" for t in module.parameters())
+        assert all(t.device.type == "cpu" for t in module.buffers())
+    assert next(module.get_submodule("lm_head").parameters()).device.type == "cuda"
+    assert next(table.parameters()).device.type == "cpu"
+    assert torch.equal(_logits(module), before)
+
+
 def _fake_cuda(monkeypatch: pytest.MonkeyPatch, processes: list[SimpleNamespace]) -> None:
     cuda = gpu_memory.torch.cuda
     monkeypatch.setattr(cuda, "is_initialized", lambda: True)
@@ -54,6 +83,7 @@ def _fake_cuda(monkeypatch: pytest.MonkeyPatch, processes: list[SimpleNamespace]
     monkeypatch.setattr(cuda, "max_memory_allocated", lambda: 3 * _GIB)
     monkeypatch.setattr(cuda, "max_memory_reserved", lambda: 4 * _GIB)
     monkeypatch.setattr(cuda, "memory_reserved", lambda: 2 * _GIB)
+    monkeypatch.setattr(cuda, "memory_allocated", lambda: _GIB)
     monkeypatch.setattr(cuda, "current_device", lambda: 0)
     monkeypatch.setattr(cuda, "get_device_properties", lambda _i: SimpleNamespace(uuid="abc"))
     monkeypatch.setattr(pynvml, "nvmlInit", lambda: None)
@@ -71,7 +101,8 @@ def test_the_process_peak_adds_only_this_process_driver_overhead(
         pass
     # peak reserved 4 GiB + (2.5 GiB process - 2 GiB reserved now) = 4.5 GiB; the other 20 GiB ignored
     assert (
-        "vram reference: peak allocated 3.00 GiB, peak reserved 4.00 GiB, process peak 4.50 GiB"
+        "vram reference: resident at start 1.00 GiB, peak allocated 3.00 GiB,"
+        + " peak reserved 4.00 GiB, process peak 4.50 GiB"
         in caplog.text
     )
 

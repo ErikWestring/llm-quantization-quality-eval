@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
@@ -27,6 +28,7 @@ from llm_quantization_quality_eval.app.exact_check import (
     exact_check,
 )
 from llm_quantization_quality_eval.app.gpu_memory import (
+    parked_on_host,
     release_gpu_memory,
     stream_decoder_layers,
     vram_stage,
@@ -205,7 +207,8 @@ def _quant_stage(
     builder = TeacherCacheBuilder(run.cache_root, _no_forward, shards, config.protocol.top_k)
     scores: _Scores = {}
     exact: dict[CorpusName, ExactCheck] = {}
-    with vram_stage(f"quant {quant.name}"):
+    parked = nullcontext() if base.resident is None else parked_on_host(base.resident.module)
+    with parked, vram_stage(f"quant {quant.name}"):
         loaded = models.load(quant.model)
         for ref in config.corpora:
             shard = ShardId(ref.name.value)
@@ -218,8 +221,7 @@ def _quant_stage(
             _LOG.info("%s scored on %s", quant.name, ref.name.value)
     diff = None
     if base.measure is not None and base.resident is not None:
-        with vram_stage(f"layers {quant.name}"):
-            diff = base.measure(base.resident, quant, loaded)
+        diff = base.measure(base.resident, quant, loaded)
     return loaded.size_bytes, scores, exact, diff
 
 

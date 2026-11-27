@@ -17,7 +17,7 @@ from llm_quantization_quality_eval.adapters.per_window_store import write_per_wi
 from llm_quantization_quality_eval.adapters.platform.preflight import verify_written
 from llm_quantization_quality_eval.adapters.report import FileReport
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.gpu_memory import release_gpu_memory
+from llm_quantization_quality_eval.app.gpu_memory import release_gpu_memory, vram_stage
 from llm_quantization_quality_eval.app.layer_swap import LayoutMismatch, layer_swap_kl
 from llm_quantization_quality_eval.app.run_eval import EvalRun, LayerMeasure, run_eval_detailed
 from llm_quantization_quality_eval.core.platform.errors import PipelineError
@@ -72,13 +72,20 @@ def _measurer(prompts: list[TokenIds], failures: list[Exception]) -> LayerMeasur
 
     def measure(reference: LoadedModel, quant: QuantSpec, built: LoadedModel) -> LayerDiff | None:
         try:
+            # one meter per view: each holds both models plus its own working set
+            with vram_stage(f"layers {quant.name} block-nmse"):
+                per_module = measure_layer_diff(reference.module, built.module, prompts)
+            with vram_stage(f"layers {quant.name} linear-nmse"):
+                per_linear = measure_linear_diff(reference.module, built.module, prompts)
+            with vram_stage(f"layers {quant.name} swap-kl"):
+                swap_kl = _swap_kl(reference, built, prompts)
             diff = LayerDiff(
                 probe_sha=probe_sha,
                 source_sha=reference.ref.revision,
                 build_sha=quant.model.revision,
-                per_module=measure_layer_diff(reference.module, built.module, prompts),
-                per_linear=measure_linear_diff(reference.module, built.module, prompts),
-                swap_kl=_swap_kl(reference, built, prompts),
+                per_module=per_module,
+                per_linear=per_linear,
+                swap_kl=swap_kl,
             )
             # the report must describe exactly this run's probe, reference and build
             check_fresh(diff, probe_sha, reference.ref.revision, quant.model.revision)
