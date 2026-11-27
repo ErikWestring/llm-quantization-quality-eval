@@ -82,9 +82,7 @@ different order:
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
 The demo reports no size: the int4 rounding happens in memory and no checkpoint is written, so
-there is no file to measure. For the real checkpoints in the Results section, size and
-"bits/weight" count the text model only: a vision or audio tower is left out of both sides.
-Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
+there is no file to measure. Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
 count (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps
 in 16-bit, such as embeddings, so it sits above the nominal width and differs between tools.
 
