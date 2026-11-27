@@ -187,13 +187,23 @@ def test_index_lists_run_directories_with_a_report_sorted_by_name(tmp_path: Path
     )
 
 
-def test_a_rerun_without_layer_views_clears_the_old_layer_files(tmp_path: Path) -> None:
+def _write_with_layers(directory: Path) -> None:
     stats = {LOCAL: 0.1, PROPAGATED: 0.2, "local_mean_cos": 0.9, "propagated_mean_cos": 0.8}
     modules = {"model.layers.0.mlp": stats}
     diff = LayerDiff("p", "s", "b", modules, {"model.layers.0.mlp.up": stats}, {0: 0.1})
-    _ = FileReport(tmp_path).write(make_results([ArmSpec("q-a", score())]), {"q-a": diff})
-    _ = _write(tmp_path)
+    _ = FileReport(directory).write(make_results([ArmSpec("q-a", score())]), {"q-a": diff})
+
+
+def test_clearing_layer_views_drops_every_old_layer_file(tmp_path: Path) -> None:
+    _write_with_layers(tmp_path)
+    FileReport(tmp_path).clear_layer_views()
     assert not [name for name in LAYER_OUTPUTS if (tmp_path / name).exists()]
+
+
+def test_a_rewritten_report_keeps_the_layer_files_it_cannot_rebuild(tmp_path: Path) -> None:
+    _write_with_layers(tmp_path)
+    _ = _write(tmp_path)
+    assert [name for name in LAYER_OUTPUTS if not (tmp_path / name).exists()] == []
 
 
 def test_index_leaves_out_a_run_whose_latest_attempt_failed(tmp_path: Path) -> None:

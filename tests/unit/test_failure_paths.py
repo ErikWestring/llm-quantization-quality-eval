@@ -12,7 +12,7 @@ from fakes import ENV, SHA, VOCAB, FakeCorpus, FakeModels, make_config
 from llm_quantization_quality_eval.adapters import env
 from llm_quantization_quality_eval.adapters.config_loader import load_config, load_suite
 from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
-from llm_quantization_quality_eval.adapters.report import LAYERS_CSV
+from llm_quantization_quality_eval.adapters.report import LAYER_OUTPUTS, LAYERS_CSV
 from llm_quantization_quality_eval.app import demo, layer_views
 from llm_quantization_quality_eval.app import run_all as run_all_module
 from llm_quantization_quality_eval.app import smoke as smoke_module
@@ -415,3 +415,13 @@ def test_a_failing_layer_view_degrades_to_the_headline_report(
     report = layer_views.run_report(make_config(("q-small",)), ctx, out)
     assert report.exists()
     assert "CUDA out of memory" in (out / "layers.md").read_text(encoding="utf-8")
+
+
+def test_a_rerun_without_layer_views_clears_the_old_layer_files(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    out.mkdir()
+    for name in LAYER_OUTPUTS:
+        _ = (out / name).write_text("from an earlier run", encoding="utf-8")
+    ctx = RunContext(FakeModels(), FakeCorpus(), tmp_path / "cache", ENV)
+    _ = layer_views.run_report(make_config(("q-small",)), ctx, out)
+    assert [name for name in LAYER_OUTPUTS if (out / name).exists()] == []

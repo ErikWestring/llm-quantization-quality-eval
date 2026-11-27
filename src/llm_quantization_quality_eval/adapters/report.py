@@ -190,12 +190,11 @@ class FileReport:
         self._dir: Path = directory
 
     def write(self, results: Results, layer_diffs: dict[str, LayerDiff] | None = None) -> Path:
-        """Write results.json + report.md (+ layers.md, the line chart and heatmaps) and return report.md's path."""
+        """Write results.json + report.md (+ layers.md, the line chart and heatmaps) and return report.md's path.
+
+        Layer files already in the directory are left alone: a rebuilt report still describes them.
+        A new run calls `clear_layer_views` first."""
         self._dir.mkdir(parents=True, exist_ok=True)
-        if not layer_diffs:
-            # an earlier run's layer files would sit next to this run's numbers as if they were its own
-            for name in LAYER_OUTPUTS:
-                (self._dir / name).unlink(missing_ok=True)
         plots: dict[CorpusName, str] = {}
         for ref in results.config.corpora:
             plots[ref.name] = f"kl_{ref.name.value}.png"
@@ -208,6 +207,12 @@ class FileReport:
         atomic_write_text(report, render_markdown(results, plots))
         _LOG.info("report written to %s", report)
         return report
+
+    def clear_layer_views(self) -> None:
+        """Drop an earlier run's layer files, which would otherwise sit next to a new run's numbers
+        as if they were its own."""
+        for name in LAYER_OUTPUTS:
+            (self._dir / name).unlink(missing_ok=True)
 
     def note_layers_skipped(self, error: BaseException) -> None:
         """layers.md says why the per-layer views are missing, so a degraded run is never silent."""

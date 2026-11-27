@@ -132,6 +132,7 @@ def run_report(config: RunConfig, ctx: RunContext, directory: Path) -> Path:
     prompts = _probe(config, ctx) if ctx.layer_views else None
     run, failures = _run_eval_surviving_oom(config, ctx, prompts)
     writer = FileReport(directory)
+    writer.clear_layer_views()
     report = writer.write(run.results)
     write_per_window(directory / PER_WINDOW_FILE, run.windows)
     verify_written(directory, REQUIRED_OUTPUTS)
