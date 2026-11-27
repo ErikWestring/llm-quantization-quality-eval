@@ -1,15 +1,49 @@
-"""The stage meter reports this process's GPU memory, never another process's or the card's."""
+"""The stage meter reports this process's GPU memory, never another process's or the card's; a
+streamed model keeps its decoder layers in host memory and computes exactly what it did before."""
 
 import logging
 from types import SimpleNamespace
 
 import pynvml
 import pytest
+import torch
+from fakes import SHA, TinyLlamaModels
 
+from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
 from llm_quantization_quality_eval.app import gpu_memory
-from llm_quantization_quality_eval.app.gpu_memory import vram_stage
+from llm_quantization_quality_eval.app.gpu_memory import stream_decoder_layers, vram_stage
+from llm_quantization_quality_eval.core.schema import ModelRef
 
 _GIB = 1024**3
+_REF = ModelRef(repo_id="org/ref", revision=SHA)
+_IDS = torch.tensor([[1, 5, 7, 2, 9, 3]])
+
+
+def _logits(module: torch.nn.Module) -> torch.Tensor:
+    with torch.no_grad():
+        return module(input_ids=_IDS.to("cuda")).logits.cpu()
+
+
+def test_streaming_a_cpu_model_changes_nothing() -> None:
+    module = TinyLlamaModels().load(_REF).module
+    stream_decoder_layers(module)
+    assert all(not layer._forward_pre_hooks for layer in decoder_layer_list(module))
+
+
+@pytest.mark.gpu
+def test_a_streamed_model_parks_its_layers_and_computes_the_same_logits() -> None:
+    module = TinyLlamaModels().load(_REF).module.to("cuda")
+    before = _logits(module)
+    stream_decoder_layers(module)
+    layers = decoder_layer_list(module)
+    assert all(p.device.type == "cpu" for p in layers.parameters())
+    assert next(module.get_submodule("lm_head").parameters()).device.type == "cuda"
+    assert torch.equal(_logits(module), before)
+    assert all(p.device.type == "cpu" for p in layers.parameters())
+    # a state_dict load between forwards (the layer swap) lands in the parked layer
+    mlp = layers[0].get_submodule("mlp")
+    _ = mlp.load_state_dict({k: torch.zeros_like(v) for k, v in mlp.state_dict().items()})
+    assert not torch.equal(_logits(module), before)
 
 
 def _fake_cuda(monkeypatch: pytest.MonkeyPatch, processes: list[SimpleNamespace]) -> None:

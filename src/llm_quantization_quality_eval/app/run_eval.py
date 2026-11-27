@@ -26,7 +26,11 @@ from llm_quantization_quality_eval.app.exact_check import (
     dump_reference_traces,
     exact_check,
 )
-from llm_quantization_quality_eval.app.gpu_memory import release_gpu_memory, vram_stage
+from llm_quantization_quality_eval.app.gpu_memory import (
+    release_gpu_memory,
+    stream_decoder_layers,
+    vram_stage,
+)
 from llm_quantization_quality_eval.app.score_quant import (
     WindowScores,
     corpus_score,
@@ -318,6 +322,8 @@ def run_eval_detailed(
             config, ctx.models, windows, ctx.cache_root
         )
     resident = ref_model if measure is not None else None
+    if resident is not None:
+        stream_decoder_layers(resident.module)
     reference_params = ref_model.param_count
     del ref_model
     release_gpu_memory()
