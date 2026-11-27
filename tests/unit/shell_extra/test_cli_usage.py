@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
+import typer.rich_utils
 from fakes import SHA
 from typer.testing import CliRunner, Result
 
@@ -21,6 +22,12 @@ _SUBCOMMANDS = ("list", "smoke", "run", "run-all", "report", "demo")
 
 def _invoke(*args: str) -> Result:
     return _RUNNER.invoke(cli.app, list(args))
+
+
+@pytest.fixture(autouse=True)
+def plain_help(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Typer forces a styled terminal at import when GITHUB_ACTIONS is set; help must stay plain text."""
+    monkeypatch.setattr(typer.rich_utils, "FORCE_TERMINAL", False)
 
 
 @pytest.fixture
