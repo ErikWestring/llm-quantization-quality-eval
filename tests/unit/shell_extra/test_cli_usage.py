@@ -1,5 +1,6 @@
 """CLI argument validation, help text and exit codes (0 ok, 2 usage, 1 run failure) without any run."""
 
+import errno
 import logging
 import re
 from pathlib import Path
@@ -306,3 +307,36 @@ def test_log_file_receives_the_package_log(tmp_path: Path, valid_toml: Path) -> 
     logging.getLogger("llm_quantization_quality_eval.test").info("hello-log-file")
     assert result.exit_code == 0
     assert "hello-log-file" in log.read_text(encoding="utf-8")
+
+
+def _list_raising(monkeypatch: pytest.MonkeyPatch, error: OSError) -> Result:
+    def failing(_directory: Path) -> list[str]:
+        raise error
+
+    monkeypatch.setattr(cli, "describe_configs", failing)
+    return _invoke("list", "configs")
+
+
+def test_a_full_disk_is_one_error_line_naming_the_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    full = OSError(errno.ENOSPC, "No space left on device", "/cache/x.bin")
+    result = _list_raising(monkeypatch, full)
+    assert result.exit_code == 1
+    assert "error: no space left on device writing /cache/x.bin: free space" in result.output
+    assert "Traceback" not in result.output
+
+
+def test_a_full_disk_without_a_file_name_still_gives_the_fix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _list_raising(monkeypatch, OSError(errno.ENOSPC, "No space left on device"))
+    assert result.exit_code == 1
+    assert "error: no space left on device: free space" in result.output
+
+
+def test_any_other_os_error_is_not_dressed_as_a_full_disk(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    denied = PermissionError(errno.EACCES, "Permission denied", "/cache")
+    result = _list_raising(monkeypatch, denied)
+    assert isinstance(result.exception, PermissionError)
+    assert "no space left" not in result.output

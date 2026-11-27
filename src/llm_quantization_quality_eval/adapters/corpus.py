@@ -62,6 +62,15 @@ def cut_windows(token_ids: list[int], ctx: int, stride: int, tokens: int) -> tor
 
 
 def _stream_text(corpus: CorpusRef, column: str, max_chars: int) -> str:
+    """The first `max_chars` of the corpus, rows joined; a Hub that cannot be reached (offline
+    mode, no network) raises ConfigError naming the dataset, at open or mid-stream."""
+    try:
+        return _read_rows(corpus, column, max_chars)
+    except ConnectionError as error:
+        raise ConfigError(f"{corpus.repo_id}: the Hub could not be read ({error})") from error
+
+
+def _read_rows(corpus: CorpusRef, column: str, max_chars: int) -> str:
     kwargs: dict[str, object] = {}
     if corpus.name is CorpusName.C4:
         kwargs["data_files"] = {corpus.split: _C4_FIRST_VALIDATION_SHARD}

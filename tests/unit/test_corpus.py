@@ -103,6 +103,18 @@ def test_streaming_stops_at_the_character_budget(monkeypatch: pytest.MonkeyPatch
     assert len(text) >= 5000
 
 
+def test_an_unreachable_hub_mid_stream_is_one_config_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def rows() -> Iterator[dict[str, str]]:
+        yield {"text": "first row"}
+        raise ConnectionError("Couldn't reach 'Salesforce/wikitext' (OfflineModeIsEnabled)")
+
+    monkeypatch.setattr(corpus, "load_dataset", lambda *_a, **_k: rows())
+    with pytest.raises(ConfigError, match=r"^Salesforce/wikitext: the Hub could not be read \("):
+        _ = corpus._stream_text(PINNED_CORPORA[CorpusName.WIKITEXT2], "text", max_chars=5000)
+
+
 def test_an_unpinned_revision_is_refused_before_any_download(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

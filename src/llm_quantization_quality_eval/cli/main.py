@@ -2,6 +2,7 @@
 # (Typer declares options as parameter defaults)
 """qeval: the command line. Each command parses arguments and calls one app function."""
 
+import errno
 import tempfile
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -9,7 +10,7 @@ from enum import StrEnum
 from importlib.metadata import version
 from importlib.resources import as_file, files
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 import typer
 
@@ -72,15 +73,25 @@ class _LogLevel(StrEnum):
 
 
 _CONFIGS_DIR = Path("configs")
+_FULL_DISK_FIX = (
+    "free space, or point HF_HOME (the model download cache), --cache or --out at a larger disk"
+)
 
 
 @contextmanager
 def _reported_errors() -> Generator[None]:
-    """Turn a pipeline error into one message and exit code 1, not a traceback."""
+    """Turn a pipeline error, or a full disk, into one message and exit code 1, not a traceback."""
     try:
         yield
     except PipelineError as err:
         typer.echo(f"error: {err}", err=True)
+        raise typer.Exit(1) from err
+    except OSError as err:
+        if err.errno != errno.ENOSPC:
+            raise
+        filename = cast(str | None, err.filename)  # typeshed types it Any
+        where = "" if filename is None else f" writing {filename}"
+        typer.echo(f"error: no space left on device{where}: {_FULL_DISK_FIX}", err=True)
         raise typer.Exit(1) from err
 
 
