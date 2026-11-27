@@ -240,7 +240,12 @@ DEP002 = [
     "compressed-tensors",
     "auto-round",
     "bitsandbytes",
+    "griffe",
+    "pyyaml",
+    "types-pyyaml",
 ]
+# pydantic's own core, installed and versioned with pydantic; ErrorDetails is not re-exported.
+DEP003 = ["pydantic_core"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "scripts"]
