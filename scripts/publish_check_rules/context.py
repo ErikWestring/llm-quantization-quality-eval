@@ -50,6 +50,14 @@ def _git_config(root: Path, key: str) -> str:
         return ""
 
 
+def _head_author(root: Path) -> str:
+    """The HEAD commit's author: a CI runner has no user.name, but the history it checks has one."""
+    try:
+        return gitio.git_text(root, ["log", "-1", "--format=%an"]).strip()
+    except PublishCheckError:
+        return ""
+
+
 def _login(root: Path) -> str:
     match = _NOREPLY_LOGIN.match(_git_config(root, "user.email"))
     if match:
@@ -72,9 +80,11 @@ class Context:
 
     @cached_property
     def identity(self) -> Identity:
-        name = _git_config(self.root, "user.name")
+        name = _git_config(self.root, "user.name") or _head_author(self.root)
         if not name:
-            raise PublishCheckError("git config user.name is empty: cannot derive the name rules")
+            raise PublishCheckError(
+                "git config user.name is empty and HEAD has no author: cannot derive the name rules"
+            )
         parts = tuple(p for p in re.split(r"\s+", name) if len(p) >= _MIN_NAME_PART_LEN)
         return Identity(name=name, parts=parts, login=_login(self.root))
 

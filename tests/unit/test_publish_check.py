@@ -91,6 +91,16 @@ def _run(root: Path, group: str = "all", *extra: str) -> subprocess.CompletedPro
     return subprocess.run(argv, capture_output=True, text=True, check=False)
 
 
+def test_without_user_name_the_head_author_feeds_the_name_rules(repo: Path) -> None:
+    _plant_name(repo)
+    _git(repo, "config", "--unset", "user.name")
+    argv = [sys.executable, str(_SCRIPT), "all", "--root", str(repo), "--no-external"]
+    done = subprocess.run(
+        argv, capture_output=True, text=True, check=False, env={**os.environ, **_GIT_ENV}
+    )
+    assert "TEXT-NAME" in set(_HIT_LINE.findall(done.stdout)), done.stdout + done.stderr
+
+
 def _fired(root: Path, group: str = "all") -> set[str]:
     return set(_HIT_LINE.findall(_run(root, group).stdout))
 
@@ -128,6 +138,11 @@ def _plant_trailer(root: Path) -> None:
     _commit(root, {"src/pkg/more.py": "MORE = 2\n"}, f"fix: tweak\n\n{trailer}\n")
 
 
+def _plant_copyright(root: Path) -> None:
+    body = "Keeps the parser strict. Copyright (c) The demo authors"
+    _commit(root, {"src/pkg/strict.py": "STRICT = 1\n"}, f"fix: tighten the parser\n\n{body}\n")
+
+
 def _plant_deleted_private_path(root: Path) -> None:
     _commit(root, {".claude/notes.md": "scratch\n"})
     _git(root, "rm", "-q", "-r", "--", ".claude")
@@ -156,6 +171,7 @@ def test_cli_exits_zero_on_clean_repo_and_prints_a_summary(repo: Path) -> None:
         (_plant_secret, {"TEXT-SECRET-PREFIX", "HIST-SECRET-PREFIX"}),
         (_plant_big_blob, {"TREE-SIZE-MAX", "HIST-BLOB-MAX"}),
         (_plant_trailer, {"COMMIT-BODY-COAUTHOR"}),
+        (_plant_copyright, {"COMMIT-BODY-COPYRIGHT"}),
         (_plant_deleted_private_path, {"HIST-PRIVATE-PATH"}),
     ],
 )

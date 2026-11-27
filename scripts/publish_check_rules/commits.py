@@ -89,10 +89,10 @@ def checks() -> tuple[Check, ...]:
     return (
         Check("COMMIT-SUBJECT-FORMAT", "commits", "Conventional Commit subject", scan_subject_format),
         Check("COMMIT-SUBJECT-DUP", "commits", "duplicate subjects", scan_subject_duplicates),
-        _message_check("COMMIT-BODY-COPYRIGHT", "Copyright trailer", (pat.COMMIT_COPYRIGHT,)),
         _message_check("COMMIT-BODY-CLAUDE", "tool credit", (pat.COMMIT_CLAUDE,)),
         _message_check("COMMIT-BODY-COAUTHOR", "Co-Authored-By trailer", (pat.COMMIT_COAUTHOR,)),
         _message_check("COMMIT-BODY-SESSION", "session wording", (pat.COMMIT_SESSION,)),
+        _message_check("COMMIT-BODY-COPYRIGHT", "copyright notice", (pat.COMMIT_COPYRIGHT,)),
         _message_check("COMMIT-BODY-TASK-ID", "task or spec ids", ids),
         _message_check("COMMIT-MSG-DATE", "dates or timestamps", dates),
         _message_check("COMMIT-MSG-PRIVATE", "email, path or IP", private, accept=_not_noreply),
