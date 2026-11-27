@@ -34,8 +34,8 @@ Each checkpoint format needs one extra. Install only what your recipe loads:
 | `qwen3.5-4b-wikitext` | Qwen3.5-4B | as above, wikitext2 only | `ct`, `autoround` | one GPU, 24 GiB |
 | `gemma-4-e4b` | Gemma-4-E4B-it | Unsloth bnb 4-bit | `bnb` | one GPU, 24 GiB |
 
-The Gemma models are gated: accept the license on the Hub and set `HF_TOKEN` first. Each recipe's
-committed output is in `results/<recipe>/`.
+Every repository these recipes name is public and ungated, so no Hugging Face token is needed.
+Each recipe's committed output is in `results/<recipe>/`.
 
 ## Run one
 

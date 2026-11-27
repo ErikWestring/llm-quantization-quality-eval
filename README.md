@@ -55,7 +55,7 @@ What you need outside the venv:
 - For the GPU recipes: an NVIDIA GPU of compute capability 7.5 or newer (Turing onwards) and
   driver 580 or later. The locked torch (2.14.0+cu130) brings its own CUDA 13.0 and cuDNN, so no
   system CUDA toolkit is needed. There is no CUDA 12 build.
-- For the Gemma recipe: a Hugging Face token that has accepted the Gemma licence.
+- No Hugging Face token: every shipped recipe uses public, ungated repositories.
 
 It is tested on Ubuntu 22.04 (glibc 2.35) with driver 595 and an RTX 4090. The demo below runs
 on the CPU.
