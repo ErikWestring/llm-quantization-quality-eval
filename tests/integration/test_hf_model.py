@@ -9,7 +9,7 @@ import pytest
 import torch
 from huggingface_hub.errors import GatedRepoError, HfHubHTTPError, RepositoryNotFoundError
 from safetensors.torch import save_file
-from transformers import LlamaConfig, LlamaForCausalLM
+from transformers import Gemma2Config, Gemma2ForCausalLM, LlamaConfig, LlamaForCausalLM
 
 from llm_quantization_quality_eval.adapters import hf_model
 from llm_quantization_quality_eval.adapters.hf_model import HfModel, check_gated, resolve_revision
@@ -63,6 +63,48 @@ def test_load_and_forward_logprobs_normalise(
     logprobs = port.forward_logprobs(loaded, window)
     assert tuple(logprobs.shape) == (11, 48)
     assert torch.allclose(logprobs.exp().sum(-1), torch.ones(11), atol=1e-5)
+
+
+@pytest.mark.parametrize("batch_size", [1, 2])
+def test_chunked_head_matches_the_full_softcapped_logits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, batch_size: int
+) -> None:
+    _ = torch.manual_seed(5)
+    config = Gemma2Config(
+        vocab_size=40,
+        hidden_size=16,
+        intermediate_size=32,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=8,
+        max_position_embeddings=32,
+        final_logit_softcapping=2.0,
+    )
+    Gemma2ForCausalLM(config).save_pretrained(tmp_path, safe_serialization=True)
+    monkeypatch.setattr(hf_model, "HfApi", lambda: _FakeApi(_SHA, False))
+    monkeypatch.setattr(hf_model, "snapshot_download", lambda repo_id, revision: str(tmp_path))
+    monkeypatch.setattr(hf_model, "_LOGSOFTMAX_CHUNK_POSITIONS", 4)
+    port = HfModel(Dtype.FP32, "cpu")
+    loaded = port.load(ModelRef(repo_id="org/tiny-gemma", revision=_SHA))
+    window = torch.arange(14, dtype=torch.int64) % 40
+    with torch.no_grad():
+        logits = loaded.module(input_ids=window.unsqueeze(0)).logits[0, :-1]
+    assert float(logits.abs().max()) <= 2.0
+    expected = torch.log_softmax(logits.float(), dim=-1)
+    got = port.forward_logprobs(loaded, window, batch_size)
+    assert got.shape == expected.shape
+    assert torch.allclose(got, expected, atol=1e-6)
+
+
+class _StringSoftcapConfig:
+    def get_text_config(self) -> object:
+        return SimpleNamespace(final_logit_softcapping="30")
+
+
+def test_a_non_numeric_softcap_is_refused() -> None:
+    with pytest.raises(ConfigError, match="final_logit_softcapping"):
+        _ = hf_model._softcap(_StringSoftcapConfig())
 
 
 def test_size_and_weights_count_text_tensors_only(tmp_path: Path) -> None:

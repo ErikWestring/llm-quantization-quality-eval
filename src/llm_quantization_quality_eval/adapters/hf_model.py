@@ -28,6 +28,7 @@ __all__ = ["HfModel", "check_gated", "resolve_revision"]
 
 _LOG = logging.getLogger(__name__)
 _LOGSOFTMAX_CHUNK_POSITIONS = 256
+_HIDDEN_DIMS = 3  # [batch, seq, hidden], what a causal LM hands its head
 _TORCH_DTYPE: Final[Mapping[Dtype, torch.dtype]] = {
     Dtype.BF16: torch.bfloat16,
     Dtype.FP16: torch.float16,
@@ -35,8 +36,45 @@ _TORCH_DTYPE: Final[Mapping[Dtype, torch.dtype]] = {
 }
 
 
-class _CausalLmOutput(Protocol):
-    logits: torch.Tensor
+class _TextConfig(Protocol):
+    def get_text_config(self) -> object: ...
+
+
+class _CausalLm(Protocol):
+    config: _TextConfig
+
+    def get_output_embeddings(self) -> torch.nn.Module: ...
+
+
+class _HeadInput:
+    """Forward pre-hook on the LM head: keeps the hidden states the model's own forward hands the
+    head, and lets the head project one position only, so no [batch, window, vocab] logits exist."""
+
+    def __init__(self) -> None:
+        self.hidden: torch.Tensor | None = None
+
+    def __call__(
+        self, _head: torch.nn.Module, args: tuple[torch.Tensor, ...]
+    ) -> tuple[torch.Tensor, ...]:
+        self.hidden = args[0]
+        return (args[0][:, :1], *args[1:])
+
+
+def _softcap(config: _TextConfig) -> float | None:
+    """Gemma's final logit soft-capping, applied after the head; None for models without it."""
+    cap = cast(object, getattr(config.get_text_config(), "final_logit_softcapping", None))
+    if cap is None or isinstance(cap, float | int):
+        return cap
+    raise ConfigError(f"final_logit_softcapping is {cap!r}, expected a number")
+
+
+def _chunk_logprobs(head: torch.nn.Module, hidden: torch.Tensor, cap: float | None) -> torch.Tensor:
+    """The head, soft-capping as transformers does it (same ops, same dtype), then float32
+    log-softmax, for one chunk of positions."""
+    logits = cast(torch.Tensor, head(hidden))
+    if cap is not None:
+        logits = torch.tanh(logits / cap) * cap
+    return torch.log_softmax(logits.float(), dim=-1).cpu()
 
 
 def resolve_revision(repo_id: str, revision: str | None) -> str:
@@ -255,11 +293,24 @@ class HfModel:
     def forward_logprobs(
         self, model: LoadedModel, window: torch.Tensor, batch_size: int = 1
     ) -> torch.Tensor:
+        """Row 0's next-token log-probs, on the CPU (the teacher cache and the KL maths live there).
+
+        The head runs per chunk of positions on row 0 only: the full [batch, window, vocab] logits
+        are GBs on the card for a 262k vocabulary. The other rows still shape the decoder's
+        kernels, which is what the A/A pair at batch size 2 measures."""
+        causal_lm = cast(_CausalLm, cast(object, model.module))
+        head = causal_lm.get_output_embeddings()
+        capture = _HeadInput()
+        handle = head.register_forward_pre_hook(capture)
         ids = window.to(self._device).unsqueeze(0).repeat(batch_size, 1)
+        try:
+            with torch.no_grad():
+                _ = cast(object, model.module(input_ids=ids))
+        finally:
+            handle.remove()
+        if capture.hidden is None or capture.hidden.dim() != _HIDDEN_DIMS:
+            raise RuntimeError(f"{model.ref.repo_id}: the LM head never saw [batch, seq, hidden]")
+        cap = _softcap(causal_lm.config)
+        chunks = capture.hidden[0, :-1].split(_LOGSOFTMAX_CHUNK_POSITIONS)
         with torch.no_grad():
-            output = cast(_CausalLmOutput, model.module(input_ids=ids))
-        # On the CPU, whatever the model's device: the teacher cache and the KL maths live there.
-        # In position chunks: a float32 copy of the whole [window, vocab] logits is GBs on a shared GPU.
-        logits = output.logits[0, :-1]
-        chunks = logits.split(_LOGSOFTMAX_CHUNK_POSITIONS)
-        return torch.cat([torch.log_softmax(c.float(), dim=-1).cpu() for c in chunks])
+            return torch.cat([_chunk_logprobs(head, chunk, cap) for chunk in chunks])
