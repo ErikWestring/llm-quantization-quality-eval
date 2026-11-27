@@ -79,6 +79,8 @@ def history_blobs(root: Path) -> list[BlobRef]:
 
 def read_blobs(root: Path, shas: list[str]) -> dict[str, bytes]:
     """Read blob contents through one `cat-file --batch` stream."""
+    if not shas:
+        return {}
     raw = git_bytes(root, ["cat-file", "--batch"], stdin=("\n".join(shas) + "\n").encode())
     out: dict[str, bytes] = {}
     pos = 0
@@ -108,7 +110,20 @@ def list_commits(root: Path) -> list[Commit]:
 
 def history_paths(root: Path) -> dict[str, str]:
     """Every path ever touched on any ref, mapped to the first commit (short id) that did."""
-    raw = git_text(root, ["log", "--all", "--no-renames", "--name-only", "--format=%x1e%h"])
+    # quotepath off: a non-ASCII path would otherwise come back quoted and escaped, hiding it from
+    # the anchored denylist regexes
+    raw = git_text(
+        root,
+        [
+            "-c",
+            "core.quotepath=false",
+            "log",
+            "--all",
+            "--no-renames",
+            "--name-only",
+            "--format=%x1e%h",
+        ],
+    )
     seen: dict[str, str] = {}
     for record in raw.split("\x1e")[1:]:
         sha, *paths = record.split("\n")

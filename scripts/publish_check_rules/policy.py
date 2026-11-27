@@ -7,7 +7,7 @@ MEDIUM_FILE_BYTES = 100_000
 
 # (rule id, summary, regex searched in the repo-relative path)
 DENY_PATHS: tuple[tuple[str, str, str], ...] = (
-    ("PATH-CLAUDE-DIR", "agent working directory", r"(^|/)\.claude/"),
+    ("PATH-CLAUDE-DIR", "agent working directory", r"(^|/)\.(claude|opencode)/"),
     ("PATH-CLAUDE-MD", "agent instruction file", r"(^|/)CLAUDE[^/]*\.md$"),
     ("PATH-AGENTS-MD", "agent instruction file", r"(^|/)AGENTS\.md$"),
     ("PATH-SESSION", "session notes", r"(^|/)\.?SESSION"),

@@ -72,7 +72,9 @@ def looks_random(token: str) -> bool:
 
 def identity_patterns(identity: Identity) -> tuple[re.Pattern[str], ...]:
     words = {identity.name, *identity.parts, identity.login} - {""}
-    return compile_words((re.escape(w) for w in sorted(words)), re.IGNORECASE)
+    # escape each token, not the spaces: compile_words turns a literal space into a whitespace run
+    phrases = (" ".join(re.escape(token) for token in w.split()) for w in sorted(words))
+    return compile_words(phrases, re.IGNORECASE)
 
 
 def _snippet(line: str, match: re.Match[str], redact: bool) -> str:

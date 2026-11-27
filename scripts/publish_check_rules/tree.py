@@ -73,12 +73,19 @@ def scan_gitkeep(ctx: Context) -> Scan:
 
 
 def _notebook_dirty(raw: str) -> str:
-    notebook = json.loads(raw)
-    cells = notebook.get("cells", []) if isinstance(notebook, dict) else []
+    try:
+        notebook = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return f"notebook is not valid JSON: {exc.msg}"
+    if not isinstance(notebook, dict):
+        return "notebook is not a JSON object"
+    cells = list(notebook.get("cells", []))
+    for sheet in notebook.get("worksheets", []):  # nbformat 3 nests its cells in worksheets
+        cells.extend(sheet.get("cells", []))
     for cell in cells:
         if cell.get("outputs"):
             return "code cell has stored outputs"
-        if cell.get("execution_count") is not None:
+        if cell.get("execution_count") is not None or cell.get("prompt_number") is not None:
             return "code cell has an execution count"
     return ""
 

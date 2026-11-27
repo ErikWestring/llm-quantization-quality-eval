@@ -6,6 +6,7 @@ with the 95% CI and the reference noise floor. Sizes count the text model only, 
 Usage: python scripts/make_tradeoff.py docs/assets/tradeoff.png results/qwen3.5-4b results/gemma-4-e4b
 """
 
+import itertools
 import sys
 from pathlib import Path
 
@@ -30,7 +31,11 @@ def _label_left(size_gib: float, neighbours_gib: list[float]) -> bool:
 def _panel(results: dict, ax, colors: list[str]) -> None:
     """One run: a point per quant, the BF16 size as a vertical line, the noise floor as a dash."""
     bf16_gib = results["reference_params"] * _BF16_BYTES_PER_PARAM / _GIB
-    sized = [(c, e) for c, e in zip(colors, results["quants"], strict=False) if e["size_bytes"]]
+    sized = [
+        (c, e)
+        for c, e in zip(itertools.cycle(colors), results["quants"], strict=False)
+        if e["size_bytes"]
+    ]
     sizes_gib = [e["size_bytes"] / _GIB for _, e in sized] + [bf16_gib]
     highs = [e["scores"][_CORPUS]["mean_kl"]["high"] for _, e in sized]
     for color, entry in sized:

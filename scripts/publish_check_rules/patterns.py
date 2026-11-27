@@ -37,6 +37,7 @@ SECRET_PREFIXES = (
     r"\bglpat-[A-Za-z0-9_-]{20,}",
     r"\bsk-ant-[A-Za-z0-9_-]{20,}",
     r"\bsk-[A-Za-z0-9]{32,}",
+    r"\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,}",
     r"\bhf_[A-Za-z]{30,}",
     r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b",
     r"\bxox[abprs]-[A-Za-z0-9-]{10,}",

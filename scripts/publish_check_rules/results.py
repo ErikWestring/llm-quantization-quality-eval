@@ -100,6 +100,11 @@ def _json_docs(ctx: Context) -> list[str]:
     return [p for p in ctx.tracked if p.startswith("results/") and p.endswith((".json", ".jsonl"))]
 
 
+def _reject_constant(name: str) -> object:
+    """Python's json accepts NaN and Infinity; strict JSON parsers do not."""
+    raise ValueError(f"{name} is not valid JSON")
+
+
 def scan_json_valid(ctx: Context) -> Scan:
     hits = []
     paths = _json_docs(ctx)
@@ -108,9 +113,12 @@ def scan_json_valid(ctx: Context) -> Scan:
         chunks = text.splitlines() if path.endswith(".jsonl") else [text]
         for number, chunk in enumerate(chunks, 1):
             try:
-                json.loads(chunk)
+                json.loads(chunk, parse_constant=_reject_constant)
             except json.JSONDecodeError as exc:
                 hits.append(Hit(path, number, "RESULTS-JSON-VALID", f"invalid JSON: {exc.msg}"))
+                break
+            except ValueError as exc:
+                hits.append(Hit(path, number, "RESULTS-JSON-VALID", f"invalid JSON: {exc}"))
                 break
     return Scan(len(paths), tuple(hits))
 
@@ -139,14 +147,47 @@ def scan_long_strings(ctx: Context) -> Scan:
     return Scan(len(paths), tuple(hits))
 
 
+def _json_floats(value: object) -> list[float]:
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, int | float):
+        return [float(value)]
+    if isinstance(value, dict):
+        return [f for v in value.values() for f in _json_floats(v)]
+    if isinstance(value, list):
+        return [f for v in value for f in _json_floats(v)]
+    return []
+
+
+def _reported(ctx: Context) -> tuple[set[str], list[float]]:
+    """Whole number tokens of every report.md, and every number of every results.json."""
+    tokens: set[str] = set()
+    floats: list[float] = []
+    for path in ctx.tracked:
+        if re.fullmatch(r"results/[^/]+/report\.md", path):
+            tokens.update(re.findall(pat.README_DECIMAL, ctx.text(path) or ""))
+        elif re.fullmatch(r"results/[^/]+/results\.json", path):
+            try:
+                floats.extend(_json_floats(_load(ctx, path)))
+            except json.JSONDecodeError:
+                continue  # RESULTS-JSON-VALID reports it
+    return tokens, floats
+
+
+def _is_reported(claim: str, tokens: set[str], floats: list[float]) -> bool:
+    """A README number must be a report token or a results value rounded to its decimals.
+
+    A substring test would accept a prefix of a longer float or a truncation of a value."""
+    if claim in tokens:
+        return True
+    decimals = len(claim.split(".", 1)[1])
+    return any(f"{value:.{decimals}f}" == claim for value in floats)
+
+
 def scan_readme_numbers(ctx: Context) -> Scan:
     if "README.md" not in ctx.tracked:
         return Scan(0)
-    corpus = "\n".join(
-        ctx.text(p) or ""
-        for p in ctx.tracked
-        if re.fullmatch(r"results/[^/]+/(results\.json|report\.md)", p)
-    )
+    tokens, floats = _reported(ctx)
     hits = []
     for number, line in enumerate((ctx.text("README.md") or "").splitlines(), 1):
         hits.extend(
@@ -154,7 +195,7 @@ def scan_readme_numbers(ctx: Context) -> Scan:
                 "README.md", number, "README-NUMBERS", f"{m.group(0)} not found in any results file"
             )
             for m in re.finditer(pat.README_DECIMAL, line)
-            if m.group(0) not in corpus
+            if not _is_reported(m.group(0), tokens, floats)
         )
     return Scan(1, tuple(hits))
 

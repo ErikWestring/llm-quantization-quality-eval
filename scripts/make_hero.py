@@ -4,6 +4,7 @@ Usage: python scripts/make_hero.py docs/assets/hero.png results/qwen3.5-4b resul
 """
 
 import csv
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -22,8 +23,8 @@ def _load(run_dir: Path) -> dict:
     return json.loads(path.read_text())
 
 
-def _swap_kl(run_dir: Path) -> dict[str, list[float]]:
-    """Quant name -> layer-swap KL per layer, read from the `layers.csv` the same run wrote."""
+def _swap_kl(run_dir: Path) -> dict[str, dict[int, float]]:
+    """Quant name -> {layer index: layer-swap KL}, read from the `layers.csv` the same run wrote."""
     path = run_dir / "layers.csv"
     if not path.is_file():
         raise FileNotFoundError(f"{path} not found")
@@ -32,7 +33,7 @@ def _swap_kl(run_dir: Path) -> dict[str, list[float]]:
         for row in csv.DictReader(handle):
             if row["scope"] == "layer" and row["swap_kl"]:
                 by_quant.setdefault(row["quant"], {})[int(row["layer"])] = float(row["swap_kl"])
-    return {name: [kl for _, kl in sorted(layers.items())] for name, layers in by_quant.items()}
+    return by_quant
 
 
 _PALETTES = {
@@ -69,11 +70,14 @@ def _grid_log(ax, alpha: float) -> None:
 
 
 def _layers(
-    swap: dict[str, list[float]], ax, colors: list[str], width: float, alpha: float
+    swap: dict[str, dict[int, float]], ax, colors: list[str], width: float, alpha: float
 ) -> None:
-    """Swap KL against decoder layer, one line per quant: higher means that layer hurts more."""
-    for color, (name, values) in zip(colors, swap.items(), strict=False):
-        ax.plot(range(len(values)), values, color=color, linewidth=width, label=name)
+    """Swap KL against decoder layer, one line per quant: higher means that layer hurts more.
+
+    The x position is the layer index, so a layer without a measurement leaves a gap."""
+    for color, (name, by_layer) in zip(itertools.cycle(colors), swap.items(), strict=False):
+        layers = sorted(by_layer)
+        ax.plot(layers, [by_layer[i] for i in layers], color=color, linewidth=width, label=name)
     _grid_log(ax, alpha)
     ax.set_xlabel("decoder layer")
     ax.set_ylabel("KL (log scale)")
@@ -85,7 +89,7 @@ def _panel(results: dict, axes, colors: list[str], look: tuple[str, float, float
     marker, width, alpha = look
     ax_kl, ax_top1 = axes
     corpora = [c["name"] for c in results["config"]["corpora"]]
-    for color, entry in zip(colors, results["quants"], strict=False):
+    for color, entry in zip(itertools.cycle(colors), results["quants"], strict=False):
         for ax, key in ((ax_kl, "mean_kl"), (ax_top1, "same_top_p")):
             scores = [entry["scores"][c][key] for c in corpora]
             est = [s["estimate"] for s in scores]
@@ -127,7 +131,9 @@ def _panel(results: dict, axes, colors: list[str], look: tuple[str, float, float
     ax_kl.legend(frameon=False, loc="upper center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, -0.1))
 
 
-def _draw(runs: list[tuple[dict, dict[str, list[float]]]], out_path: Path, style: tuple) -> None:
+def _draw(
+    runs: list[tuple[dict, dict[str, dict[int, float]]]], out_path: Path, style: tuple
+) -> None:
     """Per run: KL and top-1 panels (lines join the corpora), then per-layer swap KL. Each quant
     is scored against its own reference, never ranked."""
     _, palette, marker, width, context, alpha = style
@@ -147,7 +153,8 @@ def _draw(runs: list[tuple[dict, dict[str, list[float]]]], out_path: Path, style
 
 def main() -> None:
     """`make_hero.py OUT.png RUN...` draws the chosen style; `--variants DIR RUN...` draws all nine."""
-    if len(sys.argv) < 3:
+    variants = len(sys.argv) > 1 and sys.argv[1] == "--variants"
+    if len(sys.argv) < (4 if variants else 3):
         raise SystemExit(__doc__)
     runs = [
         (_load(Path(a)), _swap_kl(Path(a))) for a in sys.argv[3:] if sys.argv[1] == "--variants"

@@ -28,8 +28,19 @@ class Identity:
     login: str
 
 
-def is_binary(data: bytes) -> bool:
-    return b"\0" in data[:_BINARY_SNIFF_BYTES]
+_UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
+
+
+def decode_text(data: bytes) -> str | None:
+    """File bytes as text, or None for binary.
+
+    UTF-16 (a PowerShell redirect, a Windows export) is full of NUL bytes, so the NUL sniff alone
+    would call it binary and every text rule would skip it; a BOM marks it as text."""
+    if data.startswith(_UTF16_BOMS):
+        return data.decode("utf-16", "replace")
+    if b"\0" in data[:_BINARY_SNIFF_BYTES]:
+        return None
+    return data.decode("utf-8", "replace")
 
 
 def _git_config(root: Path, key: str) -> str:
@@ -95,7 +106,7 @@ class Context:
         """File text, or None for a binary file."""
         if path not in self._texts:
             data = (self.root / path).read_bytes()
-            self._texts[path] = None if is_binary(data) else data.decode("utf-8", "replace")
+            self._texts[path] = decode_text(data)
         return self._texts[path]
 
     @cached_property
@@ -109,9 +120,9 @@ class Context:
         contents = gitio.read_blobs(self.root, [b.sha for b in small])
         out: list[tuple[str, str, str]] = []
         for blob in small:
-            data = contents[blob.sha]
-            if not is_binary(data):
-                out.append((blob.path, blob.sha[:_SHORT_SHA_LEN], data.decode("utf-8", "replace")))
+            text = decode_text(contents[blob.sha])
+            if text is not None:
+                out.append((blob.path, blob.sha[:_SHORT_SHA_LEN], text))
         return out
 
     @cached_property

@@ -177,6 +177,14 @@ def test_hit_lines_use_file_line_rule_text_format(repo: Path) -> None:
     assert "src/pkg/paths.py:1: TEXT-PATH-HOME:" in done.stdout
 
 
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-16-be"])
+def test_an_email_in_a_utf16_file_fires_in_tree_and_history(repo: Path, encoding: str) -> None:
+    text = f'OWNER = "dev{"@"}example.org"\n'
+    bom = b"\xfe\xff" if encoding == "utf-16-be" else b""  # Python's utf-16 writes its own BOM
+    _commit(repo, {"logs/export.txt": bom + text.encode(encoding)})
+    assert {"TEXT-EMAIL", "HIST-EMAIL"} <= _fired(repo)
+
+
 def test_noreply_email_is_allowed(repo: Path) -> None:
     _commit(repo, {"docs/who.md": f"Contact {_NOREPLY}\n"})
     assert "TEXT-EMAIL" not in _fired(repo)
@@ -251,6 +259,32 @@ def test_results_missing_files_fire(repo: Path) -> None:
 def test_readme_number_missing_from_results_fires(repo: Path) -> None:
     _commit(repo, {"README.md": "KL is 0.12345 here.\n", "results/a/report.md": "0.99999\n"})
     assert "README-NUMBERS" in _fired(repo)
+
+
+@pytest.mark.parametrize("claim", ["0.1234567", "0.1234", "10.123"])
+def test_readme_number_that_is_only_a_prefix_or_tail_of_a_result_fires(
+    repo: Path, claim: str
+) -> None:
+    results = '{"mean_kl": 0.12345678912345678, "big": 110.1234}'
+    files: dict[str, str | bytes] = {
+        "README.md": f"KL is {claim} here.\n",
+        "results/a/results.json": results,
+    }
+    _commit(repo, files | {"results/a/report.md": "| q | 0.1235 |\n"})
+    assert "README-NUMBERS" in _fired(repo)
+
+
+@pytest.mark.parametrize("claim", ["0.1235", "0.123457", "110.123"])
+def test_readme_number_that_rounds_a_result_or_matches_the_table_passes(
+    repo: Path, claim: str
+) -> None:
+    results = '{"mean_kl": 0.12345678912345678, "big": 110.1234}'
+    files: dict[str, str | bytes] = {
+        "README.md": f"KL is {claim} here.\n",
+        "results/a/results.json": results,
+    }
+    _commit(repo, files | {"results/a/report.md": "| q | 0.1235 |\n"})
+    assert "README-NUMBERS" not in _fired(repo)
 
 
 def test_retired_terms_come_from_the_allowlist_file(repo: Path) -> None:
