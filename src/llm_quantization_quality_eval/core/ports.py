@@ -39,7 +39,9 @@ class ModelPort(Protocol):
 
 class CorpusPort(Protocol):
     def windows(
-        self, corpus: CorpusRef, tokenizer_name: str, protocol: EvalProtocol
+        self, corpus: CorpusRef, tokenizer: ModelRef, protocol: EvalProtocol
     ) -> torch.Tensor:
-        """Token windows, int64 [n_windows, ctx], cut at `protocol.ctx` / `protocol.stride`."""
+        """Token windows, int64 [n_windows, ctx], cut at `protocol.ctx` / `protocol.stride`.
+
+        `tokenizer` is the reference's pinned repo and commit, so a rerun tokenizes identically."""
         ...

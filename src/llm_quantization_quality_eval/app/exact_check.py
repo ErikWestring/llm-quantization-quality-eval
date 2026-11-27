@@ -45,6 +45,8 @@ def exact_check(
 ) -> ExactCheck:
     """Mean exact and top-k KL of `model` over the traced windows (one forward per window)."""
     count = min(traces.count, windows.shape[0])
+    if count < 1:
+        raise ValueError(f"exact check needs at least one window, got {count}")
     exact: list[float] = []
     approx: list[float] = []
     for index in range(count):

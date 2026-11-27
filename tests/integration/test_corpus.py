@@ -8,7 +8,7 @@ import torch
 from llm_quantization_quality_eval.adapters import corpus
 from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus, cut_windows
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
-from llm_quantization_quality_eval.core.schema import CorpusName, Dtype, EvalProtocol
+from llm_quantization_quality_eval.core.schema import CorpusName, Dtype, EvalProtocol, ModelRef
 
 _PROTOCOL = EvalProtocol(ctx=8, stride=4, tokens=40, top_k=4, dtype=Dtype.FP32, seed=1)
 
@@ -50,4 +50,4 @@ def test_stream_stops_at_the_character_budget(monkeypatch: pytest.MonkeyPatch) -
 def test_unpinned_slice_is_refused() -> None:
     other = PINNED_CORPORA[CorpusName.C4].model_copy(update={"revision": "c" * 40})
     with pytest.raises(ConfigError, match="not the pinned slice"):
-        _ = HfCorpus().windows(other, "tokenizer", _PROTOCOL)
+        _ = HfCorpus().windows(other, ModelRef(repo_id="org/ref", revision="e" * 40), _PROTOCOL)

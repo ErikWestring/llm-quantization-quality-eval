@@ -10,6 +10,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
+from llm_quantization_quality_eval.adapters.teacher.full_trace import FullTraceStore
 from llm_quantization_quality_eval.adapters.teacher.teacher_cache import (
     TeacherCacheBuilder,
     gdn_kernel_path,
@@ -310,4 +311,28 @@ def test_the_shard_is_moved_into_place_from_a_partial_file(
 
     monkeypatch.setattr(os, "replace", spy)
     _ = _builder(tmp_path).build(_IDENTITY, _SHARD)
-    assert seen == [f"{_SHARD}.safetensors.partial->{_SHARD}.safetensors"]
+    assert seen == [f"{_SHARD}.safetensors.{os.getpid()}.partial->{_SHARD}.safetensors"]
+
+
+def test_a_live_writers_partial_is_kept_and_a_dead_ones_is_swept(tmp_path: Path) -> None:
+    key = _builder(tmp_path).build(_IDENTITY, _SHARD)
+    shard = _shard_path(tmp_path, key)
+    live = shard.with_name(f"{shard.name}.{os.getppid()}.partial")  # pytest's parent is alive
+    dead = shard.with_name(f"{shard.name}.999999999.partial")
+    _ = live.write_bytes(b"another run writing")
+    _ = dead.write_bytes(b"killed run")
+    shard.unlink()
+    _ = _builder(tmp_path).build(_IDENTITY, _SHARD)
+    assert live.exists()
+    assert not dead.exists()
+
+
+def test_two_trace_stores_on_one_cache_never_drop_each_others_traces(tmp_path: Path) -> None:
+    first, second = FullTraceStore(tmp_path), FullTraceStore(tmp_path)
+    key, logprobs = CacheKey("same-reference-and-corpus"), torch.zeros(2, 3)
+    first.save(key, _SHARD, 0, [1, 2], logprobs)
+    second.save(key, _SHARD, 0, [1, 2], logprobs)
+    second.drop(key)
+    assert torch.equal(first.load(key, _SHARD, 0, [1, 2]), logprobs)
+    first.drop(key)
+    assert list((tmp_path / "full").iterdir()) == []

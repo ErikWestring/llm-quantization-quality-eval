@@ -5,17 +5,27 @@ from typing import override
 
 import pytest
 import torch
-from fakes import ENV, FakeCorpus, FakeModels, make_config
+from fakes import ENV, WINDOWS, FakeCorpus, FakeModels, make_config
 
 from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.run_eval import (
     AA_BATCH_SIZE,
     FLOOR_RESOLUTION_NATS,
     _identity,
+    _stack,
     run_eval,
 )
+from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.ports import LoadedModel
-from llm_quantization_quality_eval.core.schema import CorpusName, Dtype
+from llm_quantization_quality_eval.core.schema import (
+    CorpusName,
+    CorpusRef,
+    Dtype,
+    EvalProtocol,
+    ModelRef,
+    RunConfig,
+)
+from llm_quantization_quality_eval.core.scoring.bootstrap_ci import MIN_SUBSETS
 
 
 def _ctx(models: FakeModels, cache_root: Path) -> RunContext:
@@ -90,6 +100,52 @@ def test_exact_windows_report_full_and_topk_kl_and_free_the_disk(tmp_path: Path)
     assert not list((tmp_path / "full").rglob("*.safetensors"))
 
 
+def _with_exact(windows: int) -> RunConfig:
+    config = make_config(("q-small",))
+    return config.model_copy(
+        update={"protocol": config.protocol.model_copy(update={"exact_windows": windows})}
+    )
+
+
+def test_a_corpus_too_short_to_bootstrap_is_refused_before_any_model_loads(
+    tmp_path: Path,
+) -> None:
+    class ShortCorpus(FakeCorpus):
+        @override
+        def windows(
+            self, corpus: CorpusRef, tokenizer: ModelRef, protocol: EvalProtocol
+        ) -> torch.Tensor:
+            return super().windows(corpus, tokenizer, protocol)[: MIN_SUBSETS - 1]
+
+    models = FakeModels()
+    with pytest.raises(ConfigError, match=f"wikitext2 gave {MIN_SUBSETS - 1} windows"):
+        _ = run_eval(make_config(("q-small",)), RunContext(models, ShortCorpus(), tmp_path, ENV))
+    assert models.loads == []
+
+
+def test_traces_are_freed_when_the_reference_stage_fails(tmp_path: Path) -> None:
+    class FailAfterTraces(FakeModels):
+        @override
+        def forward_logprobs(
+            self, model: LoadedModel, window: torch.Tensor, batch_size: int = 1
+        ) -> torch.Tensor:
+            if len(self.batch_sizes) > 2 * WINDOWS:  # scored twice, one window traced
+                raise RuntimeError("boom")
+            return super().forward_logprobs(model, window, batch_size)
+
+    with pytest.raises(RuntimeError, match="boom"):
+        _ = run_eval(_with_exact(2), _ctx(FailAfterTraces(), tmp_path))
+    assert not list((tmp_path / "full").rglob("*.safetensors"))
+
+
+def test_traces_are_freed_when_a_quant_fails(tmp_path: Path) -> None:
+    config = _with_exact(2)
+    clone = config.model_copy(update={"quants": make_config(("q-clone",)).quants})
+    with pytest.raises(ValueError, match="never quantized"):
+        _ = run_eval(clone, _ctx(FakeModels(), tmp_path))
+    assert not list((tmp_path / "full").rglob("*.safetensors"))
+
+
 def test_exact_check_is_off_by_default(tmp_path: Path) -> None:
     results = run_eval(make_config(("q-small",)), _ctx(FakeModels(), tmp_path))
     assert results.quants[0].scores[CorpusName.WIKITEXT2].exact is None
@@ -102,4 +158,34 @@ def test_dtype_is_part_of_the_teacher_identity() -> None:
         update={"protocol": fp32.protocol.model_copy(update={"dtype": Dtype.BF16})}
     )
     corpus = fp32.corpora[0]
-    assert _identity(fp32, corpus).model_hash != _identity(bf16, corpus).model_hash
+    assert _identity(fp32, corpus, "s").model_hash != _identity(bf16, corpus, "s").model_hash
+
+
+def test_the_software_stack_is_part_of_the_teacher_identity() -> None:
+    config, corpus = make_config(("q-small",)), make_config(("q-small",)).corpora[0]
+    old = _identity(config, corpus, "torch=2.13,transformers=5.0,device=cpu")
+    new = _identity(config, corpus, "torch=2.14,transformers=5.0,device=cpu")
+    assert old.model_hash != new.model_hash
+
+
+def test_the_stack_names_the_libraries_and_the_device() -> None:
+    loaded = FakeModels().load(make_config(("q-small",)).reference)
+    stack = _stack(loaded)
+    assert stack.startswith(f"torch={torch.__version__},transformers=")
+    assert stack.endswith(",device=cpu")
+
+
+def test_a_quant_with_a_larger_vocabulary_is_refused(tmp_path: Path) -> None:
+    class PaddedVocabModels(FakeModels):
+        @override
+        def forward_logprobs(
+            self, model: LoadedModel, window: torch.Tensor, batch_size: int = 1
+        ) -> torch.Tensor:
+            out = super().forward_logprobs(model, window, batch_size)
+            if not model.ref.repo_id.endswith("q-small"):
+                return out
+            padded = torch.full((out.shape[0], 8), -1e4)
+            return torch.cat([out, padded], dim=-1).log_softmax(-1)
+
+    with pytest.raises(ValueError, match="vocabulary is 40 tokens, the reference's 32"):
+        _ = run_eval(make_config(("q-small",)), _ctx(PaddedVocabModels(), tmp_path))

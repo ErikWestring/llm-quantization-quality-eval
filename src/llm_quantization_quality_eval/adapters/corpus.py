@@ -10,7 +10,7 @@ from datasets import load_dataset
 from transformers import AutoTokenizer
 
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
-from llm_quantization_quality_eval.core.schema import CorpusName, CorpusRef, EvalProtocol
+from llm_quantization_quality_eval.core.schema import CorpusName, CorpusRef, EvalProtocol, ModelRef
 
 __all__ = ["PINNED_CORPORA", "HfCorpus", "cut_windows"]
 
@@ -87,13 +87,13 @@ class HfCorpus:
     """CorpusPort over `datasets`: one pinned slice per corpus name, tokenized into windows."""
 
     def windows(
-        self, corpus: CorpusRef, tokenizer_name: str, protocol: EvalProtocol
+        self, corpus: CorpusRef, tokenizer: ModelRef, protocol: EvalProtocol
     ) -> torch.Tensor:
         pinned = PINNED_CORPORA.get(corpus.name)
         if pinned is None or pinned != corpus:
             raise ConfigError(f"{corpus.name}: not the pinned slice {pinned}")
         text = _stream_text(corpus, _TEXT_COLUMN[corpus.name], protocol.tokens * _CHARS_PER_TOKEN)
-        tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
-        token_ids: list[int] = tokenizer(text, add_special_tokens=False)["input_ids"]
+        encode = AutoTokenizer.from_pretrained(tokenizer.repo_id, revision=tokenizer.revision)
+        token_ids: list[int] = encode(text, add_special_tokens=False)["input_ids"]
         _LOG.info("%s: %d tokens read, %d kept", corpus.name, len(token_ids), protocol.tokens)
         return cut_windows(token_ids, protocol.ctx, protocol.stride, protocol.tokens)

@@ -5,9 +5,10 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from llm_quantization_quality_eval.adapters.platform.preflight import verify_written
-from llm_quantization_quality_eval.adapters.report import write_index
+from llm_quantization_quality_eval.adapters.report import LAYERS_CSV, write_index
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
+from llm_quantization_quality_eval.app.demo import with_demo_quant
 from llm_quantization_quality_eval.app.layer_views import REQUIRED_OUTPUTS
 from llm_quantization_quality_eval.app.smoke import smoke
 from llm_quantization_quality_eval.app.wiring import run_and_write
@@ -23,15 +24,18 @@ __all__ = ["run_all", "run_suite"]
 _LOG = logging.getLogger(__name__)
 
 
-def _is_finished(config: RunConfig, directory: Path) -> bool:
+def _is_finished(config: RunConfig, directory: Path, layer_views: bool) -> bool:
     """True when `directory` holds a complete run of exactly this config.
 
     A results.json of another schema raises SchemaMismatch: an old-version folder is never
-    overwritten. A folder missing an output file is not finished and is re-run."""
+    overwritten. A folder missing an output file is not finished and is re-run, and so is one
+    without layer views when this suite asks for them."""
     stored = directory / "results.json"
     if not stored.exists():
         return False
     if load_results(stored).config != config:
+        return False
+    if layer_views and not (directory / LAYERS_CSV).exists():
         return False
     try:
         verify_written(directory, REQUIRED_OUTPUTS)
@@ -52,11 +56,11 @@ def run_all(configs: Sequence[RunConfig], ctx: RunContext, out_root: Path) -> Pa
         for config in configs:
             directory = out_root / config.name
             try:
-                if _is_finished(config, directory):
+                if _is_finished(config, directory, ctx.layer_views):
                     _LOG.info("skip %s: finished, same config", config.name)
                     continue
                 _LOG.info("run %s", config.name)
-                _ = run_and_write(config, ctx, out_root)
+                _ = run_and_write(config, with_demo_quant(config, ctx), out_root)
             except (PipelineError, ValueError, OSError, RuntimeError):
                 _LOG.exception("config %s failed", config.name)
                 failed.append(config.name)

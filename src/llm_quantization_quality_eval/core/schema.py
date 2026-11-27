@@ -6,9 +6,11 @@ from typing import ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
+from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.scoring.bootstrap_ci import MIN_SUBSETS
 
 __all__ = [
+    "REFERENCE_AA_ARM",
     "CorpusName",
     "CorpusRef",
     "Dtype",
@@ -17,10 +19,24 @@ __all__ = [
     "ModelRef",
     "QuantSpec",
     "RunConfig",
+    "require_bootstrap_windows",
 ]
 
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
+_RUN_NAME_RE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
 UNKNOWN_CALIBRATION = "unknown"
+REFERENCE_AA_ARM = "reference-aa"  # the A/A repeat of the reference in per_window.parquet
+
+
+def require_bootstrap_windows(corpus: "CorpusName", n_windows: int) -> None:
+    """Raise ConfigError when a corpus yielded too few windows for the bootstrap interval.
+
+    The protocol check covers the windows asked for; this one covers the windows a corpus gave."""
+    if n_windows < MIN_SUBSETS:
+        raise ConfigError(
+            f"{corpus.value} gave {n_windows} windows; the bootstrap interval needs at least"
+            + f" {MIN_SUBSETS} (lower tokens, ctx or stride)"
+        )
 
 
 class _Frozen(BaseModel):
@@ -103,6 +119,17 @@ class QuantSpec(_Frozen):
     model: ModelRef
     calibration_set: str = UNKNOWN_CALIBRATION
 
+    @field_validator("name")
+    @classmethod
+    def _printable_unreserved_name(cls, value: str) -> str:
+        """The name is a table cell, a parquet arm and a csv key: no pipe, no control character, and
+        never the A/A arm's name, whose rows it would merge with."""
+        if not value.strip() or not value.isprintable() or "|" in value:
+            raise ValueError(f"quant name {value!r} must be non-blank printable text without '|'")
+        if value == REFERENCE_AA_ARM:
+            raise ValueError(f"quant name {value!r} is reserved for the reference's A/A repeat")
+        return value
+
 
 class RunConfig(_Frozen):
     name: str
@@ -110,6 +137,17 @@ class RunConfig(_Frozen):
     quants: tuple[QuantSpec, ...]
     corpora: tuple[CorpusRef, ...]
     protocol: EvalProtocol
+
+    @field_validator("name")
+    @classmethod
+    def _safe_dir_name(cls, value: str) -> str:
+        """The name is the run's directory under --out, so it must stay one plain path component."""
+        if not _RUN_NAME_RE.fullmatch(value):
+            raise ValueError(
+                f"run name {value!r} must be letters, digits, '.', '_' or '-' and not start"
+                + " with '.' (it names the report directory)"
+            )
+        return value
 
     @model_validator(mode="after")
     def _distinct_arms(self) -> Self:
@@ -120,6 +158,11 @@ class RunConfig(_Frozen):
             raise ValueError(f"quant names must be unique, got {names}")
         if not self.corpora:
             raise ValueError("a run needs at least one corpus")
+        corpus_names = [c.name.value for c in self.corpora]
+        if len(set(corpus_names)) != len(corpus_names):
+            raise ValueError(
+                f"corpus names must be unique (results are keyed by name), got {corpus_names}"
+            )
         n_windows = self.protocol.n_windows
         if n_windows < MIN_SUBSETS:
             raise ValueError(

@@ -13,6 +13,7 @@ from llm_quantization_quality_eval.adapters.platform.atomic_write import (
     write_bytes_atomic,
 )
 from llm_quantization_quality_eval.adapters.report import (
+    LAYER_OUTPUTS,
     FileReport,
     write_failed_report,
     write_index,
@@ -183,6 +184,25 @@ def test_index_lists_run_directories_with_a_report_sorted_by_name(tmp_path: Path
     assert index == tmp_path / "INDEX.md"
     assert index.read_text(encoding="utf-8") == (
         "# Results\n\n- [a-run](a-run/report.md)\n- [b-run](b-run/report.md)\n"
+    )
+
+
+def test_a_rerun_without_layer_views_clears_the_old_layer_files(tmp_path: Path) -> None:
+    stats = {LOCAL: 0.1, PROPAGATED: 0.2, "local_mean_cos": 0.9, "propagated_mean_cos": 0.8}
+    modules = {"model.layers.0.mlp": stats}
+    diff = LayerDiff("p", "s", "b", modules, {"model.layers.0.mlp.up": stats}, {0: 0.1})
+    _ = FileReport(tmp_path).write(make_results([ArmSpec("q-a", score())]), {"q-a": diff})
+    _ = _write(tmp_path)
+    assert not [name for name in LAYER_OUTPUTS if (tmp_path / name).exists()]
+
+
+def test_index_leaves_out_a_run_whose_latest_attempt_failed(tmp_path: Path) -> None:
+    for name in ("good", "failed-rerun"):
+        (tmp_path / name).mkdir()
+        _ = (tmp_path / name / "report.md").write_text("x", encoding="utf-8")
+    _ = write_failed_report(tmp_path / "failed-rerun", "failed-rerun", RuntimeError("boom"))
+    assert write_index(tmp_path).read_text(encoding="utf-8") == (
+        "# Results\n\n- [good](good/report.md)\n"
     )
 
 

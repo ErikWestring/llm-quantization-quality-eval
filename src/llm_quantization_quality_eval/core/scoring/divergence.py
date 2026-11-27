@@ -183,6 +183,12 @@ def topk_kl(
         raise ValueError(
             f"teacher cache has {teacher.ids.shape[0]} positions, student {student_logprobs.shape[0]}"
         )
+    vocab = student_logprobs.shape[-1]
+    if teacher.ids.numel() and int(teacher.ids.max()) >= vocab:
+        raise ValueError(
+            f"teacher token id {int(teacher.ids.max())} is outside the student's vocabulary of"
+            + f" {vocab}: the quant and the reference use different vocabularies"
+        )
     p_top = teacher.logprobs.double()
     q_top = student_logprobs.gather(-1, teacher.ids).double()
     head = (p_top.exp() * (p_top - q_top)).sum(-1)

@@ -9,9 +9,16 @@ import torch
 from llm_quantization_quality_eval.adapters import corpus
 from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus, cut_windows
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
-from llm_quantization_quality_eval.core.schema import CorpusName, CorpusRef, Dtype, EvalProtocol
+from llm_quantization_quality_eval.core.schema import (
+    CorpusName,
+    CorpusRef,
+    Dtype,
+    EvalProtocol,
+    ModelRef,
+)
 
 _PROTOCOL = EvalProtocol(ctx=8, stride=8, tokens=8 * 40, top_k=4, dtype=Dtype.FP32, seed=1)
+_TOKENIZER = ModelRef(repo_id="org/ref", revision="e" * 40)
 
 
 def test_cut_windows_steps_by_stride_and_drops_the_partial_tail() -> None:
@@ -45,9 +52,12 @@ def _patch_sources(
         return iter(rows)
 
     monkeypatch.setattr(corpus, "load_dataset", fake_load)
-    monkeypatch.setattr(
-        corpus.AutoTokenizer, "from_pretrained", staticmethod(lambda _name: _Tokenizer())
-    )
+
+    def fake_tokenizer(repo: str, revision: str) -> _Tokenizer:
+        seen.update(tokenizer_repo=repo, tokenizer_revision=revision)
+        return _Tokenizer()
+
+    monkeypatch.setattr(corpus.AutoTokenizer, "from_pretrained", staticmethod(fake_tokenizer))
 
 
 def test_windows_streams_the_pinned_slice_and_cuts_token_windows(
@@ -55,10 +65,12 @@ def test_windows_streams_the_pinned_slice_and_cuts_token_windows(
 ) -> None:
     seen: dict[str, object] = {}
     _patch_sources(monkeypatch, [{"text": "aa bb cc dd " * 100}] * 10, seen)
-    got = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], "org/ref", _PROTOCOL)
+    got = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], _TOKENIZER, _PROTOCOL)
     assert got.shape == (40, 8)
     assert seen["repo"] == "Salesforce/wikitext"
     assert seen["streaming"] is True
+    assert seen["tokenizer_repo"] == _TOKENIZER.repo_id
+    assert seen["tokenizer_revision"] == _TOKENIZER.revision
     assert seen["revision"] == PINNED_CORPORA[CorpusName.WIKITEXT2].revision
     assert "data_files" not in seen
 
@@ -66,14 +78,14 @@ def test_windows_streams_the_pinned_slice_and_cuts_token_windows(
 def test_c4_reads_only_the_first_validation_shard(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, object] = {}
     _patch_sources(monkeypatch, [{"text": "aa bb cc dd " * 100}] * 10, seen)
-    _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.C4], "org/ref", _PROTOCOL)
+    _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.C4], _TOKENIZER, _PROTOCOL)
     assert seen["data_files"] == {"validation": "en/c4-validation.00000-of-00008.json.gz"}
 
 
 def test_python_corpus_reads_the_content_column(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, object] = {}
     _patch_sources(monkeypatch, [{"content": "aa bb cc dd " * 100}] * 10, seen)
-    got = HfCorpus().windows(PINNED_CORPORA[CorpusName.PYTHON], "org/ref", _PROTOCOL)
+    got = HfCorpus().windows(PINNED_CORPORA[CorpusName.PYTHON], _TOKENIZER, _PROTOCOL)
     assert got.shape[1] == 8
 
 
@@ -107,10 +119,10 @@ def test_an_unpinned_revision_is_refused_before_any_download(
         split="test",
     )
     with pytest.raises(ConfigError, match="not the pinned slice"):
-        _ = HfCorpus().windows(other, "org/ref", _PROTOCOL)
+        _ = HfCorpus().windows(other, _TOKENIZER, _PROTOCOL)
 
 
 def test_a_corpus_that_is_too_short_raises(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _patch_sources(monkeypatch, [{"text": "aa bb"}], {})
     with pytest.raises(ConfigError, match="fewer than one window"):
-        _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], "org/ref", _PROTOCOL)
+        _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], _TOKENIZER, _PROTOCOL)

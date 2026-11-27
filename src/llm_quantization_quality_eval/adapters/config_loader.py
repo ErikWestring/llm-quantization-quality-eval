@@ -60,4 +60,9 @@ def load_suite(path: Path) -> list[RunConfig]:
     names = raw.get("configs")
     if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
         raise ConfigError(f"{path}: `configs` must be a non-empty list of file names")
-    return [load_config(path.parent / name) for name in names]
+    configs = [load_config(path.parent / name) for name in names]
+    run_names = [config.name for config in configs]
+    duplicates = sorted({name for name in run_names if run_names.count(name) > 1})
+    if duplicates:
+        raise ConfigError(f"{path}: config names must be unique, repeated: {duplicates}")
+    return configs

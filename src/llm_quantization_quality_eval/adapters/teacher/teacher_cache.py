@@ -22,6 +22,10 @@ import torch
 from safetensors import SafetensorError, safe_open
 from safetensors.torch import save_file
 
+from llm_quantization_quality_eval.adapters.platform.atomic_write import (
+    partial_path,
+    sweep_dead_partials,
+)
 from llm_quantization_quality_eval.core.scoring.divergence import (
     TAIL_FLOOR,
     CachedPosition,
@@ -283,15 +287,19 @@ class TeacherCacheBuilder:
                 }
         path.parent.mkdir(parents=True, exist_ok=True)
         # temp then rename: a killed write must not leave a shard that is_file() would accept
-        partial = path.with_name(f"{path.name}.partial")
+        partial = partial_path(path)
         # the kernel path stays out of the key: older shards keep their key
         metadata = identity | {
             "prompts": str(len(prompts)),
             _GDN_KERNEL: gdn_kernel_path(),
             _TENSORS_SHA256: _tensors_digest(tensors),
         }
-        save_file(tensors, str(partial), metadata=metadata)
-        os.replace(partial, path)
+        try:
+            save_file(tensors, str(partial), metadata=metadata)
+            os.replace(partial, path)
+        finally:
+            partial.unlink(missing_ok=True)
+        sweep_dead_partials(path)
         return key
 
     def lookup(self, key: CacheKey) -> TeacherCache:

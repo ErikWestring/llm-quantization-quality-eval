@@ -40,7 +40,7 @@ OOM_WAIT_S = 120.0
 
 def _probe(config: RunConfig, ctx: RunContext) -> list[TokenIds]:
     corpus = config.corpora[0]
-    rows = ctx.corpora.windows(corpus, config.reference.repo_id, config.protocol)[:PROBE_WINDOWS]
+    rows = ctx.corpora.windows(corpus, config.reference, config.protocol)[:PROBE_WINDOWS]
     return [tuple(row.tolist()) for row in rows]
 
 

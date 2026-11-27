@@ -45,7 +45,10 @@ app = typer.Typer(
 )
 
 _CONFIG = Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Run TOML.")]
-_OUT = Annotated[Path, typer.Option("--out", help="Report directory.")]
+_OUT = Annotated[
+    Path, typer.Option("--out", help="Results root; each run writes <out>/<config name>/.")
+]
+_DEMO_OUT = Annotated[Path, typer.Option("--out", help="Report directory (written directly).")]
 _CACHE = Annotated[Path, typer.Option("--cache", help="Teacher cache directory.")]
 _LAYERS = Annotated[
     bool, typer.Option("--layers/--no-layers", help="Also measure per-layer error.")
@@ -158,7 +161,7 @@ def smoke_cmd(
             _selfcheck(cache)
             return
         config = load_config(config_path)
-        ctx = build_context(config, cache)
+        ctx = with_demo_quant(config, build_context(config, cache))
         report = smoke(config, ctx.models, ctx.corpora, check_repo_access)
         typer.echo(f"ok: {report.positions} positions, vocab {report.vocab}")
         if gpu:
@@ -241,7 +244,7 @@ def demo_cmd(
             help="Run TOML; omit for the demo config shipped with qeval.",
         ),
     ] = None,
-    out: _OUT = Path("results/demo"),
+    out: _DEMO_OUT = Path("results/demo"),
     cache: _CACHE = Path("cache"),
     layers: _LAYERS = True,
     dry_run: _DRY_RUN = False,

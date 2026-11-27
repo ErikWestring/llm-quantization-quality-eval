@@ -55,11 +55,13 @@ adapters.results_store: Read a stored results.json back into the validated resul
   -> core.results
 adapters.teacher:
 adapters.teacher.full_trace: Full-vocabulary reference traces on disk: the exact-KL companion of the top-k teacher cache.
+  -> adapters.platform.atomic_write
   -> adapters.teacher.teacher_cache
   -> adapters.teacher.teacher_runner
   -> core.scoring.judge_errors
   -> core.scoring.judge_models
 adapters.teacher.teacher_cache: BF16 teacher cache: top-k log-probs plus tail mass per position.
+  -> adapters.platform.atomic_write
   -> core.scoring.divergence
   -> core.scoring.judge_errors
   -> core.scoring.judge_models
@@ -120,6 +122,7 @@ app.run_all: run_all: every config in a suite, one report directory each, plus r
   -> adapters.report
   -> adapters.results_store
   -> app.context
+  -> app.demo
   -> app.layer_views
   -> app.smoke
   -> app.wiring
@@ -194,6 +197,7 @@ core.ports: Ports the run pipeline depends on; adapters implement them (core imp
 core.results: Result schema: what one comparison run measured, validated on write and on read.
   -> core.schema
 core.schema: Run configuration schema: what a comparison is, validated before anything downloads.
+  -> core.platform.errors
   -> core.scoring.bootstrap_ci
 core.scoring:
 core.scoring.bootstrap_ci: BootstrapCI: the 95% interval of a mean over K disjoint eval subsets.

@@ -4,7 +4,15 @@ import os
 import tempfile
 from pathlib import Path
 
-__all__ = ["drop_torn_tail", "read_whole_lines", "write_bytes_atomic"]
+__all__ = [
+    "drop_torn_tail",
+    "partial_path",
+    "read_whole_lines",
+    "sweep_dead_partials",
+    "write_bytes_atomic",
+]
+
+_PARTIAL = ".partial"
 
 
 def read_whole_lines(path: Path) -> list[str]:
@@ -42,3 +50,27 @@ def write_bytes_atomic(path: Path, data: bytes) -> None:
         except BaseException:
             temp.unlink(missing_ok=True)
             raise
+
+
+def partial_path(path: Path) -> Path:
+    """This process's temp name for `path`: two runs on one cache never write the same file."""
+    return path.with_name(f"{path.name}.{os.getpid()}{_PARTIAL}")
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # another user's live process
+    return True
+
+
+def sweep_dead_partials(path: Path) -> None:
+    """Remove temp files for `path` left by killed writers; a live writer's file is kept."""
+    for leftover in path.parent.glob(f"{path.name}.*{_PARTIAL}"):
+        pid = leftover.name[len(path.name) + 1 : -len(_PARTIAL)]
+        if not pid.isdigit() or not _pid_alive(int(pid)):
+            leftover.unlink(missing_ok=True)
+    path.with_name(f"{path.name}{_PARTIAL}").unlink(missing_ok=True)  # the pre-pid name

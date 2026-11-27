@@ -32,6 +32,7 @@ class WindowScores:
     top1: NDArray[np.float64]
     nll: NDArray[np.float64]
     token_kl: torch.Tensor
+    vocab: int  # width of the model's log-probabilities; an arm must match the reference's
 
 
 def interval(ci: MeanCi) -> Interval:
@@ -51,8 +52,10 @@ def score_windows(
     kl_tokens: list[torch.Tensor] = []
     top1: list[float] = []
     nll: list[float] = []
+    vocab = 0
     for window, cached in zip(windows, teacher, strict=True):
         logprobs = models.forward_logprobs(model, window, batch_size)
+        vocab = logprobs.shape[-1]
         kl, agree = topk_kl(cached, logprobs)
         kl_tokens.append(kl.double())
         top1.append(float(agree.double().mean()))
@@ -62,6 +65,7 @@ def score_windows(
         top1=np.array(top1),
         nll=np.array(nll),
         token_kl=torch.cat(kl_tokens),
+        vocab=vocab,
     )
     for name, values in (("kl", scores.kl), ("top1", scores.top1), ("nll", scores.nll)):
         bad = np.flatnonzero(~np.isfinite(values))
@@ -77,6 +81,11 @@ def corpus_score(
     arm: WindowScores, reference: WindowScores, floor_kl: float, seed: int
 ) -> CorpusScore:
     """The arm's KL, top-1 agreement and perplexity change, each with a 95% bootstrap interval."""
+    if arm.vocab != reference.vocab:
+        # a padded or resized vocabulary renormalises the student over other tokens: not comparable
+        raise ValueError(
+            f"the quant's vocabulary is {arm.vocab} tokens, the reference's {reference.vocab}"
+        )
     reject_identical_arms(arm.kl, reference.kl)
     mean_kl = bootstrap_mean_ci(arm.kl, seed=seed)
     ref_nll = float(reference.nll.mean())

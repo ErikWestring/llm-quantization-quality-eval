@@ -12,6 +12,7 @@ from fakes import ENV, SHA, VOCAB, FakeCorpus, FakeModels, make_config
 from llm_quantization_quality_eval.adapters import env
 from llm_quantization_quality_eval.adapters.config_loader import load_config, load_suite
 from llm_quantization_quality_eval.adapters.quantize.prefix_nmse import decoder_layer_list
+from llm_quantization_quality_eval.adapters.report import LAYERS_CSV
 from llm_quantization_quality_eval.app import demo, layer_views
 from llm_quantization_quality_eval.app import run_all as run_all_module
 from llm_quantization_quality_eval.app import smoke as smoke_module
@@ -352,6 +353,18 @@ def test_a_run_missing_an_output_file_is_rerun(tmp_path: Path) -> None:
     _ = run_all([config], _ctx(tmp_path, models), out)
     assert models.loads, "a folder without report.md is not finished"
     assert (out / config.name / "report.md").stat().st_size > 0
+
+
+def test_a_run_without_layer_views_is_rerun_when_the_suite_asks_for_them(tmp_path: Path) -> None:
+    config = make_config(("q-small",))
+    out = tmp_path / "out"
+    models = FakeModels()
+    _ = run_all([config], _ctx(tmp_path, models), out)
+    directory = out / config.name
+    assert run_all_module._is_finished(config, directory, layer_views=False)
+    assert not run_all_module._is_finished(config, directory, layer_views=True)
+    _ = (directory / LAYERS_CSV).write_text("layer\n", encoding="utf-8")
+    assert run_all_module._is_finished(config, directory, layer_views=True)
 
 
 def test_a_failed_suite_config_leaves_a_failed_report_and_an_event_log(

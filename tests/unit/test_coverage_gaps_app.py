@@ -92,8 +92,14 @@ def _caveats(ctx: int, stride: int, tokens: int, available: int) -> str:
     config = make_config(("q-small",)).model_copy(
         update={"protocol": _protocol(ctx, stride, tokens)}
     )
-    windows = {CorpusName.WIKITEXT2: torch.zeros(available)}
+    rows = (available - ctx) // stride + 1
+    windows = {CorpusName.WIKITEXT2: torch.zeros(rows, ctx)}
     return " ".join(run_eval._caveats(config, windows))
+
+
+def test_caveats_name_the_short_corpus_with_overlapping_windows() -> None:
+    # 17 windows of 8 every 4 hold 72 distinct tokens, not 136: the old sum flagged nothing
+    assert "available on: wikitext2" in _caveats(8, 4, 100, 72)
 
 
 def test_caveats_flag_overlapping_windows() -> None:

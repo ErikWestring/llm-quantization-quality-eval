@@ -55,6 +55,9 @@ def render() -> str:
 
 
 def main(argv: list[str]) -> int:
+    if argv not in ([], ["--check"]):
+        print(f"usage: gen_api_surface.py [--check], got {argv}", file=sys.stderr)
+        return 2
     text = render()
     if argv == ["--check"]:
         if SURFACE.read_text(encoding="utf-8") != text:

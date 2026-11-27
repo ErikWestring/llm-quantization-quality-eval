@@ -57,7 +57,7 @@ def smoke(
     """Refuse gated repos, load the reference, score one window of the first corpus, check the maths."""
     check_repos(config, check_gated)
     protocol = _validated_copy(config.protocol, tokens=config.protocol.ctx)
-    window = corpora.windows(config.corpora[0], config.reference.repo_id, protocol)[0]
+    window = corpora.windows(config.corpora[0], config.reference, protocol)[0]
     logprobs = models.forward_logprobs(models.load(config.reference), window)
     if not bool(torch.isfinite(logprobs).all()):
         raise ConfigError("the reference produced non-finite log-probs")

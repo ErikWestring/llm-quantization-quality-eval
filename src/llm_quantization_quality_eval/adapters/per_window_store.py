@@ -9,9 +9,7 @@ from numpy.typing import NDArray
 
 from llm_quantization_quality_eval.core.platform.errors import SchemaMismatch
 
-__all__ = ["REFERENCE_AA_ARM", "WindowRow", "read_per_window", "write_per_window"]
-
-REFERENCE_AA_ARM = "reference-aa"  # the A/A repeat of the reference: only its KL is meaningful
+__all__ = ["WindowRow", "read_per_window", "write_per_window"]
 
 _SCHEMA = pa.schema(
     [

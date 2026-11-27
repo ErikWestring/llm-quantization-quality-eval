@@ -7,11 +7,9 @@ from pathlib import Path
 import pytest
 from fakes import WINDOWS, FakeModels, make_config
 
-from llm_quantization_quality_eval.adapters.per_window_store import (
-    REFERENCE_AA_ARM,
-    read_per_window,
-)
+from llm_quantization_quality_eval.adapters.per_window_store import read_per_window
 from llm_quantization_quality_eval.adapters.results_store import load_results
+from llm_quantization_quality_eval.core.schema import REFERENCE_AA_ARM
 
 from ._support import RUN_NAME, RunWorld, events, invoke, patch_ports
 

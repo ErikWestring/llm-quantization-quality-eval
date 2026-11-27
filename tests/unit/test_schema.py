@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from llm_quantization_quality_eval.adapters.config_loader import load_config
+from llm_quantization_quality_eval.adapters.config_loader import load_config, load_suite
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.schema import (
     CorpusName,
@@ -91,6 +91,33 @@ def test_duplicate_quant_names_and_unknown_keys_are_refused(tmp_path: Path) -> N
         _ = load_config(
             _write(tmp_path, _TOML.replace('name = "demo"', 'name = "demo"\nbogus = 1'))
         )
+
+
+@pytest.mark.parametrize("name", ["../escape", "a/b", ".hidden", "", "x y", ".."])
+def test_a_run_name_that_is_not_a_safe_directory_name_is_refused(tmp_path: Path, name: str) -> None:
+    with pytest.raises(ConfigError, match="names the report directory"):
+        _ = load_config(_write(tmp_path, _TOML.replace('name = "demo"', f'name = "{name}"')))
+
+
+def test_a_run_name_with_dots_dashes_and_underscores_loads(tmp_path: Path) -> None:
+    named = _TOML.replace('name = "demo"', 'name = "qwen3.5-4b_int4"')
+    assert load_config(_write(tmp_path, named)).name == "qwen3.5-4b_int4"
+
+
+def test_a_corpus_listed_twice_is_refused(tmp_path: Path) -> None:
+    corpus = _TOML[_TOML.index("[[corpora]]") : _TOML.index("[protocol]")]
+    twice = _TOML.replace("[protocol]", corpus + "[protocol]")
+    with pytest.raises(ConfigError, match="corpus names must be unique"):
+        _ = load_config(_write(tmp_path, twice))
+
+
+def test_a_suite_with_two_configs_of_one_name_is_refused(tmp_path: Path) -> None:
+    for member in ("a.toml", "b.toml"):
+        _ = (tmp_path / member).write_text(_TOML, encoding="utf-8")
+    suite = tmp_path / "suite.toml"
+    _ = suite.write_text('configs = ["a.toml", "b.toml"]', encoding="utf-8")
+    with pytest.raises(ConfigError, match=r"repeated: \['demo'\]"):
+        _ = load_suite(suite)
 
 
 def test_missing_and_malformed_files_raise_config_error(tmp_path: Path) -> None:

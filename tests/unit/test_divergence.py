@@ -242,3 +242,11 @@ def test_cached_position_is_a_plain_container() -> None:
     cached = topk_of(_log_softmax(2, 4, seed=20).float(), 2)
     assert isinstance(cached, CachedPosition)
     assert cached.ids.shape == cached.logprobs.shape == (2, 2)
+
+
+def test_topk_kl_refuses_a_student_whose_vocabulary_lacks_a_teacher_token() -> None:
+    teacher = topk_of(_log_softmax(3, 100, seed=21).float(), 8)
+    outside = CachedPosition(teacher.ids.clone().fill_(95), teacher.logprobs, teacher.tail)
+    student = _log_softmax(3, 90, seed=22).float()
+    with pytest.raises(ValueError, match="outside the student's vocabulary of 90"):
+        _ = topk_kl(outside, student)

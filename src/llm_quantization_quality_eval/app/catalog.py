@@ -38,6 +38,8 @@ def _describe_run(path: Path, config: RunConfig) -> str:
 
 def describe_configs(directory: Path) -> list[str]:
     """One line per TOML: a run config shows its reference, quants and corpora; a suite its members."""
+    if not directory.is_dir():
+        raise ConfigError(f"{directory}: not a directory")
     lines: list[str] = []
     for path in sorted(directory.glob("*.toml")):
         members = _suite_members(path)

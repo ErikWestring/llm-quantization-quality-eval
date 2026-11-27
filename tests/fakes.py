@@ -57,7 +57,7 @@ class FakeModels:
 
 class FakeCorpus:
     def windows(
-        self, corpus: CorpusRef, tokenizer_name: str, protocol: EvalProtocol
+        self, corpus: CorpusRef, tokenizer: ModelRef, protocol: EvalProtocol
     ) -> torch.Tensor:
         gen = torch.Generator().manual_seed(11)
         return torch.randint(0, VOCAB, (WINDOWS, protocol.ctx), generator=gen)

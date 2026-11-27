@@ -69,6 +69,9 @@ def updated_text(md_path: Path) -> str:
 
 
 def main(argv: list[str]) -> int:
+    if argv not in ([], ["--check"]):
+        print(f"usage: render_prd_requirements.py [--check], got {argv}", file=sys.stderr)
+        return 2
     check = argv == ["--check"]
     stale: list[str] = []
     for md_path in sorted(_PRD_DIR.glob("PRD-*.md")):

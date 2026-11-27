@@ -23,12 +23,13 @@ llm_quantization_quality_eval.adapters.hf_model.def check_gated(repo_id: str) ->
 llm_quantization_quality_eval.adapters.hf_model.def resolve_revision(repo_id: str, revision: str | None) -> str
 llm_quantization_quality_eval.adapters.layer_tables.def layers_csv(diffs: dict[str, LayerDiff]) -> str
 llm_quantization_quality_eval.adapters.layer_tables.def render_layers(diffs: dict[str, LayerDiff]) -> str
-llm_quantization_quality_eval.adapters.per_window_store.REFERENCE_AA_ARM
 llm_quantization_quality_eval.adapters.per_window_store.class WindowRow
 llm_quantization_quality_eval.adapters.per_window_store.def read_per_window(path: Path) -> dict[tuple[str, str], WindowRow]
 llm_quantization_quality_eval.adapters.per_window_store.def write_per_window(path: Path, rows: list[WindowRow]) -> None
 llm_quantization_quality_eval.adapters.platform.atomic_write.def drop_torn_tail(path: Path) -> None
+llm_quantization_quality_eval.adapters.platform.atomic_write.def partial_path(path: Path) -> Path
 llm_quantization_quality_eval.adapters.platform.atomic_write.def read_whole_lines(path: Path) -> list[str]
+llm_quantization_quality_eval.adapters.platform.atomic_write.def sweep_dead_partials(path: Path) -> None
 llm_quantization_quality_eval.adapters.platform.atomic_write.def write_bytes_atomic(path: Path, data: bytes) -> None
 llm_quantization_quality_eval.adapters.platform.preflight.def ensure_writable_dir(path: Path, label: str) -> None
 llm_quantization_quality_eval.adapters.platform.preflight.def verify_written(directory: Path, names: Iterable[str]) -> None
@@ -43,6 +44,8 @@ llm_quantization_quality_eval.adapters.quantize.prefix_nmse.def decoder_layer_li
 llm_quantization_quality_eval.adapters.quantize.prefix_nmse.def dense_layer_state(donor: torch.nn.Module, target: torch.nn.Module) -> dict[str, torch.Tensor]
 llm_quantization_quality_eval.adapters.quantize.rtn_int4.def fake_quantize_int4(module: torch.nn.Module, group_size: int = _DEFAULT_GROUP) -> int
 llm_quantization_quality_eval.adapters.report.class FileReport
+llm_quantization_quality_eval.adapters.report.LAYERS_CSV
+llm_quantization_quality_eval.adapters.report.LAYER_OUTPUTS
 llm_quantization_quality_eval.adapters.report.def noise_label(score: CorpusScore, floor: Interval) -> str
 llm_quantization_quality_eval.adapters.report.def write_failed_report(directory: Path, run_name: str, error: BaseException) -> Path
 llm_quantization_quality_eval.adapters.report.def write_index(results_root: Path) -> Path
@@ -142,7 +145,9 @@ llm_quantization_quality_eval.core.schema.class EnvInfo(_Frozen)
 llm_quantization_quality_eval.core.schema.class EvalProtocol(_Frozen)
 llm_quantization_quality_eval.core.schema.class ModelRef(_Pinned)
 llm_quantization_quality_eval.core.schema.class QuantSpec(_Frozen)
+llm_quantization_quality_eval.core.schema.REFERENCE_AA_ARM
 llm_quantization_quality_eval.core.schema.class RunConfig(_Frozen)
+llm_quantization_quality_eval.core.schema.def require_bootstrap_windows(corpus: CorpusName, n_windows: int) -> None
 llm_quantization_quality_eval.core.scoring.bootstrap_ci.CONFIDENCE
 llm_quantization_quality_eval.core.scoring.bootstrap_ci.MIN_SUBSETS
 llm_quantization_quality_eval.core.scoring.bootstrap_ci.class MeanCi

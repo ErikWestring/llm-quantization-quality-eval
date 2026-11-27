@@ -3,13 +3,14 @@
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 import torch
 
 from llm_quantization_quality_eval.adapters.analysis.layer_diff import LayerDiff
-from llm_quantization_quality_eval.adapters.per_window_store import REFERENCE_AA_ARM, WindowRow
+from llm_quantization_quality_eval.adapters.per_window_store import WindowRow
 from llm_quantization_quality_eval.adapters.teacher.full_trace import FullTraceStore
 from llm_quantization_quality_eval.adapters.teacher.teacher_cache import (
     TeacherCacheBuilder,
@@ -41,10 +42,12 @@ from llm_quantization_quality_eval.core.results import (
     Results,
 )
 from llm_quantization_quality_eval.core.schema import (
+    REFERENCE_AA_ARM,
     CorpusName,
     CorpusRef,
     QuantSpec,
     RunConfig,
+    require_bootstrap_windows,
 )
 from llm_quantization_quality_eval.core.scoring.bootstrap_ci import bootstrap_mean_ci
 from llm_quantization_quality_eval.core.scoring.divergence import CachedPosition
@@ -95,7 +98,18 @@ def _shards(windows: _Windows) -> dict[ShardId, list[TokenIds]]:
     }
 
 
-def _identity(config: RunConfig, corpus: CorpusRef) -> TeacherIdentity:
+def _stack(model: LoadedModel) -> str:
+    """The software and device the model runs on: a cache built on another stack is other numbers.
+
+    torch and transformers upgrades change kernels, and a CPU build differs from a GPU one; reusing
+    such a cache would report that drift as the A/A noise floor."""
+    param = next(model.module.parameters(), None)
+    device = param.device if param is not None else torch.device("cpu")
+    where = torch.cuda.get_device_name(device) if device.type == "cuda" else device.type
+    return f"torch={torch.__version__},transformers={version('transformers')},device={where}"
+
+
+def _identity(config: RunConfig, corpus: CorpusRef, stack: str) -> TeacherIdentity:
     ref = config.reference
     return TeacherIdentity(
         model=ModelId(f"{ref.repo_id}@{ref.revision}"),
@@ -106,7 +120,7 @@ def _identity(config: RunConfig, corpus: CorpusRef) -> TeacherIdentity:
         # token ids it was built from, which load_shard checks, so the tokenizer's output is
         # content-verified even though this field is an identity string
         tokenizer_hash=f"{ref.repo_id}@{ref.revision}",
-        model_hash=f"{ref.revision}:{config.protocol.dtype.value}",
+        model_hash=f"{ref.revision}:{config.protocol.dtype.value}:{stack}",
     )
 
 
@@ -128,27 +142,34 @@ def _reference_stage(
     positions = sum(len(p) - 1 for prompts in shards.values() for p in prompts)
     require_host_storage(cache_root, cache_bytes(positions, top_k))
     builder = TeacherCacheBuilder(cache_root, teacher, shards, top_k)
+    stack = _stack(reference)
     scores: _Scores = {}
     floor_kl: dict[CorpusName, np.ndarray] = {}
     traces: _Traces = {}
-    for ref in config.corpora:
-        shard = ShardId(ref.name.value)
-        key = builder.build(_identity(config, ref), shard)
-        cache = builder.lookup(key)
-        cached: list[CachedPosition] = load_shard(cache, shard, shards[shard])
-        scores[ref.name] = score_windows(models, reference, windows[ref.name], cached)
-        aa = score_windows(models, reference, windows[ref.name], cached, AA_BATCH_SIZE)
-        floor_kl[ref.name] = aa.kl
-        _LOG.info("reference scored on %s (%d windows)", ref.name.value, len(cached))
-        if config.protocol.exact_windows:
-            traces[ref.name] = TraceSet(
-                FullTraceStore(cache_root),
-                key,
-                shard,
-                min(config.protocol.exact_windows, len(cached)),
-                top_k,
-            )
-            dump_reference_traces(models, reference, windows[ref.name], traces[ref.name])
+    try:
+        for ref in config.corpora:
+            shard = ShardId(ref.name.value)
+            key = builder.build(_identity(config, ref, stack), shard)
+            cache = builder.lookup(key)
+            cached: list[CachedPosition] = load_shard(cache, shard, shards[shard])
+            scores[ref.name] = score_windows(models, reference, windows[ref.name], cached)
+            aa = score_windows(models, reference, windows[ref.name], cached, AA_BATCH_SIZE)
+            floor_kl[ref.name] = aa.kl
+            _LOG.info("reference scored on %s (%d windows)", ref.name.value, len(cached))
+            if config.protocol.exact_windows:
+                traces[ref.name] = TraceSet(
+                    FullTraceStore(cache_root),
+                    key,
+                    shard,
+                    min(config.protocol.exact_windows, len(cached)),
+                    top_k,
+                )
+                dump_reference_traces(models, reference, windows[ref.name], traces[ref.name])
+    except BaseException:
+        # the run dies here, so nobody will read these ~1 GB-per-window traces
+        for traced in traces.values():
+            traced.store.drop(traced.key)
+        raise
     return scores, floor_kl, traces, reference
 
 
@@ -178,7 +199,7 @@ def _quant_stage(
     exact: dict[CorpusName, ExactCheck] = {}
     for ref in config.corpora:
         shard = ShardId(ref.name.value)
-        cache = builder.lookup(builder.build(_identity(config, ref), shard))
+        cache = builder.lookup(builder.build(_identity(config, ref, _stack(loaded)), shard))
         cached = load_shard(cache, shard, shards[shard])
         scores[ref.name] = score_windows(models, loaded, windows[ref.name], cached)
         if ref.name in run.traces:
@@ -211,9 +232,23 @@ def _caveats(config: RunConfig, windows: _Windows) -> tuple[str, ...]:
             f"Windows overlap by {config.protocol.ctx - config.protocol.stride} tokens; intervals"
             + " treat windows as independent, so they are slightly narrow."
         )
-    if config.protocol.tokens > sum(w.numel() for w in windows.values()):
-        notes.append("Fewer tokens than the protocol asked for were available.")
+    short = [name.value for name, w in windows.items() if w.shape[0] < config.protocol.n_windows]
+    if short:
+        notes.append(
+            "Fewer tokens than the protocol asked for were available on: " + ", ".join(short) + "."
+        )
     return tuple(notes)
+
+
+def _load_windows(config: RunConfig, ctx: RunContext) -> _Windows:
+    """Every corpus's windows, refused before any model loads when one is too short to bootstrap."""
+    windows: _Windows = {
+        ref.name: ctx.corpora.windows(ref, config.reference, config.protocol)
+        for ref in config.corpora
+    }
+    for name, rows in windows.items():
+        require_bootstrap_windows(name, rows.shape[0])
+    return windows
 
 
 @dataclass(frozen=True)
@@ -274,10 +309,7 @@ def run_eval_detailed(
 
     With `measure` the reference stays on the card beside each quant, so the layer views reuse
     the loads the scoring already paid for; without it the reference is freed after its stage."""
-    windows: _Windows = {
-        ref.name: ctx.corpora.windows(ref, config.reference.repo_id, config.protocol)
-        for ref in config.corpora
-    }
+    windows = _load_windows(config, ctx)
     reference, floor_scores, traces, ref_model = _reference_stage(
         config, ctx.models, windows, ctx.cache_root
     )
@@ -285,21 +317,22 @@ def run_eval_detailed(
     reference_params = ref_model.param_count
     del ref_model
     release_gpu_memory()
-    floors = {
-        name: bootstrap_mean_ci(kl, seed=config.protocol.seed) for name, kl in floor_scores.items()
-    }
-    base = _Baseline(
-        windows,
-        _Reference(ctx.cache_root, traces),
-        reference,
-        {name: ci.mean for name, ci in floors.items()},
-        resident,
-        measure,
-    )
     arms: dict[str, _Scores] = {}
     diffs: dict[str, LayerDiff] = {}
     results: list[QuantResult] = []
     try:
+        floors = {
+            name: bootstrap_mean_ci(kl, seed=config.protocol.seed)
+            for name, kl in floor_scores.items()
+        }
+        base = _Baseline(
+            windows,
+            _Reference(ctx.cache_root, traces),
+            reference,
+            {name: ci.mean for name, ci in floors.items()},
+            resident,
+            measure,
+        )
         for quant in config.quants:
             result, scores, diff = _score_quant(quant, config, ctx, base)
             arms[quant.name] = scores

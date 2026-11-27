@@ -3,6 +3,7 @@
 import logging
 import traceback
 from pathlib import Path
+from typing import Final
 
 from llm_quantization_quality_eval.adapters.analysis.layer_diff import LOCAL, LayerDiff
 from llm_quantization_quality_eval.adapters.layer_tables import layers_csv, render_layers
@@ -22,9 +23,19 @@ from llm_quantization_quality_eval.core.results import (
 from llm_quantization_quality_eval.core.schema import CorpusName
 from llm_quantization_quality_eval.core.scoring.bootstrap_ci import CONFIDENCE, RESAMPLES
 
-__all__ = ["FileReport", "noise_label", "write_failed_report", "write_index"]
+__all__ = [
+    "LAYERS_CSV",
+    "LAYER_OUTPUTS",
+    "FileReport",
+    "noise_label",
+    "write_failed_report",
+    "write_index",
+]
 
 _LOG = logging.getLogger(__name__)
+LAYERS_CSV: Final = "layers.csv"
+# every file the per-layer views write; layers.md alone also records why they were skipped
+LAYER_OUTPUTS: Final = ("layers.md", LAYERS_CSV, "layers.png", "heatmap.png")
 _DISCLAIMER = (
     "Quants are tuned for different goals (size, speed, calibration data); a lower KL does not "
     "make one better for your use. Values within the noise floor are not distinguishable."
@@ -181,6 +192,10 @@ class FileReport:
     def write(self, results: Results, layer_diffs: dict[str, LayerDiff] | None = None) -> Path:
         """Write results.json + report.md (+ layers.md, the line chart and heatmaps) and return report.md's path."""
         self._dir.mkdir(parents=True, exist_ok=True)
+        if not layer_diffs:
+            # an earlier run's layer files would sit next to this run's numbers as if they were its own
+            for name in LAYER_OUTPUTS:
+                (self._dir / name).unlink(missing_ok=True)
         plots: dict[CorpusName, str] = {}
         for ref in results.config.corpora:
             plots[ref.name] = f"kl_{ref.name.value}.png"
@@ -203,7 +218,7 @@ class FileReport:
 
     def _write_layers(self, diffs: dict[str, LayerDiff]) -> None:
         atomic_write_text(self._dir / "layers.md", render_layers(diffs))
-        atomic_write_text(self._dir / "layers.csv", layers_csv(diffs))
+        atomic_write_text(self._dir / LAYERS_CSV, layers_csv(diffs))
         grids = {n: layer_weight_grid(d.per_module, LOCAL) for n, d in diffs.items()}
         layer_line_chart(grids, LOCAL, self._dir / "layers.png")
         linear_grids = {n: layer_weight_grid(d.per_linear, LOCAL) for n, d in diffs.items()}
@@ -211,8 +226,15 @@ class FileReport:
 
 
 def write_index(results_root: Path) -> Path:
-    """results/INDEX.md: one line per run directory that holds a report.md."""
-    runs = sorted(p.parent.name for p in results_root.glob("*/report.md"))
+    """results/INDEX.md: one line per run directory whose latest attempt finished.
+
+    A failed rerun leaves FAILED.md next to the previous report.md; that old report describes
+    another attempt, so the run is left out until a rerun succeeds."""
+    runs = sorted(
+        p.parent.name
+        for p in results_root.glob("*/report.md")
+        if not (p.parent / "FAILED.md").exists()
+    )
     body = ["# Results", ""] + [f"- [{name}]({name}/report.md)" for name in runs] + [""]
     index = results_root / "INDEX.md"
     atomic_write_text(index, "\n".join(body))

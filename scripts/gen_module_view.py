@@ -46,6 +46,9 @@ def render() -> str:
 
 
 def main(argv: list[str]) -> int:
+    if argv not in ([], ["--check"]):
+        print(f"usage: gen_module_view.py [--check], got {argv}", file=sys.stderr)
+        return 2
     text = render()
     if argv == ["--check"]:
         if VIEW.read_text(encoding="utf-8") != text:

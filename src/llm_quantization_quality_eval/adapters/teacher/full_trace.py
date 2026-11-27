@@ -7,6 +7,7 @@ tokens raises CacheMismatch instead of being scored against. Traces are large (a
 
 import os
 import shutil
+import uuid
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
+from llm_quantization_quality_eval.adapters.platform.atomic_write import partial_path
 from llm_quantization_quality_eval.adapters.teacher.teacher_cache import tokens_digest
 from llm_quantization_quality_eval.adapters.teacher.teacher_runner import require_host_storage
 from llm_quantization_quality_eval.core.scoring.judge_errors import CacheMismatch, NoTeacherCache
@@ -28,10 +30,13 @@ _DIGEST = "tokens_sha256"
 
 
 class FullTraceStore:
-    """Writes, reads and drops the full-vocabulary traces under `<root>/full/`."""
+    """Writes, reads and drops the full-vocabulary traces under `<root>/full/<store id>/`.
+
+    Each store owns its directory: traces live for one run, so two runs on one cache with the
+    same reference and corpus never read or drop each other's files."""
 
     def __init__(self, root: Path) -> None:
-        self._root: Path = root / "full"
+        self._root: Path = root / "full" / f"run-{os.getpid()}-{uuid.uuid4().hex[:12]}"
 
     def require_space(self, windows: int, positions: int, vocab_size: int) -> None:
         """Raise HostStorageInsufficient unless `windows` traces of [positions, vocab_size] fit on disk."""
@@ -56,13 +61,16 @@ class FullTraceStore:
             )
         path = self._path(key, shard, index)
         path.parent.mkdir(parents=True, exist_ok=True)
-        partial = path.with_name(f"{path.name}.partial")
-        save_file(
-            {_TENSOR: logprobs.cpu().contiguous()},
-            str(partial),
-            metadata={_DIGEST: tokens_digest([token_ids])},
-        )
-        os.replace(partial, path)
+        partial = partial_path(path)
+        try:
+            save_file(
+                {_TENSOR: logprobs.cpu().contiguous()},
+                str(partial),
+                metadata={_DIGEST: tokens_digest([token_ids])},
+            )
+            os.replace(partial, path)
+        finally:
+            partial.unlink(missing_ok=True)
 
     def load(
         self, key: CacheKey, shard: ShardId, index: int, token_ids: Sequence[int]
@@ -80,3 +88,5 @@ class FullTraceStore:
     def drop(self, key: CacheKey) -> None:
         """Free the disk of every trace under `key`."""
         shutil.rmtree(self._root / key, ignore_errors=True)
+        if self._root.is_dir() and not any(self._root.iterdir()):  # other keys keep it alive
+            self._root.rmdir()
