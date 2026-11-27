@@ -138,6 +138,17 @@ def test_the_process_peak_adds_only_this_process_driver_overhead(
     )
 
 
+def test_the_stage_line_carries_the_host_peak(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _fake_cuda(monkeypatch, [])
+    usage = SimpleNamespace(ru_maxrss=3 * 1024 * 1024)  # KiB, as Linux reports it
+    monkeypatch.setattr(gpu_memory.resource, "getrusage", lambda _who: usage)
+    with caplog.at_level(logging.INFO), vram_stage("quant q"):
+        pass
+    assert caplog.text.rstrip().endswith("host RSS peak so far 3.00 GiB")
+
+
 def test_hidden_per_process_usage_reports_n_a_and_warns(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

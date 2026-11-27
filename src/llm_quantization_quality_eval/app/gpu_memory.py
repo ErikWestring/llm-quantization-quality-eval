@@ -7,6 +7,7 @@ process's driver-side total from NVML, which adds the CUDA context and kernel wo
 import gc
 import logging
 import os
+import resource
 from collections.abc import Generator
 from contextlib import contextmanager
 
@@ -165,13 +166,21 @@ def vram_stage(stage: str) -> Generator[None]:
     peak = "n/a" if overhead is None else f"{(reserved + overhead) / _GIB:.2f}"
     _LOG.info(
         "vram %s: resident at start %.2f GiB, peak allocated %.2f GiB, peak reserved %.2f GiB,"
-        + " process peak %s GiB",
+        + " process peak %s GiB, host RSS peak so far %.2f GiB",
         stage,
         start / _GIB,
         allocated / _GIB,
         reserved / _GIB,
         peak,
+        _host_peak_bytes() / _GIB,
     )
+
+
+def _host_peak_bytes() -> int:
+    """This process's peak resident host memory since it started (Linux reports it in KiB).
+
+    Monotonic over the run, so the stage that raised it is the first whose value is the highest."""
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
 
 
 def release_gpu_memory() -> None:
