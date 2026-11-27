@@ -71,7 +71,9 @@ uv run qeval demo          # no GPU needed (uses one if present), a few minutes 
 The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.5-0.8B to int4
 on the fly with a crude round-to-nearest scheme and scores it. That is a deliberate stress example,
 not a typical int4 result: real checkpoints (GPTQ, AutoRound) lose far less, as the table above
-shows. `results/demo/report.md` prints this row for `rtn-int4`:
+shows. `results/demo/report.md`, made on an RTX 4090, prints this row for `rtn-int4`. A CPU run
+lands within a fraction of a percent (0.1909 mean KL here), because CPU and GPU kernels round
+in a different order:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
@@ -199,8 +201,8 @@ Every quant gets its own row against the BF16 reference, with a confidence inter
 | config | what it shows | extras | hardware | layer views |
 | --- | --- | --- | --- | --- |
 | `demo-cpu` | the whole pipeline on a tiny model | none | CPU | NMSE, swap KL |
-| `qwen3.5-4b` | FP8, GPTQ and AutoRound checkpoints on three corpora | `ct`, `autoround` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
-| `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
+| `qwen3.5-4b` | FP8, GPTQ and AutoRound checkpoints on three corpora | `ct`, `autoround` | 12 GiB GPU, 32 GB RAM | NMSE, swap KL |
+| `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 12 GiB GPU, 32 GB RAM | NMSE, swap KL |
 | `gemma-4-e4b` | an unsloth bnb 4-bit checkpoint | `bnb` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
 
 <p align="center"><img src="docs/assets/tradeoff.png" alt="Checkpoint size against mean KL to the BF16 reference on wikitext2, with 95% CIs, the noise floor and the BF16 size, for Qwen3.5-4B and Gemma-4-E4B-it" width="100%"></p>
