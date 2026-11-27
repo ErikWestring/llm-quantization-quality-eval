@@ -48,6 +48,18 @@ column left out). GPTQ moves the model 52.8x more than noise does:
 
 ## Quickstart
 
+What you need outside the venv:
+
+- Linux on x86_64 and [uv](https://docs.astral.sh/uv/). uv fetches Python 3.12 itself if you
+  don't have it.
+- For the GPU recipes: an NVIDIA GPU of compute capability 7.5 or newer (Turing onwards) and
+  driver 580 or later. The locked torch (2.14.0+cu130) brings its own CUDA 13.0 and cuDNN, so no
+  system CUDA toolkit is needed. There is no CUDA 12 build.
+- For the Gemma recipe: a Hugging Face token that has accepted the Gemma licence.
+
+It is tested on Ubuntu 22.04 (glibc 2.35) with driver 595 and an RTX 4090. The demo below runs
+on the CPU.
+
 ```sh
 git clone https://github.com/ErikWestring/llm-quantization-quality-eval.git && cd llm-quantization-quality-eval
 uv sync --locked

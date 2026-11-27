@@ -6,8 +6,10 @@ report folder. A recipe shows how to measure a model; it does not rank the quant
 
 ## Install
 
-Every dependency is pinned in `pyproject.toml` and locked in `uv.lock`. Nothing outside them is
-assumed to be installed.
+Every dependency is pinned in `pyproject.toml` and locked in `uv.lock`. Outside them, a GPU
+recipe needs only Linux on x86_64, an NVIDIA GPU of compute capability 7.5 or newer and driver 580
+or later: the locked torch 2.14.0+cu130 ships its own CUDA 13.0 runtime and cuDNN, so no system
+CUDA toolkit is used, and no CUDA 12 build is offered. Python 3.12 is the only supported version.
 
 ```sh
 uv sync --locked --extra recipes     # every backend the shipped recipes load
