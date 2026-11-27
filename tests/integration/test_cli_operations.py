@@ -110,6 +110,46 @@ def test_suite_refuses_a_gated_config_before_any_run(
     assert not (out / "two").exists()
 
 
+class _CountingModels(FakeModels):
+    """Records every model load, so a test can assert that none happened."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.loads: list[str] = []
+
+    @override
+    def load(self, ref: ModelRef) -> LoadedModel:
+        self.loads.append(ref.repo_id)
+        return super().load(ref)
+
+
+def test_a_gated_repo_in_a_later_config_stops_the_suite_before_any_model_loads(
+    monkeypatch: pytest.MonkeyPatch, toml: Path, tmp_path: Path
+) -> None:
+    models = _CountingModels()
+    _patch_suite(monkeypatch, [_named("q-small", "one"), _named("q-big", "two")])
+    monkeypatch.setattr(
+        cli,
+        "build_suite_context",
+        lambda _c, cache, layer_views=False: RunContext(
+            models, FakeCorpus(), cache, ENV, layer_views=layer_views
+        ),
+    )
+
+    def gated(repo_id: str) -> None:
+        if repo_id.endswith("q-big"):
+            raise GatedModel(f"{repo_id} is gated")
+
+    monkeypatch.setattr(cli, "check_repo_access", gated)
+    result = _RUNNER.invoke(
+        cli.app,
+        ["run-all", str(toml), "--out", str(tmp_path / "out"), "--cache", str(tmp_path / "c")],
+    )
+    assert result.exit_code == 1
+    assert "org/q-big is gated" in result.output
+    assert models.loads == []
+
+
 def test_suite_names_every_failed_config_and_the_count(
     monkeypatch: pytest.MonkeyPatch, toml: Path, tmp_path: Path
 ) -> None:

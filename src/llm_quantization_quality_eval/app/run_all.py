@@ -10,7 +10,7 @@ from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.demo import with_demo_quant
 from llm_quantization_quality_eval.app.layer_views import REQUIRED_OUTPUTS
-from llm_quantization_quality_eval.app.smoke import smoke
+from llm_quantization_quality_eval.app.smoke import check_repos, smoke
 from llm_quantization_quality_eval.app.wiring import run_and_write
 from llm_quantization_quality_eval.core.platform.errors import (
     OutputMissing,
@@ -77,7 +77,12 @@ def run_suite(
     out_root: Path,
     check_gated: Callable[[str], None],
 ) -> Path:
-    """Smoke every config first so a broken one stops the suite in seconds, then run them all."""
+    """Smoke every config first so a broken one stops the suite in seconds, then run them all.
+
+    Every config's repos pass the gated check before the first smoke loads a model, so a gated
+    repo in a later config costs no model work."""
+    for config in configs:
+        check_repos(config, check_gated)
     for config in configs:
         _ = smoke(config, ctx.models, ctx.corpora, check_gated)
     return run_all(configs, ctx, out_root)
