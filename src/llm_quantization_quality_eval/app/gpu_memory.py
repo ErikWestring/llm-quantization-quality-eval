@@ -7,7 +7,7 @@ process's driver-side total from NVML, which adds the CUDA context and kernel wo
 import gc
 import logging
 import os
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 import pynvml
@@ -21,32 +21,44 @@ _LOG = logging.getLogger(__name__)
 _GIB = 1024**3
 
 
-def _to_device(device: torch.device) -> Callable[[torch.nn.Module, object], None]:
-    def hook(layer: torch.nn.Module, _args: object) -> None:
-        _ = layer.to(device)
+class _HostMaster:
+    """One layer's tensors held in pinned host memory; a device copy exists only during its forward.
 
-    return hook
+    The forward never changes the weights, so nothing is copied back: the device copy is dropped
+    and each tensor points at its host master again. Pinned memory lets the upload run at full
+    PCIe speed, asynchronously on the current stream."""
 
+    def __init__(self, layer: torch.nn.Module, device: torch.device) -> None:
+        self._device: torch.device = device
+        self._tensors: list[torch.Tensor] = _tensors(layer)
+        self._masters: list[torch.Tensor] = [t.data.to("cpu").pin_memory() for t in self._tensors]
+        self.to_host(layer, (), None)
 
-def _to_cpu(layer: torch.nn.Module, _args: object, _output: object) -> None:
-    _ = layer.to("cpu")
+    def to_device(self, _layer: torch.nn.Module, _args: object) -> None:
+        for tensor, master in zip(self._tensors, self._masters, strict=True):
+            tensor.data = master.to(self._device, non_blocking=True)
+
+    def to_host(self, _layer: torch.nn.Module, _args: object, _output: object) -> None:
+        for tensor, master in zip(self._tensors, self._masters, strict=True):
+            tensor.data = master
 
 
 def stream_decoder_layers(module: torch.nn.Module) -> None:
-    """Keep `module`'s decoder layers in host memory and move each to the GPU only while it runs.
+    """Keep `module`'s decoder layers in host memory and upload each to the GPU only while it runs.
 
     For a model that must stay loaded beside another (the reference during the layer views): its
     card footprint drops to the parts outside the layers (head, norms) plus one layer. The layers
-    keep their Parameter objects, so a state_dict load between forwards (the layer swap) still
-    lands in them. Permanent for the module's life; no-op for a model already on the CPU."""
+    keep their Parameter objects, and between forwards those hold the host masters, so a
+    state_dict load there (the layer swap) lands in what the next forward uploads. Permanent for
+    the module's life; no-op for a model already on the CPU."""
     if all(param.device.type == "cpu" for param in module.parameters()):
         return
     layers = decoder_layer_list(module)
     device = next(layers[0].parameters()).device
     for layer in layers:
-        _ = layer.to("cpu")
-        _ = layer.register_forward_pre_hook(_to_device(device))
-        _ = layer.register_forward_hook(_to_cpu)
+        master = _HostMaster(layer, device)
+        _ = layer.register_forward_pre_hook(master.to_device)
+        _ = layer.register_forward_hook(master.to_host)
     release_gpu_memory()
 
 
