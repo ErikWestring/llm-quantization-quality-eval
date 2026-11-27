@@ -16,7 +16,7 @@
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
 | **Let others repeat the run** | a config with pinned revisions | `results.json`, an environment record and a report that rebuilds without a GPU |
 
-It does not quantize models, measure speed or score task accuracy. KL measures how far a quant drifted from the reference, not whether its answers are right.
+KL measures how far a quant drifted from the reference, not whether its answers are right.
 
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
