@@ -28,6 +28,7 @@ dependencies = [
     "typer==0.29.2",
     "pyarrow==26.0.1",
     "accelerate==1.16.0",
+    "nvidia-ml-py==13.615.71",
 ]
 
 [project.optional-dependencies]

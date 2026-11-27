@@ -26,7 +26,7 @@ from llm_quantization_quality_eval.app.exact_check import (
     dump_reference_traces,
     exact_check,
 )
-from llm_quantization_quality_eval.app.gpu_memory import release_gpu_memory
+from llm_quantization_quality_eval.app.gpu_memory import release_gpu_memory, vram_stage
 from llm_quantization_quality_eval.app.score_quant import (
     WindowScores,
     corpus_score,
@@ -192,22 +192,25 @@ def _quant_stage(
 ) -> tuple[int | None, _Scores, dict[CorpusName, ExactCheck], LayerDiff | None]:
     """Score one quant on every corpus; its weights are released when this returns."""
     windows, run = base.windows, base.cached
-    loaded = models.load(quant.model)
     shards = _shards(windows)
     builder = TeacherCacheBuilder(run.cache_root, _no_forward, shards, config.protocol.top_k)
     scores: _Scores = {}
     exact: dict[CorpusName, ExactCheck] = {}
-    for ref in config.corpora:
-        shard = ShardId(ref.name.value)
-        cache = builder.lookup(builder.build(_identity(config, ref, _stack(loaded)), shard))
-        cached = load_shard(cache, shard, shards[shard])
-        scores[ref.name] = score_windows(models, loaded, windows[ref.name], cached)
-        if ref.name in run.traces:
-            exact[ref.name] = exact_check(models, loaded, windows[ref.name], run.traces[ref.name])
-        _LOG.info("%s scored on %s", quant.name, ref.name.value)
+    with vram_stage(f"quant {quant.name}"):
+        loaded = models.load(quant.model)
+        for ref in config.corpora:
+            shard = ShardId(ref.name.value)
+            cache = builder.lookup(builder.build(_identity(config, ref, _stack(loaded)), shard))
+            cached = load_shard(cache, shard, shards[shard])
+            scores[ref.name] = score_windows(models, loaded, windows[ref.name], cached)
+            if ref.name in run.traces:
+                traced = run.traces[ref.name]
+                exact[ref.name] = exact_check(models, loaded, windows[ref.name], traced)
+            _LOG.info("%s scored on %s", quant.name, ref.name.value)
     diff = None
     if base.measure is not None and base.resident is not None:
-        diff = base.measure(base.resident, quant, loaded)
+        with vram_stage(f"layers {quant.name}"):
+            diff = base.measure(base.resident, quant, loaded)
     return loaded.size_bytes, scores, exact, diff
 
 
@@ -310,9 +313,10 @@ def run_eval_detailed(
     With `measure` the reference stays on the card beside each quant, so the layer views reuse
     the loads the scoring already paid for; without it the reference is freed after its stage."""
     windows = _load_windows(config, ctx)
-    reference, floor_scores, traces, ref_model = _reference_stage(
-        config, ctx.models, windows, ctx.cache_root
-    )
+    with vram_stage("reference"):
+        reference, floor_scores, traces, ref_model = _reference_stage(
+            config, ctx.models, windows, ctx.cache_root
+        )
     resident = ref_model if measure is not None else None
     reference_params = ref_model.param_count
     del ref_model

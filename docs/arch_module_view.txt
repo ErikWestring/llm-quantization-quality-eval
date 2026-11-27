@@ -89,7 +89,7 @@ app.exact_check: Exact-KL check: score the first windows of a corpus against ful
   -> core.results
   -> core.scoring.divergence
   -> core.scoring.judge_models
-app.gpu_memory: Give GPU memory back between models, so the next one loads into a card another job also uses.
+app.gpu_memory: Give GPU memory back between models, and measure what each stage of a run holds on the card.
 app.layer_swap: layer_swap: how much KL one decoder layer of a build costs when it is the only layer swapped in.
   -> adapters.quantize.chunked_head
   -> adapters.quantize.prefix_nmse
