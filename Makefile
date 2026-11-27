@@ -13,8 +13,11 @@ types:
 layers:
 	$(RUN) lint-imports
 
+# semgrep runs in its own uvx environment: its pinned deps carry open CVEs, so it stays out of uv.lock.
+SEMGREP = uvx --from semgrep==1.186.0 semgrep
+
 semgrep:
-	$(RUN) semgrep --config .semgrep/silent_errors.yml --config .semgrep/arch_rules.yml --error --quiet src
+	$(SEMGREP) --config .semgrep/silent_errors.yml --config .semgrep/arch_rules.yml --error --quiet src
 
 # A new or removed src module must update docs/architecture.md and the module view in the same change.
 map-sync:

@@ -40,7 +40,6 @@ dev = [
     "hypothesis==6.170.16",
     "import-linter==2.11",
     "griffe==2.4.1",
-    "semgrep==1.186.0",
     "pyyaml==6.0.3",
     "types-pyyaml==6.0.12.20261122",
 ]
@@ -238,7 +237,6 @@ DEP002 = [
     "pytest",
     "hypothesis",
     "import-linter",
-    "semgrep",
     "compressed-tensors",
     "auto-round",
     "bitsandbytes",
