@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import torch
+from datasets.exceptions import DatasetNotFoundError
 
 from llm_quantization_quality_eval.adapters import corpus
 from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus, cut_windows
@@ -112,6 +113,17 @@ def test_an_unreachable_hub_mid_stream_is_one_config_error(
 
     monkeypatch.setattr(corpus, "load_dataset", lambda *_a, **_k: rows())
     with pytest.raises(ConfigError, match=r"^Salesforce/wikitext: the Hub could not be read \("):
+        _ = corpus._stream_text(PINNED_CORPORA[CorpusName.WIKITEXT2], "text", max_chars=5000)
+
+
+def test_offline_mode_with_an_uncached_corpus_is_one_config_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def not_cached(*_a: object, **_k: object) -> None:
+        raise DatasetNotFoundError("Dataset 'Salesforce/wikitext' is not cached (offline mode)")
+
+    monkeypatch.setattr(corpus, "load_dataset", not_cached)
+    with pytest.raises(ConfigError, match=r"^Salesforce/wikitext: not on the Hub and not in the"):
         _ = corpus._stream_text(PINNED_CORPORA[CorpusName.WIKITEXT2], "text", max_chars=5000)
 
 

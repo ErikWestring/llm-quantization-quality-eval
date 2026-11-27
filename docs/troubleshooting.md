@@ -72,7 +72,8 @@ the part with the highest peak.
 ## 5. The Hugging Face Hub cannot be reached
 
 Symptom: an `error:` line that says `the Hub could not be read`, sometimes with `offline mode is
-enabled`.
+enabled`, or, with `HF_HUB_OFFLINE` set, `not on the Hub and not in the local cache` for a corpus
+that was never downloaded.
 
 Check: `echo $HF_HUB_OFFLINE` and `curl -sI https://huggingface.co | head -1`.
 

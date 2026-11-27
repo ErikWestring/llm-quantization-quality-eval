@@ -7,6 +7,7 @@ from typing import Final
 
 import torch
 from datasets import load_dataset
+from datasets.exceptions import DatasetNotFoundError
 from transformers import AutoTokenizer
 
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
@@ -62,12 +63,18 @@ def cut_windows(token_ids: list[int], ctx: int, stride: int, tokens: int) -> tor
 
 
 def _stream_text(corpus: CorpusRef, column: str, max_chars: int) -> str:
-    """The first `max_chars` of the corpus, rows joined; a Hub that cannot be reached (offline
-    mode, no network) raises ConfigError naming the dataset, at open or mid-stream."""
+    """The first `max_chars` of the corpus, rows joined; a Hub that cannot be reached raises
+    ConfigError naming the dataset, at open or mid-stream. No network gives ConnectionError; offline
+    mode (HF_HUB_OFFLINE) with the corpus not in the local cache gives DatasetNotFoundError."""
     try:
         return _read_rows(corpus, column, max_chars)
     except ConnectionError as error:
         raise ConfigError(f"{corpus.repo_id}: the Hub could not be read ({error})") from error
+    except DatasetNotFoundError as error:
+        raise ConfigError(
+            f"{corpus.repo_id}: not on the Hub and not in the local cache ({error}); "
+            + "with HF_HUB_OFFLINE set, run once online to cache it"
+        ) from error
 
 
 def _read_rows(corpus: CorpusRef, column: str, max_chars: int) -> str:
