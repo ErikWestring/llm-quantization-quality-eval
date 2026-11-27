@@ -21,7 +21,7 @@ KL measures how far a quant drifted from the reference, not whether its answers 
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
 *How to read it:* top left, mean KL per corpus (log scale, lower is better); a point above the
-dashed noise floor is a real change, not noise. Top right, top-1 agreement (higher is better).
+dashed noise floor is a real change, not noise. Top right, top-1 agreement.
 Bottom, each point quantizes one decoder layer alone, so the tall points are the layers worth
 keeping in higher precision.
 
