@@ -24,6 +24,18 @@ from llm_quantization_quality_eval.core.scoring.divergence import (
 LN2 = math.log(2.0)
 
 
+@pytest.mark.parametrize("positions", [0, 1, 64, 65, 200])
+def test_full_kl_per_chunk_equals_the_whole_window_reduction(positions: int) -> None:
+    generator = torch.Generator().manual_seed(positions)
+    teacher = torch.log_softmax(torch.randn(positions, 50, generator=generator), -1)
+    student = torch.log_softmax(torch.randn(positions, 50, generator=generator), -1)
+    p = teacher.double()
+    whole = (p.exp() * (p - student.double())).sum(-1).clamp_min(0.0)
+    got = full_kl(teacher, student)
+    assert got.dtype == torch.float64
+    assert torch.equal(got, whole)
+
+
 def _pos(
     probs: tuple[float, ...], logprobs: tuple[float, ...], max_lp: float | None = None
 ) -> TokenPosition:

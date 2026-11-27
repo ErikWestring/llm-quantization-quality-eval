@@ -246,8 +246,26 @@ def token_nll(logprobs: torch.Tensor, target_ids: torch.Tensor) -> torch.Tensor:
 
 def full_kl(teacher_logprobs: torch.Tensor, student_logprobs: torch.Tensor) -> torch.Tensor:
     """Exact per-position KL(teacher || student) over the whole vocabulary: the reference that
-    `topk_kl` approximates, used by the property tests."""
+    `topk_kl` approximates, used by the exact check and the property tests.
+
+    Runs per chunk of positions: the float64 temporaries of a whole [T, V] window are several
+    times its size (about 12 GiB of host RAM for 2k positions of a 248k vocabulary). Each row is
+    reduced on its own, so the chunking does not change a value."""
     if teacher_logprobs.shape != student_logprobs.shape:
         raise ValueError(f"shapes {teacher_logprobs.shape} and {student_logprobs.shape} differ")
+    parts = [
+        _full_kl_rows(
+            teacher_logprobs[start : start + _FULL_KL_ROWS],
+            student_logprobs[start : start + _FULL_KL_ROWS],
+        )
+        for start in range(0, teacher_logprobs.shape[0], _FULL_KL_ROWS)
+    ]
+    return torch.cat(parts) if parts else teacher_logprobs.new_zeros(0, dtype=torch.float64)
+
+
+_FULL_KL_ROWS = 64
+
+
+def _full_kl_rows(teacher_logprobs: torch.Tensor, student_logprobs: torch.Tensor) -> torch.Tensor:
     p = teacher_logprobs.double()
     return (p.exp() * (p - student_logprobs.double())).sum(-1).clamp_min(0.0)

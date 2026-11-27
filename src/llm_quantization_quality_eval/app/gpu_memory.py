@@ -10,6 +10,7 @@ import os
 import resource
 from collections.abc import Generator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pynvml
 import torch
@@ -34,12 +35,14 @@ class _HostMaster:
 
     The forward never changes the weights, so nothing is copied back: the device copy is dropped
     and each tensor points at its host master again. Pinned memory lets the upload run at full
-    PCIe speed, asynchronously on the current stream."""
+    PCIe speed, asynchronously on the current stream. The masters are views into one pinned
+    buffer per layer: PyTorch rounds every pinned allocation up to a power of two, which cost a
+    third more host RAM when each tensor was pinned on its own."""
 
     def __init__(self, layer: torch.nn.Module, device: torch.device) -> None:
         self._device: torch.device = device
         self._tensors: list[torch.Tensor] = _tensors(layer)
-        self._masters: list[torch.Tensor] = [t.data.to("cpu").pin_memory() for t in self._tensors]
+        self._masters: list[torch.Tensor] = _pinned_copies(self._tensors)
         self.to_host(layer, (), None)
 
     def to_device(self, _layer: torch.nn.Module, _args: object) -> None:
@@ -49,6 +52,27 @@ class _HostMaster:
     def to_host(self, _layer: torch.nn.Module, _args: object, _output: object) -> None:
         for tensor, master in zip(self._tensors, self._masters, strict=True):
             tensor.data = master
+
+
+_PIN_ALIGN_BYTES = 64
+
+
+def _pinned_copies(tensors: list[torch.Tensor], pin: bool = True) -> list[torch.Tensor]:
+    """Contiguous host copies of `tensors`, each a view into one shared (pinned) buffer."""
+    offsets: list[int] = []
+    total = 0
+    for tensor in tensors:
+        offsets.append(total)
+        nbytes = tensor.numel() * tensor.element_size()
+        total += -(-nbytes // _PIN_ALIGN_BYTES) * _PIN_ALIGN_BYTES
+    buffer = torch.empty(total, dtype=torch.uint8, pin_memory=pin)
+    copies: list[torch.Tensor] = []
+    for tensor, offset in zip(tensors, offsets, strict=True):
+        nbytes = tensor.numel() * tensor.element_size()
+        view = buffer[offset : offset + nbytes].view(tensor.dtype).view(tensor.shape)
+        _ = view.copy_(tensor.data)
+        copies.append(view)
+    return copies
 
 
 def stream_decoder_layers(module: torch.nn.Module) -> None:
@@ -166,13 +190,33 @@ def vram_stage(stage: str) -> Generator[None]:
     peak = "n/a" if overhead is None else f"{(reserved + overhead) / _GIB:.2f}"
     _LOG.info(
         "vram %s: resident at start %.2f GiB, peak allocated %.2f GiB, peak reserved %.2f GiB,"
-        + " process peak %s GiB, host RSS peak so far %.2f GiB",
+        + " process peak %s GiB, host RSS peak so far %.2f GiB, host now %s",
         stage,
         start / _GIB,
         allocated / _GIB,
         reserved / _GIB,
         peak,
         _host_peak_bytes() / _GIB,
+        _host_split(),
+    )
+
+
+_PROC_STATUS = Path("/proc/self/status")
+_RSS_PARTS = {"RssAnon": "anon", "RssFile": "file", "RssShmem": "shmem"}
+
+
+def _host_split() -> str:
+    """This process's resident host memory now, split the way the kernel counts it: anon (heap,
+    tensors), file (mmapped checkpoints, reclaimable) and shmem (pinned CUDA host buffers)."""
+    kib: dict[str, int] = {}
+    for line in _PROC_STATUS.read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition(":")
+        if key in _RSS_PARTS:
+            kib[_RSS_PARTS[key]] = int(value.split()[0])
+    if len(kib) != len(_RSS_PARTS):
+        raise RuntimeError(f"{_PROC_STATUS} lacks {sorted(set(_RSS_PARTS) - set(kib))}")
+    return (
+        ", ".join(f"{part} {kib[part] * 1024 / _GIB:.2f}" for part in _RSS_PARTS.values()) + " GiB"
     )
 
 

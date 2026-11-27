@@ -107,8 +107,8 @@ Symptom: the run ends with `Killed` and exit status 137, and no `FAILED.md`.
 
 Cause: the kernel's out-of-memory killer. During the per-layer pass the reference's decoder layers,
 and the build while its layers are swapped in, are held in host memory, so a run needs host RAM
-for about one copy of each model on top of the usual load. Measured peak host RSS was about 33 GiB
-for the Qwen3.5-4B recipes and 39 GiB for Gemma-4-E4B-it, so plan for 48 GB of RAM.
+for about one copy of each model on top of the usual load. Measured peak host RSS was about 19 GiB
+for the Qwen3.5-4B recipes (32 GB of RAM is enough) and 35 GiB for Gemma-4-E4B-it (plan for 48 GB).
 
 Check: `dmesg | tail` or `journalctl -k | tail` shows an `oom-kill` line.
 

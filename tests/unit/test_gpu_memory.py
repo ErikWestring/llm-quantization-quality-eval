@@ -2,6 +2,7 @@
 streamed model keeps its decoder layers in host memory and computes exactly what it did before."""
 
 import logging
+from pathlib import Path
 from types import SimpleNamespace
 
 import pynvml
@@ -106,6 +107,23 @@ def test_a_held_model_waits_on_the_host_and_one_layer_visits_the_card() -> None:
     assert torch.equal(_logits(module), before)
 
 
+def test_host_copies_share_one_buffer_and_keep_every_value() -> None:
+    tensors = [
+        torch.arange(6, dtype=torch.bfloat16).reshape(2, 3),
+        torch.arange(5, dtype=torch.float32),
+        torch.arange(12, dtype=torch.int64).reshape(3, 4).t(),  # non-contiguous
+        torch.ones(1, dtype=torch.uint8),
+    ]
+    copies = gpu_memory._pinned_copies(tensors, pin=False)
+    storage = {c.untyped_storage().data_ptr() for c in copies}
+    assert len(storage) == 1
+    for tensor, copy in zip(tensors, copies, strict=True):
+        assert copy.dtype == tensor.dtype
+        assert copy.is_contiguous()
+        assert torch.equal(copy, tensor)
+        assert copy.data_ptr() % 64 == 0
+
+
 def _fake_cuda(monkeypatch: pytest.MonkeyPatch, processes: list[SimpleNamespace]) -> None:
     cuda = gpu_memory.torch.cuda
     monkeypatch.setattr(cuda, "is_initialized", lambda: True)
@@ -138,15 +156,34 @@ def test_the_process_peak_adds_only_this_process_driver_overhead(
     )
 
 
-def test_the_stage_line_carries_the_host_peak(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_the_stage_line_carries_the_host_peak_and_split(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path
 ) -> None:
     _fake_cuda(monkeypatch, [])
     usage = SimpleNamespace(ru_maxrss=3 * 1024 * 1024)  # KiB, as Linux reports it
     monkeypatch.setattr(gpu_memory.resource, "getrusage", lambda _who: usage)
+    status = tmp_path / "status"
+    _ = status.write_text(
+        "VmHWM:\t3145728 kB\nRssAnon:\t1048576 kB\nRssFile:\t524288 kB\nRssShmem:\t2097152 kB\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(gpu_memory, "_PROC_STATUS", status)
     with caplog.at_level(logging.INFO), vram_stage("quant q"):
         pass
-    assert caplog.text.rstrip().endswith("host RSS peak so far 3.00 GiB")
+    assert caplog.text.rstrip().endswith(
+        "host RSS peak so far 3.00 GiB, host now anon 1.00, file 0.50, shmem 2.00 GiB"
+    )
+
+
+def test_a_status_file_without_the_rss_split_raises(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _fake_cuda(monkeypatch, [])
+    status = tmp_path / "status"
+    _ = status.write_text("VmHWM:\t1024 kB\nRssAnon:\t1024 kB\n", encoding="utf-8")
+    monkeypatch.setattr(gpu_memory, "_PROC_STATUS", status)
+    with pytest.raises(RuntimeError, match="RssFile"), vram_stage("quant q"):
+        pass
 
 
 def test_hidden_per_process_usage_reports_n_a_and_warns(
