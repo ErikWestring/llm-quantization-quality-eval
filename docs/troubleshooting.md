@@ -94,11 +94,12 @@ Fix: pick an ungated copy of the model pinned by commit hash, or leave that mode
 
 ## 7. The disk is full
 
-Symptom: `error: no space left on device writing <file>`, usually during a download.
+Symptom: `error: the Hub cache <dir> has N GiB free; this run downloads M GiB, K GiB short` before
+anything loads, or `error: no space left on device writing <file>` later.
 
 Check: `df -h ~/.cache/huggingface` (or `$HF_HOME`) and the folders given to `--cache` and `--out`.
 
-Fix: free space, or point `HF_HOME` at a larger disk. A 4B recipe downloads the BF16 reference and
+Fix: free space, or point `HF_HOME` (or `HF_HUB_CACHE`) at a larger disk. A 4B recipe downloads the BF16 reference and
 each quantized checkpoint, several GB each, plus the corpora.
 
 ## 8. The process is killed

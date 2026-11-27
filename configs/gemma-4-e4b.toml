@@ -13,6 +13,11 @@ dtype = "bf16"
 seed = 0
 exact_windows = 4
 
+# Measured peaks of a full run on an RTX 4090 (docs/recipes.md); the preflight checks them.
+[hardware]
+vram_gib = 11.3
+ram_gib = 35.0
+
 [[quants]]
 name = "unsloth-bnb-4bit"
 [quants.model]

@@ -45,6 +45,10 @@ class GpuUnusable(PipelineError):
     """An NVIDIA GPU is present but a run could not use it: old driver, wrong torch build, old GPU."""
 
 
+class ResourceShortfall(PipelineError):
+    """The machine lacks the GPU memory or disk a recipe needs, or that room cannot be measured."""
+
+
 class OutputMissing(PipelineError):
     """A run finished but an expected output file is absent or empty."""
 

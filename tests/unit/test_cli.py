@@ -90,6 +90,9 @@ def test_dry_run_prints_the_plan_and_writes_nothing(
 ) -> None:
     checked: list[str] = []
     monkeypatch.setattr("llm_quantization_quality_eval.cli.main.check_repo_access", checked.append)
+    monkeypatch.setattr(
+        "llm_quantization_quality_eval.cli.main.check_resources", lambda _config: ["disk: ok"]
+    )
     out, cache = tmp_path / "out", tmp_path / "cache"
     config = load_config(_CONFIGS / "qwen3.5-4b.toml")
     result = _RUNNER.invoke(
@@ -108,6 +111,7 @@ def test_dry_run_prints_the_plan_and_writes_nothing(
     assert f"reference: {config.reference.repo_id}" in result.output
     assert all(q.name in result.output for q in config.quants)
     assert "nothing was loaded or written" in result.output
+    assert "disk: ok" in result.output
     assert set(checked) >= {config.reference.repo_id}
     assert not out.exists()
     assert not cache.exists()
@@ -127,6 +131,9 @@ def test_demo_and_run_all_dry_run_print_plans_and_write_nothing(
 ) -> None:
     checked: list[str] = []
     monkeypatch.setattr("llm_quantization_quality_eval.cli.main.check_repo_access", checked.append)
+    monkeypatch.setattr(
+        "llm_quantization_quality_eval.cli.main.check_resources", lambda _config: ["disk: ok"]
+    )
     monkeypatch.chdir(tmp_path)
     args = [command, "--dry-run", "--out", str(tmp_path / "out"), "--cache", str(tmp_path / "c")]
     args += [str(_CONFIGS / ("suite.toml" if command == "run-all" else "demo-cpu.toml"))]

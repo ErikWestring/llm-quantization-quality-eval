@@ -4,7 +4,7 @@ import re
 from enum import StrEnum
 from typing import ClassVar, Self
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, PositiveFloat, field_validator, model_validator
 
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.scoring.bootstrap_ci import MIN_SUBSETS
@@ -16,6 +16,7 @@ __all__ = [
     "Dtype",
     "EnvInfo",
     "EvalProtocol",
+    "HardwareNeed",
     "ModelRef",
     "QuantSpec",
     "RunConfig",
@@ -131,12 +132,20 @@ class QuantSpec(_Frozen):
         return value
 
 
+class HardwareNeed(_Frozen):
+    """Peak GPU memory and host RAM a recipe measured on a real run, for the preflight check."""
+
+    vram_gib: PositiveFloat
+    ram_gib: PositiveFloat
+
+
 class RunConfig(_Frozen):
     name: str
     reference: ModelRef
     quants: tuple[QuantSpec, ...]
     corpora: tuple[CorpusRef, ...]
     protocol: EvalProtocol
+    hardware: HardwareNeed | None = None
 
     @field_validator("name")
     @classmethod

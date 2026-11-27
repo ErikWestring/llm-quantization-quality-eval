@@ -72,7 +72,7 @@ The per-requirement chain (AC to test to oracle) is in [rtm.md](rtm.md).
 | `app` | use cases (`run_eval`, `run_all`, `smoke`, `demo`, `layer_views`, `layer_swap`, `regenerate`), `context.py` (the ports a run uses) and `wiring.py` | orchestrates the ports and, where a use case needs one, imports a concrete adapter directly; `wiring.py` is the composition root for the CLI |
 | `cli` | the `qeval` Typer commands | thin shell: parses arguments, calls `app.wiring`, maps errors to exit codes |
 
-Shared bases: `adapters.platform` (atomic file writes, folder and GPU preflight checks) and `adapters.analysis` (block hooks for the per-block error; the layer swap itself is `app/layer_swap.py`) may be imported by sibling adapters but import none themselves.
+Shared bases: `adapters.platform` (atomic file writes; folder, GPU and resource preflight checks) and `adapters.analysis` (block hooks for the per-block error; the layer swap itself is `app/layer_swap.py`) may be imported by sibling adapters but import none themselves.
 
 ## Where new code goes
 

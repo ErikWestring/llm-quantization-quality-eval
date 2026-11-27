@@ -147,10 +147,10 @@ def test_dry_run_prints_the_plan_and_exits_zero(
 ) -> None:
     result = _invoke("run", str(valid_toml), "--dry-run", "--cache", str(tmp_path / "c"))
     assert result.exit_code == 0, result.output
-    assert result.output.splitlines()[:2] == [
-        "gpu: none, a run uses the CPU (only demo-cpu is sized for that)",
-        "run: t",
-    ]
+    gpu, disk, plan = result.output.splitlines()[:3]
+    assert gpu == "gpu: none, a run uses the CPU (only demo-cpu is sized for that)"
+    assert disk.startswith("disk: 0.0 GiB to download into ")
+    assert plan == "run: t"
     assert result.output.rstrip().endswith("dry run: nothing was loaded or written")
 
 

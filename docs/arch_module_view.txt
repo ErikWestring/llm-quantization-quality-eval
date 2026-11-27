@@ -30,6 +30,9 @@ adapters.platform.gpu_check: Can this machine run a recipe on its GPU? Asked onc
   -> core.platform.errors
 adapters.platform.preflight: Directory checks around a run: fail in a second before a model loads, and confirm the files after.
   -> core.platform.errors
+adapters.platform.resources: Does this machine have the room a recipe measured? Asked once, before any model is downloaded.
+  -> core.platform.errors
+  -> core.schema
 adapters.quantize:
 adapters.quantize.chunked_head: Full-vocabulary KL in position chunks, so a window never holds [T, V] logits.
   -> core.scoring.divergence
@@ -168,6 +171,7 @@ app.wiring: wiring: build the real ports (Hugging Face models and corpora) a CLI
   -> adapters.hf_model
   -> adapters.platform.gpu_check
   -> adapters.platform.preflight
+  -> adapters.platform.resources
   -> adapters.report
   -> adapters.results_store
   -> app.context

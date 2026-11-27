@@ -11,6 +11,7 @@ from llm_quantization_quality_eval.adapters.env import capture_env
 from llm_quantization_quality_eval.adapters.hf_model import HfModel, check_gated
 from llm_quantization_quality_eval.adapters.platform.gpu_check import check_gpu
 from llm_quantization_quality_eval.adapters.platform.preflight import ensure_writable_dir
+from llm_quantization_quality_eval.adapters.platform.resources import check_room
 from llm_quantization_quality_eval.adapters.report import FileReport, write_failed_report
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
@@ -24,6 +25,7 @@ __all__ = [
     "build_context",
     "build_suite_context",
     "check_repo_access",
+    "check_resources",
     "describe_gpu",
     "load_config",
     "load_results",
@@ -94,6 +96,20 @@ def describe_gpu() -> str:
         if gpu is None
         else gpu.line()
     )
+
+
+def check_resources(config: RunConfig) -> list[str]:
+    """Before any download: disk, GPU memory and RAM against the recipe's measured need.
+
+    Raises ResourceShortfall when the run could never finish; a shortfall the run can outlast
+    (a busy card, RAM in use) is logged as a warning. Returns one line per resource."""
+    device = "cpu" if check_gpu() is None else "cuda"
+    refs = [config.reference, *(q.model for q in config.quants)]
+    lines = check_room(config.hardware, refs, device)
+    for line in lines:
+        if line.short:
+            _LOG.warning("%s: %s", config.name, line.text)
+    return [line.text for line in lines]
 
 
 def build_suite_context(

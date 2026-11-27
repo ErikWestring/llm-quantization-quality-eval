@@ -39,6 +39,12 @@ VRAM for both Qwen recipes and 11.3 GiB for Gemma, and peak host RSS was about 1
 35 GiB for Gemma, most of it the reference held in host memory for the per-layer pass.
 `--no-layers` lowers the host RAM need.
 
+Each recipe carries these peaks in a `[hardware]` table (`vram_gib`, `ram_gib`). Before any
+download, `qeval run` and `qeval run-all` (and their `--dry-run`) compare them with the machine: a
+card with less total memory than `vram_gib`, or a Hub cache disk without room for the files still to
+download, stops the run with the gap in GiB. Free VRAM held by other processes, or available RAM
+below `ram_gib`, is only a warning.
+
 Every repository these recipes name is public and ungated, so no Hugging Face token is needed.
 Each recipe's committed output is in `results/<recipe>/`.
 

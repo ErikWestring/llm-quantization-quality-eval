@@ -37,6 +37,11 @@ llm_quantization_quality_eval.adapters.platform.gpu_check.def check_gpu() -> Gpu
 llm_quantization_quality_eval.adapters.platform.gpu_check.def driver_major(version: str) -> int
 llm_quantization_quality_eval.adapters.platform.preflight.def ensure_writable_dir(path: Path, label: str) -> None
 llm_quantization_quality_eval.adapters.platform.preflight.def verify_written(directory: Path, names: Iterable[str]) -> None
+llm_quantization_quality_eval.adapters.platform.resources.GIB
+llm_quantization_quality_eval.adapters.platform.resources.class RoomLine
+llm_quantization_quality_eval.adapters.platform.resources.def available_ram_bytes(meminfo: Path = _MEMINFO) -> int
+llm_quantization_quality_eval.adapters.platform.resources.def check_room(need: HardwareNeed | None, refs: Sequence[ModelRef], device: str, hub_cache: Path | None = None) -> list[RoomLine]
+llm_quantization_quality_eval.adapters.platform.resources.def download_bytes(refs: Sequence[ModelRef]) -> int
 llm_quantization_quality_eval.adapters.quantize.chunked_head.CHUNK_POSITIONS
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def chunked_full_kl(model: torch.nn.Module, teacher: torch.Tensor, student: torch.Tensor) -> torch.Tensor
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def final_hidden(model: torch.nn.Module, window: torch.Tensor) -> torch.Tensor
@@ -115,6 +120,7 @@ llm_quantization_quality_eval.app.summary.def headline_of_run(run_dir: Path) -> 
 llm_quantization_quality_eval.app.wiring.def build_context(config: RunConfig, cache_root: Path, layer_views: bool = False) -> RunContext
 llm_quantization_quality_eval.app.wiring.def build_suite_context(configs: Sequence[RunConfig], cache_root: Path, layer_views: bool = False) -> RunContext
 llm_quantization_quality_eval.app.wiring.def check_repo_access(repo_id: str) -> None
+llm_quantization_quality_eval.app.wiring.def check_resources(config: RunConfig) -> list[str]
 llm_quantization_quality_eval.app.wiring.def describe_gpu() -> str
 llm_quantization_quality_eval.app.wiring.load_config
 llm_quantization_quality_eval.app.wiring.load_results
@@ -150,6 +156,7 @@ llm_quantization_quality_eval.core.schema.class CorpusRef(_Pinned)
 llm_quantization_quality_eval.core.schema.class Dtype(StrEnum)
 llm_quantization_quality_eval.core.schema.class EnvInfo(_Frozen)
 llm_quantization_quality_eval.core.schema.class EvalProtocol(_Frozen)
+llm_quantization_quality_eval.core.schema.class HardwareNeed(_Frozen)
 llm_quantization_quality_eval.core.schema.class ModelRef(_Pinned)
 llm_quantization_quality_eval.core.schema.class QuantSpec(_Frozen)
 llm_quantization_quality_eval.core.schema.REFERENCE_AA_ARM
