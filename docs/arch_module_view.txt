@@ -8,7 +8,6 @@ adapters.analysis:
 adapters.analysis.layer_diff: Layer diff: per-block local and propagated output error of a quantized build.
   -> core.platform.errors
   -> core.scoring.judge_models
-adapters.analysis.layer_swap_checkpoint: A BF16 27B checkpoint with ONE decoder layer replaced by another build's layer (stage B).
 adapters.config_loader: Read run and suite TOML files from disk; core validates the parsed mapping.
   -> core.platform.errors
   -> core.schema
@@ -34,10 +33,6 @@ adapters.platform.preflight: Directory checks around a run: fail in a second bef
 adapters.quantize:
 adapters.quantize.chunked_head: Full-vocabulary KL in position chunks, so a window never holds [T, V] logits.
   -> core.scoring.divergence
-adapters.quantize.prefix_layer_nmse: Per-layer prefix NMSE, grouped by layer type: GDN (`linear_attention`) vs `full_attention`.
-  -> adapters.analysis.layer_diff
-  -> adapters.quantize.prefix_nmse
-  -> core.scoring.judge_models
 adapters.quantize.prefix_nmse:
 adapters.quantize.rtn_int4: Round-to-nearest symmetric int4 fake quantization: the stand-in quant the CPU demo scores.
 adapters.report: Report writer: results.json, report.md, per-quant layer views and a results/INDEX.md.

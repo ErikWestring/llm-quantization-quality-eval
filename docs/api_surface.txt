@@ -11,7 +11,6 @@ llm_quantization_quality_eval.adapters.analysis.layer_diff.def check_fresh(diff:
 llm_quantization_quality_eval.adapters.analysis.layer_diff.def measure_layer_diff(reference: torch.nn.Module, quantized: torch.nn.Module, prompts: list[TokenIds]) -> dict[str, dict[str, float]]
 llm_quantization_quality_eval.adapters.analysis.layer_diff.def measure_linear_diff(reference: torch.nn.Module, quantized: torch.nn.Module, prompts: list[TokenIds]) -> dict[str, dict[str, float]]
 llm_quantization_quality_eval.adapters.analysis.layer_diff.def top_modules(per_module: dict[str, dict[str, float]], stat: str, n: int) -> list[tuple[str, float]]
-llm_quantization_quality_eval.adapters.analysis.layer_swap_checkpoint.def build_layer_swap(base_dir: Path, donor_dir: Path, layer: int, out_dir: Path) -> None
 llm_quantization_quality_eval.adapters.config_loader.def load_config(path: Path) -> RunConfig
 llm_quantization_quality_eval.adapters.config_loader.def load_suite(path: Path) -> list[RunConfig]
 llm_quantization_quality_eval.adapters.corpus.class HfCorpus
@@ -41,10 +40,6 @@ llm_quantization_quality_eval.adapters.platform.preflight.def verify_written(dir
 llm_quantization_quality_eval.adapters.quantize.chunked_head.CHUNK_POSITIONS
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def chunked_full_kl(model: torch.nn.Module, teacher: torch.Tensor, student: torch.Tensor) -> torch.Tensor
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def final_hidden(model: torch.nn.Module, window: torch.Tensor) -> torch.Tensor
-llm_quantization_quality_eval.adapters.quantize.prefix_layer_nmse.def kind_means(nmse: NDArray[np.float64], kinds: list[str]) -> dict[str, NDArray[np.float64]]
-llm_quantization_quality_eval.adapters.quantize.prefix_layer_nmse.def layer_kinds(build: Path) -> list[str]
-llm_quantization_quality_eval.adapters.quantize.prefix_layer_nmse.def layer_prompt_nmse(model: torch.nn.Module, prompts: list[TokenIds], references: list[list[torch.Tensor]]) -> NDArray[np.float64]
-llm_quantization_quality_eval.adapters.quantize.prefix_layer_nmse.def reference_layer_hiddens(load: Callable[[], torch.nn.Module], prompts: list[TokenIds], cache: Path) -> list[list[torch.Tensor]]
 llm_quantization_quality_eval.adapters.quantize.prefix_nmse.def decoder_layer_list(model: torch.nn.Module) -> torch.nn.ModuleList
 llm_quantization_quality_eval.adapters.quantize.prefix_nmse.def dense_layer_state(donor: torch.nn.Module, target: torch.nn.Module) -> dict[str, torch.Tensor]
 llm_quantization_quality_eval.adapters.quantize.rtn_int4.def fake_quantize_int4(module: torch.nn.Module, group_size: int = _DEFAULT_GROUP) -> int
