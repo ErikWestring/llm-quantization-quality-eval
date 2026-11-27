@@ -72,8 +72,8 @@ The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.
 on the fly with a crude round-to-nearest scheme and scores it. That is a deliberate stress example,
 not a typical int4 result: real checkpoints (GPTQ, AutoRound) lose far less, as the table above
 shows. `results/demo/report.md`, made on an RTX 4090, prints this row for `rtn-int4`. A CPU run
-lands within a fraction of a percent (0.1909 mean KL here), because CPU and GPU kernels round
-in a different order:
+lands within a fraction of a percent of that mean KL, because CPU and GPU kernels round in a
+different order:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
