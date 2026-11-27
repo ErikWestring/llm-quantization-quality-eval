@@ -166,7 +166,7 @@ def test_gated_repo_is_refused_before_any_download(monkeypatch: pytest.MonkeyPat
         raise AssertionError("downloaded a gated repo")
 
     monkeypatch.setattr(hf_model, "snapshot_download", _boom)
-    with pytest.raises(GatedModel, match="manual"):
+    with pytest.raises(GatedModel, match=r"manual, licence page https://huggingface.co/org/closed"):
         check_gated("org/closed")
     with pytest.raises(GatedModel):
         _ = HfModel(Dtype.FP32, "cpu").load(ModelRef(repo_id="org/closed", revision=_SHA))

@@ -85,20 +85,28 @@ def resolve_revision(repo_id: str, revision: str | None) -> str:
     return sha
 
 
+def _gated_refusal(repo_id: str, flag: object) -> str:
+    """Accepting the licence does not help: the Hub flag is what is checked, not this user's access."""
+    return (
+        f"{repo_id} is gated on the Hub ({flag}, licence page https://huggingface.co/{repo_id}):"
+        + " qeval scores only ungated repos, so anyone can rerun a result without a token"
+    )
+
+
 def check_gated(repo_id: str) -> None:
-    """Raise GatedModel for a repo that needs a licence acceptance or token.
+    """Raise GatedModel for a repo the Hub marks as gated, whether or not this user has access.
 
     A repo that does not exist, is private, or cannot be reached raises ConfigError naming it."""
     try:
         gated = HfApi().model_info(repo_id).gated
     except GatedRepoError as error:
-        raise GatedModel(f"{repo_id} is gated; accept its terms by hand, then rerun") from error
+        raise GatedModel(_gated_refusal(repo_id, "access refused")) from error
     except RepositoryNotFoundError as error:
         raise ConfigError(f"{repo_id}: no such repo, or it is private") from error
     except (HTTPError, OSError) as error:
         raise ConfigError(f"{repo_id}: the Hub could not be read ({error})") from error
     if gated:
-        raise GatedModel(f"{repo_id} is gated ({gated}); accept its terms by hand, then rerun")
+        raise GatedModel(_gated_refusal(repo_id, gated))
 
 
 # Tensors of the vision and audio towers: qeval scores text, so they count in neither size nor weights.

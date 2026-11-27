@@ -34,7 +34,7 @@ Pinning makes a result rerunnable only while the repository exists and its pinne
 
 **Negative:**
 - A new quant must be built and published elsewhere first.
-- A gated checkpoint stops `qeval smoke` and `qeval run-all` with a one-line `GatedModel` error (`<repo> is gated (<flag>); accept its terms by hand, then rerun`, `adapters/hf_model.py`, raised before any model loads), and stops `qeval run` and `qeval demo` with the same error when the model is loaded, before its weights are downloaded. Gemma- and Llama-class gated bases are excluded until then. How many of the wanted checkpoints this excludes is not counted.
+- A gated checkpoint stops `qeval smoke` and `qeval run-all` with a one-line `GatedModel` error that names the licence page and says gated repos are out of scope (raised before any model loads; accepting the licence does not lift it), and stops `qeval run` and `qeval demo` with the same error when the model is loaded, before its weights are downloaded. Gemma- and Llama-class gated bases are excluded until then. How many of the wanted checkpoints this excludes is not counted.
 - Every pin in `configs/*.toml` is maintained by hand. There is no pre-run check that a pin still resolves: a force-rewritten or missing SHA is found only when the weights are downloaded (`snapshot_download`), and the recovery is to re-pin the config to a new SHA and rerun. The code sets no offline flag, mirror or cache path, so the default Hugging Face cache is the only thing that can help a machine that already holds that commit.
 - A repository that disappears makes its row unreproducible, which defeats the goal of this ADR; the row stays but no one can rerun it.
 - its row would not be reproducible by others.
