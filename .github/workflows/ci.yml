@@ -55,6 +55,8 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --extra dev
       - run: make publish-check
+        env:
+          GH_TOKEN: ${{ github.token }}
   package:
     # The wheel and sdist build, the wheel holds only the package, and a fresh install runs the CLI.
     runs-on: ubuntu-latest
