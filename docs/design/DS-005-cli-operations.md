@@ -1,6 +1,6 @@
 ---
 ds_id: DS-005
-status: Approved
+status: Needs-Re-Approval
 implements: PRD-005
 requirement_mappings:
   - {ref: "PRD-005 AC-1.1", design_sections: ["DS-005 Sec 3"], component: "DS-005 C-1"}
@@ -55,6 +55,7 @@ components:
 interfaces:
   - {name: Typer commands, kind: functions, signature: "cli/main.py: run, run-all, smoke, demo, list, report return None and signal failure by typer.Exit(1); exit 0 on success, 1 on a recognized failure, 2 on unusable arguments (Click)"}
   - {name: prepare_dirs and check_repo_access, kind: functions, signature: "app/wiring.py (out_dir | None, cache_root) and :40 (repo_id); raise ConfigError or GatedModel naming the folder or model"}
+  - {name: pick_device and describe_gpu, kind: functions, signature: "app/wiring.py, no arguments; 'cuda' or 'cpu', and the dry run's one GPU line; raise GpuUnusable naming the fix when a GPU is present but unusable"}
 data_models: []
 decisions:
   - id: DSN-2
@@ -84,7 +85,8 @@ decisions:
     trade_offs: "an unrecognized failure is never hidden; FAILED.md (written by run_and_write on any Exception, adapters/report.py) keeps the trace for run; the suite path logs via _LOG.exception and writes no note itself"
 failure_modes:
   - {interface: prepare_dirs, trigger: "output or cache folder not writable", detection: "ensure_writable_dir (preflight.py) before any model work", behaviour: "ConfigError, status 1 and one error line naming the folder", blast_radius: "that command"}
-  - {interface: check_gated, trigger: "Hub unreachable or repo missing", detection: "the library raises and nothing handles it (HfApi().model_info, adapters/hf_model.py); the exact exception class depends on the huggingface_hub version", behaviour: "a library exception outside PipelineError, so a traceback and not one line", blast_radius: "that command"}
+  - {interface: check_gated, trigger: "Hub unreachable or repo missing", detection: "the Hub lookup fails (adapters/hf_model.py)", behaviour: "ConfigError, status 1 and one line naming the repo", blast_radius: "that command"}
+  - {interface: pick_device, trigger: "a GPU is present but unusable (driver older than R580, torch not built for CUDA 13 or unable to reach the card, compute capability below 7.5, a failed first kernel)", detection: "check_gpu (adapters/platform/gpu_check.py) when the context is built, and in the run and run-all dry runs, before any download", behaviour: "GpuUnusable, status 1 and one line naming the fix; no GPU, or every GPU hidden by CUDA_VISIBLE_DEVICES, runs on the CPU", blast_radius: "that command"}
   - {interface: check_repo_access, trigger: "a gated model named", detection: "early in smoke and run-all (app/smoke.py); at model load in run and demo (adapters/hf_model.py)", behaviour: "GatedModel, status 1 and one line", blast_radius: "that command"}
   - {interface: run_suite, trigger: "one configuration of a suite fails with PipelineError, ValueError, OSError or RuntimeError", detection: "except at app/run_all.py", behaviour: "logged, next configuration runs; the index is written and SuiteFailed (exit 1) names the failures", blast_radius: "that configuration"}
   - {interface: run_suite, trigger: "any other exception (AC-3.8)", detection: "uncaught", behaviour: "suite aborts; no index is written", blast_radius: "the suite"}
@@ -152,6 +154,7 @@ flowchart LR
 |---|---|---|
 | Typer commands | functions | arguments in; None out, typer.Exit(1) on a recognized failure (PipelineError subclasses, core/platform/errors.py), Click exit 2 on bad arguments |
 | prepare_dirs, check_repo_access | functions | folders or repo id in; ConfigError or GatedModel naming it |
+| pick_device, describe_gpu | functions | nothing in; device or GPU line out; GpuUnusable naming the fix |
 
 ## 5. Decisions
 
@@ -166,7 +169,8 @@ DSN-4 failure exit: Pick status 1 with one line for recognized errors because us
 |---|---|---|---|---|
 | prepare_dirs | unwritable folder | ensure_writable_dir | status 1, one error line | that command |
 | check_repo_access | gated model | early in smoke and run-all, at load in run and demo (a gated quant of `run` is found after the whole reference stage) | status 1, one error line | that command |
-| check_gated | Hub unreachable or repo missing | the library raises; no handler around HfApi().model_info | a traceback, not one line | that command |
+| check_gated | Hub unreachable or repo missing | the Hub lookup fails | status 1, one error line | that command |
+| pick_device | GPU present but unusable | check_gpu before any download, also in dry runs | status 1, one line naming the fix | that command |
 | run_suite | a configuration fails with PipelineError (ConfigError included), ValueError, OSError or RuntimeError | caught exceptions (run_all.py) | logged, continue, SuiteFailed at the end | that configuration |
 | run_suite | uncaught exception (AC-3.8) | none | suite aborts, no index | the suite |
 | run_suite | a configuration of a suite of three, two of which fail (AC-3.7) | except at run_all.py | SuiteFailed (exit 1) names both and the count, "2 of 3" (run_all.py) | those configurations |
