@@ -135,7 +135,7 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 | `FAILED.md` | written instead of a report when a run dies: what failed and the traceback |
 | `env.json` | library versions and hardware |
 | `kl_<corpus>.png` | KL per quant against the noise floor |
-| `layers.png`, `heatmap.png` | per-layer swap KL and one error map of all quants, GDN and full-attention layers apart |
+| `layers.png`, `heatmap.png` | per-layer local error, and one error map of all quants with GDN and full-attention layers apart; the per-layer swap KL is in `layers.md` |
 
 `run-all` also writes `results/INDEX.md` next to the run folders: one line per run that holds a report.
 
@@ -194,7 +194,7 @@ another quant later does not load the BF16 model again.
 ## Results
 
 The shipped configs are runnable examples. Each one was run once end to end;
-its output is in `results/<config>/` (`report.md`, `results.json`, per-layer views, `env.json`).
+its output is in `results/<config>/`, or `results/demo/` for `demo-cpu` (`report.md`, `results.json`, per-layer views, `env.json`).
 Every quant gets its own row against the BF16 reference, with a confidence interval and a
 "within noise" or "above noise" label. The report never compares quants with one another.
 
