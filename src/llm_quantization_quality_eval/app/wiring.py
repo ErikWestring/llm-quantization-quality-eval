@@ -98,16 +98,17 @@ def describe_gpu() -> str:
     )
 
 
-def check_resources(config: RunConfig) -> list[str]:
+def check_resources(config: RunConfig, dry_run: bool = False) -> list[str]:
     """Before any download: disk, GPU memory and RAM against the recipe's measured need.
 
-    Raises ResourceShortfall when the run could never finish; a shortfall the run can outlast
-    (a busy card, RAM in use) is logged as a warning. Returns one line per resource."""
+    Raises ResourceShortfall when the run could never finish, except in a dry run, which reports
+    it; a shortfall the run can outlast (a busy card, RAM in use) is logged as a warning. Returns
+    one line per resource."""
     device = "cpu" if check_gpu() is None else "cuda"
     refs = [config.reference, *(q.model for q in config.quants)]
-    lines = check_room(config.hardware, refs, device)
+    lines = check_room(config.hardware, refs, device, refuse=not dry_run)
     for line in lines:
-        if line.short:
+        if line.short or line.fatal:
             _LOG.warning("%s: %s", config.name, line.text)
     return [line.text for line in lines]
 

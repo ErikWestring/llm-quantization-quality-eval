@@ -147,6 +147,19 @@ def test_small_card_refuses_and_names_the_gap(
         _ = check_room(_NEED, [_REF], "cuda", tmp_path)
 
 
+def test_dry_run_reports_every_fatal_shortfall_instead_of_refusing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _machine(monkeypatch, disk_free=5 * GIB, download=8 * GIB, vram=(8 * GIB, 8 * GIB))
+    disk, vram, _ = check_room(_NEED, [_REF], "cuda", tmp_path, refuse=False)
+    assert disk.fatal
+    assert "3.0 GiB short" in disk.text
+    assert vram.fatal
+    assert "4.0 GiB short" in vram.text
+    with pytest.raises(ResourceShortfall, match=r"disk: .*; vram: "):
+        _ = check_room(_NEED, [_REF], "cuda", tmp_path)
+
+
 def test_busy_card_and_low_ram_only_warn(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _machine(monkeypatch, vram=(2 * GIB, 24 * GIB), ram=15 * GIB)
     _, vram, ram = check_room(_NEED, [_REF], "cuda", tmp_path)
@@ -169,15 +182,29 @@ def test_wiring_logs_the_short_lines_and_returns_every_text(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     config = make_config(("q-small",)).model_copy(update={"hardware": _NEED})
-    seen: list[tuple[HardwareNeed | None, int, str]] = []
+    seen: list[tuple[HardwareNeed | None, int, str, bool]] = []
 
-    def room(need: HardwareNeed | None, refs: list[ModelRef], device: str) -> list[RoomLine]:
-        seen.append((need, len(refs), device))
-        return [RoomLine("disk: ok"), RoomLine("ram: tight", short=True)]
+    def room(
+        need: HardwareNeed | None, refs: list[ModelRef], device: str, *, refuse: bool
+    ) -> list[RoomLine]:
+        seen.append((need, len(refs), device, refuse))
+        return [
+            RoomLine("disk: full", fatal=True),
+            RoomLine("vram: ok"),
+            RoomLine("ram: tight", short=True),
+        ]
 
     monkeypatch.setattr(wiring, "check_gpu", lambda: None)
     monkeypatch.setattr(wiring, "check_room", room)
     with caplog.at_level(logging.WARNING):
-        assert wiring.check_resources(config) == ["disk: ok", "ram: tight"]
-    assert seen == [(_NEED, 2, "cpu")]
-    assert [r.getMessage() for r in caplog.records] == [f"{config.name}: ram: tight"]
+        assert wiring.check_resources(config, dry_run=True) == [
+            "disk: full",
+            "vram: ok",
+            "ram: tight",
+        ]
+    _ = wiring.check_resources(config)
+    assert seen == [(_NEED, 2, "cpu", False), (_NEED, 2, "cpu", True)]
+    assert [r.getMessage() for r in caplog.records][:2] == [
+        f"{config.name}: disk: full",
+        f"{config.name}: ram: tight",
+    ]

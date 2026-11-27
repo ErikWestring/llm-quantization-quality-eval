@@ -52,7 +52,7 @@ def patch_ports(monkeypatch: pytest.MonkeyPatch, world: RunWorld, toml: Path) ->
     monkeypatch.setattr(cli, "load_config", lambda _path: world.config)
     monkeypatch.setattr(cli, "build_context", context)
     monkeypatch.setattr(cli, "check_repo_access", lambda _repo: None)
-    monkeypatch.setattr(cli, "check_resources", lambda _config: [])
+    monkeypatch.setattr(cli, "check_resources", lambda _config, dry_run=False: [])
 
 
 def invoke(toml: Path, out: Path, cache: Path, *extra: str) -> Result:

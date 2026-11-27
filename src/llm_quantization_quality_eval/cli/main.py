@@ -199,7 +199,7 @@ def run_cmd(
             prepare_dirs(out, cache)
         config = load_config(config_path)
         check_repos(config, check_repo_access)
-        room = check_resources(config)
+        room = check_resources(config, dry_run)
         if dry_run:
             typer.echo(describe_gpu())
             typer.echo("\n".join(room))
@@ -228,7 +228,7 @@ def run_all_cmd(
             typer.echo(describe_gpu())
             for config in configs:
                 check_repos(config, check_repo_access)
-                typer.echo("\n".join(check_resources(config)))
+                typer.echo("\n".join(check_resources(config, dry_run=True)))
                 typer.echo(render_plan(config))
             return
         for config in configs:

@@ -40,7 +40,7 @@ llm_quantization_quality_eval.adapters.platform.preflight.def verify_written(dir
 llm_quantization_quality_eval.adapters.platform.resources.GIB
 llm_quantization_quality_eval.adapters.platform.resources.class RoomLine
 llm_quantization_quality_eval.adapters.platform.resources.def available_ram_bytes(meminfo: Path = _MEMINFO) -> int
-llm_quantization_quality_eval.adapters.platform.resources.def check_room(need: HardwareNeed | None, refs: Sequence[ModelRef], device: str, hub_cache: Path | None = None) -> list[RoomLine]
+llm_quantization_quality_eval.adapters.platform.resources.def check_room(need: HardwareNeed | None, refs: Sequence[ModelRef], device: str, hub_cache: Path | None = None, refuse: bool = True) -> list[RoomLine]
 llm_quantization_quality_eval.adapters.platform.resources.def download_bytes(refs: Sequence[ModelRef]) -> int
 llm_quantization_quality_eval.adapters.quantize.chunked_head.CHUNK_POSITIONS
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def chunked_full_kl(model: torch.nn.Module, teacher: torch.Tensor, student: torch.Tensor) -> torch.Tensor
@@ -120,7 +120,7 @@ llm_quantization_quality_eval.app.summary.def headline_of_run(run_dir: Path) -> 
 llm_quantization_quality_eval.app.wiring.def build_context(config: RunConfig, cache_root: Path, layer_views: bool = False) -> RunContext
 llm_quantization_quality_eval.app.wiring.def build_suite_context(configs: Sequence[RunConfig], cache_root: Path, layer_views: bool = False) -> RunContext
 llm_quantization_quality_eval.app.wiring.def check_repo_access(repo_id: str) -> None
-llm_quantization_quality_eval.app.wiring.def check_resources(config: RunConfig) -> list[str]
+llm_quantization_quality_eval.app.wiring.def check_resources(config: RunConfig, dry_run: bool = False) -> list[str]
 llm_quantization_quality_eval.app.wiring.def describe_gpu() -> str
 llm_quantization_quality_eval.app.wiring.load_config
 llm_quantization_quality_eval.app.wiring.load_results

@@ -1,8 +1,8 @@
 """Does this machine have the room a recipe measured? Asked once, before any model is downloaded.
 
 A recipe's `[hardware]` table holds the peak GPU memory and host RAM of a real run. Two shortfalls
-refuse the run, because it could never finish: a card whose total memory is below the need, and a
-disk without room for the snapshots still to download. Two only warn: free GPU memory below the need
+refuse the run (a dry run only reports them), because it could never finish: a card whose total
+memory is below the need, and a disk without room for the snapshots still to download. Two only warn: free GPU memory below the need
 (a shared card frees up as other jobs end, and the run waits for it on out-of-memory) and available
 RAM below the measured peak (part of that peak is page cache the kernel can reclaim)."""
 
@@ -27,10 +27,12 @@ _CPU_WAY_OUT = "or run the CPU demo, `qeval demo`"
 
 @dataclass(frozen=True)
 class RoomLine:
-    """One resource as a dry run prints it; `short` marks a shortfall that only warns."""
+    """One resource as a dry run prints it: `short` marks a shortfall that only warns, `fatal` one
+    that stops a real run."""
 
     text: str
     short: bool = False
+    fatal: bool = False
 
 
 def _gib(n_bytes: float) -> str:
@@ -87,10 +89,11 @@ def _existing(path: Path) -> Path:
 def _check_disk(download: int, hub_cache: Path) -> RoomLine:
     free = shutil.disk_usage(_existing(hub_cache)).free
     if free < download:
-        raise ResourceShortfall(
-            f"the Hub cache {hub_cache} has {_gib(free)} free; this run downloads"
+        return RoomLine(
+            f"disk: the Hub cache {hub_cache} has {_gib(free)} free; this run downloads"
             + f" {_gib(download)}, {_gib(download - free)} short: free disk there, or point"
-            + " HF_HUB_CACHE at a disk with room"
+            + " HF_HUB_CACHE at a disk with room",
+            fatal=True,
         )
     return RoomLine(f"disk: {_gib(download)} to download into {hub_cache}, {_gib(free)} free")
 
@@ -103,9 +106,10 @@ def _check_vram(need_gib: float, device: str) -> RoomLine:
     free, total = torch.cuda.mem_get_info()
     need = need_gib * GIB
     if total < need:
-        raise ResourceShortfall(
-            f"the GPU has {_gib(total)} in total; this recipe peaked at {need_gib:.1f} GiB,"
-            + f" {_gib(need - total)} short: use a GPU with more memory, {_CPU_WAY_OUT}"
+        return RoomLine(
+            f"vram: the GPU has {_gib(total)} in total; this recipe peaked at {need_gib:.1f} GiB,"
+            + f" {_gib(need - total)} short: use a GPU with more memory, {_CPU_WAY_OUT}",
+            fatal=True,
         )
     line = f"vram: {_gib(free)} free of {_gib(total)}, the recipe peaked at {need_gib:.1f} GiB"
     if free >= need:
@@ -134,17 +138,21 @@ def check_room(
     refs: Sequence[ModelRef],
     device: str,
     hub_cache: Path | None = None,
+    refuse: bool = True,
 ) -> list[RoomLine]:
     """Disk always; GPU memory and RAM against the recipe's measured need when it declares one.
 
-    Raises ResourceShortfall for a shortfall the run cannot outwait; the rest come back as lines."""
+    With `refuse`, a shortfall the run cannot outwait raises ResourceShortfall; without it (a dry
+    run) that shortfall comes back as a `fatal` line next to the others."""
     if hub_cache is None:
         hub_cache = Path(constants.HF_HUB_CACHE)
     lines = [_check_disk(download_bytes(refs), hub_cache)]
-    if need is None:
-        return lines
-    return [
-        *lines,
-        _check_vram(need.vram_gib, device),
-        _check_ram(need.ram_gib, available_ram_bytes()),
-    ]
+    if need is not None:
+        lines += [
+            _check_vram(need.vram_gib, device),
+            _check_ram(need.ram_gib, available_ram_bytes()),
+        ]
+    fatal = [line.text for line in lines if line.fatal]
+    if refuse and fatal:
+        raise ResourceShortfall("; ".join(fatal))
+    return lines
