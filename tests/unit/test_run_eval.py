@@ -1,5 +1,6 @@
 """run_eval end to end on fake ports: no network, no model, but the real cache, scoring and statistics."""
 
+from importlib.metadata import version
 from pathlib import Path
 from typing import override
 
@@ -168,10 +169,11 @@ def test_the_software_stack_is_part_of_the_teacher_identity() -> None:
     assert old.model_hash != new.model_hash
 
 
-def test_the_stack_names_the_libraries_and_the_device() -> None:
+def test_the_stack_names_qeval_the_libraries_and_the_device() -> None:
     loaded = FakeModels().load(make_config(("q-small",)).reference)
     stack = _stack(loaded)
-    assert stack.startswith(f"torch={torch.__version__},transformers=")
+    qeval = version("llm-quantization-quality-eval")
+    assert stack.startswith(f"qeval={qeval},torch={torch.__version__},transformers=")
     assert stack.endswith(",device=cpu")
 
 

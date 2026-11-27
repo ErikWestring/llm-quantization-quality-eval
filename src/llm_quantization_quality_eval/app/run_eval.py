@@ -77,6 +77,7 @@ __all__ = [
 LayerMeasure = Callable[[LoadedModel, QuantSpec, LoadedModel], LayerDiff | None]
 
 _LOG = logging.getLogger(__name__)
+_DISTRIBUTION = "llm-quantization-quality-eval"
 # The cache stores float32 log-probs, so a KL below this cannot be told from zero. A re-run of a
 # deterministic reference scores exactly 0; the floor never goes under this resolution.
 FLOOR_RESOLUTION_NATS = 1e-7
@@ -106,11 +107,15 @@ def _stack(model: LoadedModel) -> str:
     """The software and device the model runs on: a cache built on another stack is other numbers.
 
     torch and transformers upgrades change kernels, and a CPU build differs from a GPU one; reusing
-    such a cache would report that drift as the A/A noise floor."""
+    such a cache would report that drift as the A/A noise floor. So does a qeval release that
+    changes how log-probs are computed (the head's chunking, say)."""
     param = next(model.module.parameters(), None)
     device = param.device if param is not None else torch.device("cpu")
     where = torch.cuda.get_device_name(device) if device.type == "cuda" else device.type
-    return f"torch={torch.__version__},transformers={version('transformers')},device={where}"
+    return (
+        f"qeval={version(_DISTRIBUTION)},torch={torch.__version__},"
+        + f"transformers={version('transformers')},device={where}"
+    )
 
 
 def _identity(config: RunConfig, corpus: CorpusRef, stack: str) -> TeacherIdentity:
