@@ -162,15 +162,12 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "S", "T20", "PGH", "PL", "ERA"]
 ignore = [
-    "S311",  # seeded sampling, never a secret
     "S603",  # subprocess calls pass an argv list of fixed tools, never a shell string
-    "S607",  # git, nvidia-smi and the like are resolved on PATH on purpose
-    "S105",  # "PASS"/"FAIL" verdict enum values, not passwords
     "E501",  # ruff format owns line length; long strings and comments stay whole
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"{tests,scripts,examples}/**" = ["S", "T201", "PLR0912", "PLR0913", "PLR0915", "PLR2004"]
+"{tests,scripts,examples}/**" = ["S", "T201", "PLR0913", "PLR2004"]
 
 [tool.basedpyright]
 venvPath = "."
@@ -215,7 +212,6 @@ reportUnknownArgumentType = false
 [[tool.basedpyright.executionEnvironments]]
 root = "tests"
 extraPaths = ["src", "scripts"]
-reportUnknownParameterType = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
 reportUnknownArgumentType = false
