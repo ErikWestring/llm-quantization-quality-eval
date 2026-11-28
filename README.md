@@ -10,18 +10,18 @@
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
-| **Compare quants from Hugging Face** and pick the one that stays closest | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
+| **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
 | **Tell a real gap from noise** | nothing extra | a noise floor of 0.0010, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
 | **Let others repeat the run** | a config with pinned revisions | `results.json`, an environment record and a report that rebuilds without a GPU |
 
-It does not quantize models, measure speed or score task accuracy. KL measures how far a quant drifted from the reference, not whether its answers are right.
+KL measures how far a quant drifted from the reference, not whether its answers are right.
 
 <p align="center"><img src="docs/assets/hero.png" alt="Mean KL and top-1 agreement per quant against the noise floor, and the KL cost of each decoder layer, Qwen3.5-4B" width="100%"></p>
 
 *How to read it:* top left, mean KL per corpus (log scale, lower is better); a point above the
-dashed noise floor is a real change, not noise. Top right, top-1 agreement (higher is better).
+dashed noise floor is a real change, not noise. Top right, top-1 agreement.
 Bottom, each point quantizes one decoder layer alone, so the tall points are the layers worth
 keeping in higher precision.
 
@@ -82,9 +82,7 @@ different order:
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
 The demo reports no size: the int4 rounding happens in memory and no checkpoint is written, so
-there is no file to measure. For the real checkpoints in the Results section, size and
-"bits/weight" count the text model only: a vision or audio tower is left out of both sides.
-Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
+there is no file to measure. Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight
 count (read from the safetensors headers). It includes scales and the tensors a checkpoint keeps
 in 16-bit, such as embeddings, so it sits above the nominal width and differs between tools.
 
@@ -135,7 +133,7 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 | `FAILED.md` | written instead of a report when a run dies: what failed and the traceback |
 | `env.json` | library versions and hardware |
 | `kl_<corpus>.png` | KL per quant against the noise floor |
-| `layers.png`, `heatmap.png` | per-layer swap KL and one error map of all quants, GDN and full-attention layers apart |
+| `layers.png`, `heatmap.png` | per-layer local error, and one error map of all quants with GDN and full-attention layers apart; the per-layer swap KL is in `layers.md` |
 
 `run-all` also writes `results/INDEX.md` next to the run folders: one line per run that holds a report.
 
@@ -194,7 +192,7 @@ another quant later does not load the BF16 model again.
 ## Results
 
 The shipped configs are runnable examples. Each one was run once end to end;
-its output is in `results/<config>/` (`report.md`, `results.json`, per-layer views, `env.json`).
+its output is in `results/<config>/`, or `results/demo/` for `demo-cpu` (`report.md`, `results.json`, per-layer views, `env.json`).
 Every quant gets its own row against the BF16 reference, with a confidence interval and a
 "within noise" or "above noise" label. The report never compares quants with one another.
 
