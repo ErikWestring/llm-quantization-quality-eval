@@ -10,7 +10,7 @@ from llm_quantization_quality_eval.app import wiring
 
 
 @pytest.fixture(autouse=True)
-def _no_gpu_outside_gpu_tests(
+def no_gpu_outside_gpu_tests(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if request.node.get_closest_marker("gpu") is None:
@@ -18,7 +18,7 @@ def _no_gpu_outside_gpu_tests(
 
 
 @pytest.fixture(autouse=True)
-def _no_hub_sizes_outside_slow_tests(
+def no_hub_sizes_outside_slow_tests(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Fake repos have no Hub metadata: the disk preflight sees nothing to download.

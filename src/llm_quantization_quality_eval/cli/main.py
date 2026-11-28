@@ -109,7 +109,7 @@ def _show_version(is_requested: bool) -> None:
 
 
 @app.callback()
-def _main(
+def main_callback(
     log_level: Annotated[
         _LogLevel, typer.Option(case_sensitive=False, help="Log verbosity.")
     ] = _LogLevel.INFO,

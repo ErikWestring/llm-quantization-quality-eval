@@ -16,7 +16,7 @@ _RUNNER = CliRunner(env={"COLUMNS": "400", "NO_COLOR": "1"})
 
 
 @pytest.fixture(autouse=True)
-def _no_hub(monkeypatch: pytest.MonkeyPatch) -> None:
+def no_hub(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "check_repo_access", lambda _repo: None)
 
 
