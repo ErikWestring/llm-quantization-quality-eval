@@ -22,7 +22,7 @@ __all__ = [
     "results_json_schema",
 ]
 
-RESULTS_SCHEMA_VERSION = 4
+RESULTS_SCHEMA_VERSION = 5
 
 
 class Interval(Frozen):
@@ -40,10 +40,11 @@ class Interval(Frozen):
 
 
 class ExactCheck(Frozen):
-    """Mean KL over the first `windows` windows, measured two ways against a full-vocabulary trace.
+    """Mean KL over `windows` windows, measured two ways against a full-vocabulary trace.
 
-    `full_kl` is the exact KL over every token; `topk_kl` is the run's top-k + tail estimate on the same
-    windows, a lower bound on it. `full_kl - topk_kl` is what the top-k approximation leaves out."""
+    `full_kl` is the exact KL over every token; `topk_kl` is the top-k + tail estimate on the same
+    windows, a lower bound on it. `full_kl - topk_kl` is what the top-k approximation leaves out.
+    Under `KlMethod.FULL` it covers every window; under `KlMethod.TOPK` the first `exact_windows`."""
 
     windows: int
     full_kl: float

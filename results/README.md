@@ -7,7 +7,7 @@ Each folder is one run, named after its configuration. `qeval run-all` also writ
 | file | holds |
 | --- | --- |
 | `report.md` | The comparison: a table per corpus with confidence intervals, the noise floor, caveats and the environment. |
-| `results.json` | The full record behind the report, with `schema_version` 3. A report is rebuilt from it. |
+| `results.json` | The full record behind the report, with `schema_version` 5. A report is rebuilt from it. |
 | `per_window.parquet` | Every window's KL, top-1 agreement and NLL for each arm and corpus. |
 | `kl_<corpus>.png` | Mean KL per quant with its interval, one chart per corpus. |
 | `layers.md` | Per-module and layer-swap error tables, or the reason the layer views were not measured. |

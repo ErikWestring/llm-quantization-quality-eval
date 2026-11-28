@@ -9,9 +9,9 @@ Intervals: 95% BCa bootstrap, 10,000 resamples over windows, seed 0
 
 Noise floor (mean KL, reference vs itself), per corpus:
 
-- wikitext2: 0.010296 [0.008475, 0.012935]
-- c4: 0.011079 [0.008974, 0.014161]
-- python: 0.004944 [0.003318, 0.010716]
+- wikitext2: 0.010296 [0.008475, 0.012936]
+- c4: 0.011079 [0.008974, 0.014162]
+- python: 0.004944 [0.003318, 0.010717]
 
 ## wikitext2
 
@@ -23,7 +23,7 @@ Tail of the KL distribution and perplexity:
 
 | quant | median KL | p99 KL | p99.9 KL | max KL | delta token PPL [95% CI] | calibrated on eval data |
 | --- | --- | --- | --- | --- | --- | --- |
-| unsloth-bnb-4bit | 0.1392 | 3.9230 | 7.6389 | 19.0954 | -49.831 [-65.982, -34.996] | - |
+| unsloth-bnb-4bit | 0.1392 | 3.9230 | 7.6389 | 19.0954 | -49.833 [-65.988, -35.008] | - |
 
 ![mean KL](kl_wikitext2.png)
 
@@ -37,7 +37,7 @@ Tail of the KL distribution and perplexity:
 
 | quant | median KL | p99 KL | p99.9 KL | max KL | delta token PPL [95% CI] | calibrated on eval data |
 | --- | --- | --- | --- | --- | --- | --- |
-| unsloth-bnb-4bit | 0.1309 | 3.6970 | 7.6842 | 16.7257 | -186.579 [-215.729, -155.927] | - |
+| unsloth-bnb-4bit | 0.1309 | 3.6970 | 7.6842 | 16.7257 | -186.581 [-215.730, -155.927] | - |
 
 ![mean KL](kl_c4.png)
 
@@ -61,9 +61,9 @@ The run scores KL over the reference's top-k tokens plus one tail bucket, a lowe
 
 | quant | corpus | windows | top-k KL | exact KL | exact - top-k |
 | --- | --- | --- | --- | --- | --- |
-| unsloth-bnb-4bit | wikitext2 | 4 | 0.427181 | 0.434254 | 7.07e-03 |
-| unsloth-bnb-4bit | c4 | 4 | 0.449361 | 0.456136 | 6.77e-03 |
-| unsloth-bnb-4bit | python | 4 | 0.194442 | 0.197013 | 2.57e-03 |
+| unsloth-bnb-4bit | wikitext2 | 16 | 0.435895 | 0.442275 | 6.38e-03 |
+| unsloth-bnb-4bit | c4 | 16 | 0.417156 | 0.424551 | 7.40e-03 |
+| unsloth-bnb-4bit | python | 16 | 0.198659 | 0.201772 | 3.11e-03 |
 
 ## Caveats
 
@@ -71,4 +71,4 @@ The run scores KL over the reference's top-k tokens plus one tail bucket, a lowe
 
 ## Environment
 
-python 3.12.13, torch 2.14.0, transformers 5.17.0, gpu NVIDIA GeForce RTX 4090, git 24cf1a62bd404a464060b1ede53be26d691e5463
+python 3.12.13, torch 2.14.0, transformers 5.17.0, gpu NVIDIA GeForce RTX 4090, git 61651bcbd632bd93d9c90d2daf660ae97674b45e

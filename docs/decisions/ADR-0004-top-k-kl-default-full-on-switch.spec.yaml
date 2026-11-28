@@ -1,0 +1,13 @@
+adr_id: ADR-0004
+status: accepted
+deciders: [maintainers]
+reversibility: type-2
+implements: PRD-002
+downstream_targets: [DS-002 C-2, DS-002 DSN-5]
+supersedes: null
+superseded_by: null
+related: [ADR-0001, ADR-0002]
+resolves: []
+amends: [ADR-0001]
+decided_by: [CDBT-2009]
+tags: [metric]

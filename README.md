@@ -36,15 +36,20 @@ every number below:
 - **Noise floor**: the KL of the BF16 model against itself at another batch size. A quant within it
   cannot be told apart from the reference; "8.2x" means 8.2 times that floor.
 - **95% CI**: the range the mean falls in when the text is resampled (a BCa bootstrap over windows).
+  Each corpus has 32 windows of 2,048 tokens, so the interval rests on 32 resampled units.
 
 **Qwen3.5-4B on wikitext2**, from `results/qwen3.5-4b/report.md` (noise floor 0.0010, bits/weight
 column left out). GPTQ moves the model 52.8x more than noise does:
 
-| quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
-| --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 6.86 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] |
-| gptq-w4a16 | 4.52 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] |
-| autoround-int4 | 3.65 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.920] |
+| quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] | top-k gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| fp8-dynamic | 6.86 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] | 7.6% |
+| gptq-w4a16 | 4.52 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] | 9.6% |
+| autoround-int4 | 3.65 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.921] | 8.8% |
+
+"top-k gap" is how much lower the headline top-64 KL is than the full-vocabulary KL, as a share of
+the full value, on the first 16 of the 32 windows. Across all 12 quant and corpus rows of the three
+recipes it is 1.4% to 13.5%, and the order of the quants by KL is the same either way.
 
 ## Quickstart
 
@@ -104,9 +109,10 @@ The headline table above shows the first three items; the rest come from the sam
 - **Per-layer damage**: for FP8, the attention blocks of layers 15 and 11 have the largest local
   error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap.png`
   shows all layers.
+- **KL method**: the default `kl_method = "topk"` keeps the reference's top 128 tokens plus one bucket for the rest, a lower bound on the full KL that keeps the quant order. `kl_method = "full"` is the exact full-vocabulary KL (about 64 GB of scratch disk per corpus). The numbers in this README were measured with top 64 and are being regenerated at 128.
 - **Exact-versus-top-k check**: the cache keeps 64 probabilities per position, so KL is a lower
-  bound. On the first 4 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.062369 against
-  0.055732 from the top 64, and the report prints both.
+  bound. On the first 16 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.059454 against
+  0.053769 from the top 64 (a 9.6% gap), and the report prints both.
 - **Perplexity change**, as a secondary number.
 
 ![Per-layer error, Qwen3.5-4B](results/qwen3.5-4b/layers.png)

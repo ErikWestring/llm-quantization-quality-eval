@@ -69,8 +69,8 @@ The plan `--dry-run` prints for `qwen3.5-4b.toml` (the per-request HTTP log line
 gpu: NVIDIA GeForce RTX 4090, compute capability 8.9, driver 595.91.07, CUDA 13.0, bf16 native
 run: qwen3.5-4b
 reference: Qwen/Qwen3.5-4B@851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
-protocol: 65536 tokens per corpus = 32 windows of 2048, top-64, bf16, seed 0
-exact KL: full-vocabulary check on the first 4 windows
+protocol: 65536 tokens per corpus = 32 windows of 2048, top-128, bf16, seed 0
+exact KL: full-vocabulary check on the first 16 windows
 quants (3):
   fp8-dynamic: RedHatAI/Qwen3.5-4B-FP8-dynamic@397b7ba47a99b3221ebfc0cfc5a279118cb733ad
   gptq-w4a16: RedHatAI/Qwen3.5-4B-quantized.w4a16@7a613872f394578b0b52b683ff4ac47516b4bcaf
@@ -103,10 +103,10 @@ revision = "<full 40-character commit hash>"
 ctx = 2048          # window length in tokens
 stride = 2048       # equal to ctx means no overlap
 tokens = 65536      # tokens scored per corpus
-top_k = 64          # the KL is computed on the reference's top-k tokens plus a tail bucket
+top_k = 128          # the KL is computed on the reference's top-k tokens plus a tail bucket
 dtype = "bf16"      # one dtype for every model in the recipe
 seed = 0
-exact_windows = 4   # windows also scored with the full vocabulary, to measure the top-k gap
+exact_windows = 16  # windows also scored with the full vocabulary, to measure the top-k gap
 
 [[quants]]
 name = "my-quant"
@@ -135,7 +135,7 @@ Adding a second quant, or keeping more of the distribution, is a small diff:
 
 ```diff
  [protocol]
--top_k = 64
+-top_k = 128
 +top_k = 128
 
 +[[quants]]

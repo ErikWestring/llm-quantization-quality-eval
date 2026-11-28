@@ -18,6 +18,7 @@ __all__ = [
     "EvalProtocol",
     "Frozen",
     "HardwareNeed",
+    "KlMethod",
     "ModelRef",
     "QuantSpec",
     "RunConfig",
@@ -57,6 +58,18 @@ class CorpusName(StrEnum):
     PYTHON = "python"
 
 
+class KlMethod(StrEnum):
+    """How each token's KL(P||Q) is computed.
+
+    TOPK (default) sums over the reference's top_k tokens plus one tail bucket: a lower bound on
+    FULL that keeps the ranking of builds, cheap enough for any recipe.
+    FULL sums over the whole vocabulary, the textbook definition (llama.cpp --kl-divergence); it
+    needs about 64 GB of scratch disk per corpus."""
+
+    FULL = "full"
+    TOPK = "topk"
+
+
 class EvalProtocol(Frozen):
     ctx: int
     stride: int
@@ -66,6 +79,7 @@ class EvalProtocol(Frozen):
     seed: int
     # windows per corpus that also get a full-vocabulary reference trace and an exact-KL check (0 = off)
     exact_windows: int = 0
+    kl_method: KlMethod = KlMethod.TOPK
 
     @model_validator(mode="after")
     def _positive_and_fitting(self) -> Self:

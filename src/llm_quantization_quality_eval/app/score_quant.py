@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 import numpy as np
 import torch
@@ -19,20 +20,68 @@ from llm_quantization_quality_eval.core.stats import (
     times_floor,
 )
 
-__all__ = ["WindowScores", "corpus_score", "interval", "score_windows"]
+__all__ = [
+    "TopkTeacher",
+    "WindowKl",
+    "WindowScores",
+    "WindowTeacher",
+    "corpus_score",
+    "interval",
+    "score_windows",
+]
 
 _P99, _P999 = 0.99, 0.999
 
 
 @dataclass(frozen=True)
+class WindowKl:
+    """One window scored against the reference: per-token KL (float64 [T]), top-1 agreement
+    (bool [T]) and, when the teacher holds the full trace, the top-k estimate's window mean."""
+
+    kl: torch.Tensor
+    agree: torch.Tensor
+    topk_kl: float | None
+
+
+class WindowTeacher(Protocol):
+    """The reference side of the KL, one window at a time (top-k cache or full-vocabulary trace)."""
+
+    @property
+    def windows(self) -> int: ...
+
+    def score(self, index: int, window: torch.Tensor, student_logprobs: torch.Tensor) -> WindowKl:
+        """KL(reference || student) per position of window `index`, whose token ids are `window`."""
+        ...
+
+
+@dataclass(frozen=True)
+class TopkTeacher:
+    """The `KlMethod.TOPK` teacher: the reference's cached top-k log-probs plus one tail bucket."""
+
+    cached: Sequence[CachedPosition]
+
+    @property
+    def windows(self) -> int:
+        return len(self.cached)
+
+    def score(self, index: int, window: torch.Tensor, student_logprobs: torch.Tensor) -> WindowKl:
+        del window  # the cache was checked against the token ids when it was loaded
+        kl, agree = topk_kl(self.cached[index], student_logprobs)
+        return WindowKl(kl.double(), agree, None)
+
+
+@dataclass(frozen=True)
 class WindowScores:
-    """Per-window means (one entry per window) plus every token's KL for the tail quantiles."""
+    """Per-window means (one entry per window) plus every token's KL for the tail quantiles.
+
+    `topk_kl` holds the top-k estimate's per-window means when the KL itself is full-vocabulary."""
 
     kl: NDArray[np.float64]
     top1: NDArray[np.float64]
     nll: NDArray[np.float64]
     token_kl: torch.Tensor
     vocab: int  # width of the model's log-probabilities; an arm must match the reference's
+    topk_kl: NDArray[np.float64] | None = None
 
 
 def interval(ci: MeanCi) -> Interval:
@@ -43,29 +92,28 @@ def score_windows(
     models: ModelPort,
     model: LoadedModel,
     windows: torch.Tensor,
-    teacher: Sequence[CachedPosition],
+    teacher: WindowTeacher,
     batch_size: int = 1,
 ) -> WindowScores:
-    """Forward every window through `model` and score it against the cached teacher positions."""
-    if len(teacher) != windows.shape[0]:
-        raise ValueError(f"{len(teacher)} cached prompts for {windows.shape[0]} windows")
-    kl_tokens: list[torch.Tensor] = []
-    top1: list[float] = []
+    """Forward every window through `model` and score it against the reference teacher."""
+    if teacher.windows != windows.shape[0]:
+        raise ValueError(f"the teacher covers {teacher.windows} windows, got {windows.shape[0]}")
+    scored: list[WindowKl] = []
     nll: list[float] = []
     vocab = 0
-    for window, cached in zip(windows, teacher, strict=True):
+    for index, window in enumerate(windows):
         logprobs = models.forward_logprobs(model, window, batch_size)
         vocab = logprobs.shape[-1]
-        kl, agree = topk_kl(cached, logprobs)
-        kl_tokens.append(kl.double())
-        top1.append(float(agree.double().mean()))
+        scored.append(teacher.score(index, window, logprobs))
         nll.append(float(token_nll(logprobs, window[1:]).mean()))
+    estimates = [s.topk_kl for s in scored]
     scores = WindowScores(
-        kl=np.array([float(k.mean()) for k in kl_tokens]),
-        top1=np.array(top1),
+        kl=np.array([float(s.kl.mean()) for s in scored]),
+        top1=np.array([float(s.agree.double().mean()) for s in scored]),
         nll=np.array(nll),
-        token_kl=torch.cat(kl_tokens),
+        token_kl=torch.cat([s.kl for s in scored]),
         vocab=vocab,
+        topk_kl=None if None in estimates else np.array(estimates, dtype=np.float64),
     )
     for name, values in (("kl", scores.kl), ("top1", scores.top1), ("nll", scores.nll)):
         bad = np.flatnonzero(~np.isfinite(values))

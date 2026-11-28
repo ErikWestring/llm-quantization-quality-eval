@@ -24,7 +24,7 @@ We will use KL divergence of each quant against the BF16 reference as the primar
 
 1. KL as primary metric (argued above).
 2. Direction: teacher (BF16) to student (quant).
-3. Top-k plus one tail bucket, not full vocabulary (`top_k = 64` in every config; `TAIL_FLOOR = 1e-6`, a floor of 1e-12 turned float32 rounding of the cached top-k sum into about 3e-6 of spurious KL, per the comment at `divergence.py-34`).
+3. Amended by ADR-0004: full vocabulary is now the default and top-k is the opt-in fast method. Top-k plus one tail bucket (`top_k = 64` in every config; `TAIL_FLOOR = 1e-6`, a floor of 1e-12 turned float32 rounding of the cached top-k sum into about 3e-6 of spurious KL, per the comment at `divergence.py-34`).
 4. Aggregation: per-window means, with a seeded BCa bootstrap over windows (per-window KL is not assumed Gaussian; BCa corrects bias and skew, and the seed is passed to the resampling generator, `np.random.default_rng(seed)` at `bootstrap_ci.py`, so the interval is reproducible; the seed is `protocol.seed`, default 0, and every config sets 0). The bootstrap refuses fewer than 30 windows (`MIN_SUBSETS`, `core/scoring/bootstrap_ci.py`, `TooFewSubsets`); with non-overlapping windows (`stride = ctx`) at `ctx = 2048` that is at least 61,440 tokens, and overlapping windows need fewer tokens for the same count. Every config uses `stride = ctx`. The model configs in `configs/` use `ctx = 2048` and `tokens = 65536` (32 windows); `configs/demo-cpu.toml` uses `ctx = 128`, `tokens = 4096` (also 32 windows).
 
 Per-token sensitivity relative to accuracy or perplexity is not measured. Perplexity change here is also a per-window mean over every position, so "uses every position" does not separate it from KL.

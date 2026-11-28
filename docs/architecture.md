@@ -6,7 +6,7 @@
 
 1. `core/schema.py`: the run configuration (`RunConfig`, `EvalProtocol`, `QuantSpec`).
 2. `core/ports.py`: the two ports the pipeline needs (`ModelPort`, `CorpusPort`).
-3. `app/run_eval.py`: the use case, one reference against N quants.
+3. `app/run_eval.py`: the use case, one reference against N quants; `app/eval_stages.py` holds its two stages (reference, then each quant). Full-vocabulary KL (the default) runs one pass per corpus so its float32 reference traces are dropped before the next corpus; top-k KL runs one pass over all corpora.
 4. `core/results.py`: what a run writes (`Results`).
 5. `app/wiring.py`: builds the model and corpus adapters for the CLI. The use cases also construct the teacher cache, report writer and layer analysis themselves (these have no port).
 
@@ -33,7 +33,7 @@ flowchart TD
     cfg["config.toml"] --> load["load_config"] --> run["run_eval"]
     run --> corp["CorpusPort.windows: token windows"]
     run --> ref["ModelPort.forward_logprobs (reference): teacher top-k cache"]
-    run --> q["per quant: forward_logprobs: top-k KL per token"]
+    run --> q["per quant: forward_logprobs: top-k KL per token (full-vocabulary KL with kl_method = full)"]
     q --> stats["bootstrap CIs and noise floor"]
     stats --> res["Results"]
     res --> rep["FileReport: results.json, report.md, plots"]

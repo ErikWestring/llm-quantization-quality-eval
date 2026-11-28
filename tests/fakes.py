@@ -13,6 +13,7 @@ from llm_quantization_quality_eval.core.schema import (
     Dtype,
     EnvInfo,
     EvalProtocol,
+    KlMethod,
     ModelRef,
     QuantSpec,
     RunConfig,
@@ -74,7 +75,13 @@ def make_config(quants: tuple[str, ...]) -> RunConfig:
             ),
         ),
         protocol=EvalProtocol(
-            ctx=CTX, stride=CTX, tokens=CTX * WINDOWS, top_k=8, dtype=Dtype.FP32, seed=5
+            ctx=CTX,
+            stride=CTX,
+            tokens=CTX * WINDOWS,
+            top_k=8,
+            dtype=Dtype.FP32,
+            seed=5,
+            kl_method=KlMethod.TOPK,  # the cheap path; FULL-mode tests override it
         ),
     )
 

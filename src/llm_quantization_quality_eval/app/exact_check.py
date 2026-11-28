@@ -1,20 +1,28 @@
-"""Exact-KL check: score the first windows of a corpus against full-vocabulary reference traces.
+"""Full-vocabulary reference traces: the `KlMethod.FULL` teacher and the top-k exact check.
 
-The run's KL is `topk_kl`, a lower bound. For the first `count` windows the reference's whole
-log-prob matrix goes to disk once, and each quant is scored against it both ways, so the report
-can say how much the top-k approximation leaves out."""
+Under `KlMethod.FULL` every window's whole reference log-prob matrix goes to disk (one corpus at a
+time) and `FullTeacher` scores each quant against it with the exact KL, computing the top-k estimate
+on the side. Under `KlMethod.TOPK` the run's KL is `topk_kl`, a lower bound, and `exact_check` scores
+the first `count` windows both ways, so the report can say how much the approximation leaves out."""
 
 from dataclasses import dataclass
 
+import numpy as np
 import torch
 
 from llm_quantization_quality_eval.adapters.teacher.full_trace import FullTraceStore
+from llm_quantization_quality_eval.app.score_quant import WindowKl, WindowScores
 from llm_quantization_quality_eval.core.ports import LoadedModel, ModelPort
 from llm_quantization_quality_eval.core.results import ExactCheck
-from llm_quantization_quality_eval.core.scoring.divergence import full_kl, topk_kl, topk_of
+from llm_quantization_quality_eval.core.scoring.divergence import (
+    full_kl,
+    same_top,
+    topk_kl,
+    topk_of,
+)
 from llm_quantization_quality_eval.core.scoring.judge_models import CacheKey, ShardId
 
-__all__ = ["TraceSet", "dump_reference_traces", "exact_check"]
+__all__ = ["FullTeacher", "TraceSet", "dump_reference_traces", "exact_check", "exact_of_scores"]
 
 
 @dataclass(frozen=True)
@@ -59,4 +67,42 @@ def exact_check(
         windows=count,
         full_kl=sum(exact) / count,
         topk_kl=sum(approx) / count,
+    )
+
+
+@dataclass(frozen=True)
+class FullTeacher:
+    """The `KlMethod.FULL` teacher: exact KL against every window's stored reference trace."""
+
+    traces: TraceSet
+
+    @property
+    def windows(self) -> int:
+        return self.traces.count
+
+    def score(self, index: int, window: torch.Tensor, student_logprobs: torch.Tensor) -> WindowKl:
+        traces = self.traces
+        trace = traces.store.load(traces.key, traces.shard, index, window.tolist())
+        if student_logprobs.shape[-1] != trace.shape[-1]:
+            # a padded or resized vocabulary renormalises the student over other tokens
+            raise ValueError(
+                f"the quant's vocabulary is {student_logprobs.shape[-1]} tokens,"
+                + f" the reference's {trace.shape[-1]}"
+            )
+        estimate, _ = topk_kl(topk_of(trace, traces.top_k), student_logprobs)
+        return WindowKl(
+            kl=full_kl(trace, student_logprobs),
+            agree=same_top(trace.argmax(-1), student_logprobs),
+            topk_kl=float(estimate.double().mean()),
+        )
+
+
+def exact_of_scores(scores: WindowScores) -> ExactCheck | None:
+    """The exact check of a full-vocabulary scoring: every window, full KL beside its top-k estimate."""
+    if scores.topk_kl is None:
+        return None
+    return ExactCheck(
+        windows=int(scores.kl.size),
+        full_kl=float(np.mean(scores.kl)),
+        topk_kl=float(np.mean(scores.topk_kl)),
     )

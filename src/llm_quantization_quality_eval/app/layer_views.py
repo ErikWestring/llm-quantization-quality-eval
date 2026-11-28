@@ -17,9 +17,10 @@ from llm_quantization_quality_eval.adapters.per_window_store import write_per_wi
 from llm_quantization_quality_eval.adapters.platform.preflight import verify_written
 from llm_quantization_quality_eval.adapters.report import FileReport
 from llm_quantization_quality_eval.app.context import RunContext
+from llm_quantization_quality_eval.app.eval_stages import LayerMeasure
 from llm_quantization_quality_eval.app.gpu_memory import release_gpu_memory, vram_stage
 from llm_quantization_quality_eval.app.layer_swap import LayoutMismatch, layer_swap_kl
-from llm_quantization_quality_eval.app.run_eval import EvalRun, LayerMeasure, run_eval_detailed
+from llm_quantization_quality_eval.app.run_eval import EvalRun, run_eval_detailed
 from llm_quantization_quality_eval.core.platform.errors import PipelineError
 from llm_quantization_quality_eval.core.ports import LoadedModel
 from llm_quantization_quality_eval.core.schema import QuantSpec, RunConfig

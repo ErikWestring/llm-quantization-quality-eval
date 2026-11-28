@@ -83,8 +83,22 @@ app.demo: CPU demo: score a locally made int4 round-trip of the reference, no qu
   -> core.platform.errors
   -> core.ports
   -> core.schema
-app.exact_check: Exact-KL check: score the first windows of a corpus against full-vocabulary reference traces.
+app.eval_stages: The two stages of one comparison pass: score the reference against itself, then each quant.
+  -> adapters.analysis.layer_diff
   -> adapters.teacher.full_trace
+  -> adapters.teacher.teacher_cache
+  -> adapters.teacher.teacher_runner
+  -> app.exact_check
+  -> app.gpu_memory
+  -> app.score_quant
+  -> core.ports
+  -> core.results
+  -> core.schema
+  -> core.scoring.divergence
+  -> core.scoring.judge_models
+app.exact_check: Full-vocabulary reference traces: the `KlMethod.FULL` teacher and the top-k exact check.
+  -> adapters.teacher.full_trace
+  -> app.score_quant
   -> core.ports
   -> core.results
   -> core.scoring.divergence
@@ -102,6 +116,7 @@ app.layer_views: Per-layer views: where in the network each quant loses quality,
   -> adapters.platform.preflight
   -> adapters.report
   -> app.context
+  -> app.eval_stages
   -> app.gpu_memory
   -> app.layer_swap
   -> app.run_eval
@@ -133,19 +148,13 @@ app.run_all: run_all: every config in a suite, one report directory each, plus r
 app.run_eval: run_eval: one comparison run, reference vs each quant, on every corpus, into a validated Results.
   -> adapters.analysis.layer_diff
   -> adapters.per_window_store
-  -> adapters.teacher.full_trace
-  -> adapters.teacher.teacher_cache
-  -> adapters.teacher.teacher_runner
   -> app.context
-  -> app.exact_check
+  -> app.eval_stages
   -> app.gpu_memory
   -> app.score_quant
-  -> core.ports
   -> core.results
   -> core.schema
   -> core.scoring.bootstrap_ci
-  -> core.scoring.divergence
-  -> core.scoring.judge_models
 app.score_quant: Score one model on one corpus against the cached reference, and summarise it with intervals.
   -> core.ports
   -> core.results

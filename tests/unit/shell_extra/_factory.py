@@ -81,7 +81,7 @@ def make_results(
         for i, a in enumerate(arms)
     )
     return Results(
-        schema_version=4,
+        schema_version=5,
         reference_params=reference_params,
         config=config,
         env=env,

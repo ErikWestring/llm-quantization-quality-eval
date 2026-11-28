@@ -9,13 +9,8 @@ import torch
 from fakes import ENV, WINDOWS, FakeCorpus, FakeModels, make_config
 
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.run_eval import (
-    AA_BATCH_SIZE,
-    FLOOR_RESOLUTION_NATS,
-    _identity,
-    _stack,
-    run_eval,
-)
+from llm_quantization_quality_eval.app.eval_stages import AA_BATCH_SIZE, identity_of, stack_of
+from llm_quantization_quality_eval.app.run_eval import FLOOR_RESOLUTION_NATS, run_eval
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.ports import LoadedModel
 from llm_quantization_quality_eval.core.schema import (
@@ -159,19 +154,19 @@ def test_dtype_is_part_of_the_teacher_identity() -> None:
         update={"protocol": fp32.protocol.model_copy(update={"dtype": Dtype.BF16})}
     )
     corpus = fp32.corpora[0]
-    assert _identity(fp32, corpus, "s").model_hash != _identity(bf16, corpus, "s").model_hash
+    assert identity_of(fp32, corpus, "s").model_hash != identity_of(bf16, corpus, "s").model_hash
 
 
 def test_the_software_stack_is_part_of_the_teacher_identity() -> None:
     config, corpus = make_config(("q-small",)), make_config(("q-small",)).corpora[0]
-    old = _identity(config, corpus, "torch=2.13,transformers=5.0,device=cpu")
-    new = _identity(config, corpus, "torch=2.14,transformers=5.0,device=cpu")
+    old = identity_of(config, corpus, "torch=2.13,transformers=5.0,device=cpu")
+    new = identity_of(config, corpus, "torch=2.14,transformers=5.0,device=cpu")
     assert old.model_hash != new.model_hash
 
 
 def test_the_stack_names_qeval_the_libraries_and_the_device() -> None:
     loaded = FakeModels().load(make_config(("q-small",)).reference)
-    stack = _stack(loaded)
+    stack = stack_of(loaded)
     qeval = version("llm-quantization-quality-eval")
     assert stack.startswith(f"qeval={qeval},torch={torch.__version__},transformers=")
     assert stack.endswith(",device=cpu")
