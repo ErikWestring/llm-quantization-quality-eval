@@ -136,21 +136,25 @@ def _with(results: Results, **changes: object) -> Results:
     return Results.model_validate({**dict(results), **changes})
 
 
+@pytest.mark.integration
 def test_results_refuse_another_schema_version(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="schema_version 0"):
         _ = _with(_results(tmp_path), schema_version=0)
 
 
+@pytest.mark.integration
 def test_results_refuse_quants_that_do_not_follow_the_config(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="do not follow the config"):
         _ = _with(_results(tmp_path), quants=())
 
 
+@pytest.mark.integration
 def test_results_refuse_floors_missing_a_corpus(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="floors cover"):
         _ = _with(_results(tmp_path), floors={})
 
 
+@pytest.mark.integration
 def test_results_refuse_scores_missing_a_corpus(tmp_path: Path) -> None:
     results = _results(tmp_path)
     emptied = results.quants[0].model_copy(update={"scores": {}})
@@ -258,6 +262,7 @@ def _zero_kl(results: Results) -> Results:
     return _with(results, quants=(quant,))
 
 
+@pytest.mark.integration
 def test_smoke_comparison_refuses_a_zero_kl(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -274,6 +279,7 @@ def _demo_config() -> RunConfig:
     return _config_with(quants=(quant,))
 
 
+@pytest.mark.integration
 def test_demo_refuses_a_reference_with_no_linear_layers(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="no Linear layers"):
         _ = run_demo(_demo_config(), _ctx(tmp_path), tmp_path / "out")
@@ -285,6 +291,7 @@ def test_selfcheck_names_a_missing_report(monkeypatch: pytest.MonkeyPatch, tmp_p
         run_selfcheck(_demo_config(), _ctx(tmp_path), tmp_path)
 
 
+@pytest.mark.integration
 def test_selfcheck_refuses_a_reference_that_does_not_repeat(tmp_path: Path) -> None:
     ctx = _ctx(tmp_path, _BrokenModels("batch-noise"))
     config = make_config(("q-small",))
@@ -294,6 +301,7 @@ def test_selfcheck_refuses_a_reference_that_does_not_repeat(tmp_path: Path) -> N
         run_selfcheck(config, ctx, tmp_path / "out")
 
 
+@pytest.mark.integration
 def test_selfcheck_refuses_a_quant_with_zero_kl(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -310,6 +318,7 @@ def test_selfcheck_refuses_a_quant_with_zero_kl(
 # --- suite resume -------------------------------------------------------------------------------
 
 
+@pytest.mark.integration
 def test_a_results_file_of_another_schema_is_refused_not_overwritten(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     out = tmp_path / "out"
@@ -343,6 +352,7 @@ def test_the_index_is_written_even_when_an_unexpected_error_escapes(
     assert (out / "INDEX.md").exists()
 
 
+@pytest.mark.integration
 def test_a_run_missing_an_output_file_is_rerun(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     out = tmp_path / "out"
@@ -355,6 +365,7 @@ def test_a_run_missing_an_output_file_is_rerun(tmp_path: Path) -> None:
     assert (out / config.name / "report.md").stat().st_size > 0
 
 
+@pytest.mark.integration
 def test_a_run_without_layer_views_is_rerun_when_the_suite_asks_for_them(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     out = tmp_path / "out"
@@ -383,6 +394,7 @@ def test_a_failed_suite_config_leaves_a_failed_report_and_an_event_log(
     assert (out / "INDEX.md").exists()
 
 
+@pytest.mark.integration
 def test_a_run_survives_out_of_memory_by_waiting_and_retrying(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -403,6 +415,7 @@ def test_a_run_survives_out_of_memory_by_waiting_and_retrying(
     assert len(calls) == 3
 
 
+@pytest.mark.integration
 def test_a_failing_layer_view_degrades_to_the_headline_report(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -417,6 +430,50 @@ def test_a_failing_layer_view_degrades_to_the_headline_report(
     assert "CUDA out of memory" in (out / "layers.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.integration
+def test_one_failing_quant_keeps_the_other_quants_layer_views(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[int] = []
+
+    stats = {
+        "local_rel_l2": 0.1,
+        "propagated_rel_l2": 0.2,
+        "local_cos": 0.99,
+        "propagated_cos": 0.98,
+    }
+
+    def _second_fails(*_a: object) -> dict[str, dict[str, float]]:
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("second quant broke")
+        return {"model.layers.0.mlp": stats}
+
+    monkeypatch.setattr(layer_views, "measure_layer_diff", _second_fails)
+    monkeypatch.setattr(
+        layer_views, "measure_linear_diff", lambda *_a: {"model.layers.0.mlp.up_proj": stats}
+    )
+    monkeypatch.setattr(layer_views, "_swap_kl", lambda *_a: {})
+    ctx = RunContext(FakeModels(), FakeCorpus(), tmp_path / "cache", ENV, layer_views=True)
+    out = tmp_path / "out"
+    _ = layer_views.run_report(make_config(("q-small", "q-big")), ctx, out)
+    assert len(calls) == 2
+    assert (out / LAYERS_CSV).exists()
+
+
+def test_a_cuda_fatal_layer_view_error_stops_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _fatal(*_a: object) -> dict[str, object]:
+        raise RuntimeError("CUDA error: device-side assert triggered")
+
+    monkeypatch.setattr(layer_views, "measure_layer_diff", _fatal)
+    ctx = RunContext(FakeModels(), FakeCorpus(), tmp_path / "cache", ENV, layer_views=True)
+    with pytest.raises(RuntimeError, match="CUDA error"):
+        _ = layer_views.run_report(make_config(("q-small",)), ctx, tmp_path / "out")
+
+
+@pytest.mark.integration
 def test_a_rerun_without_layer_views_clears_the_old_layer_files(tmp_path: Path) -> None:
     out = tmp_path / "out"
     out.mkdir()

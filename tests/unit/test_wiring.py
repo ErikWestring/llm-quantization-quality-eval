@@ -30,6 +30,7 @@ def _ctx(tmp_path: Path) -> RunContext:
     return RunContext(FakeModels(), FakeCorpus(), tmp_path / "cache", ENV)
 
 
+@pytest.mark.integration
 def test_render_report_writes_report_md_and_results_json(tmp_path: Path) -> None:
     results = run_eval(make_config(("q-small",)), _ctx(tmp_path))
     report = render_report(results, tmp_path / "out")
@@ -61,6 +62,7 @@ def test_a_failed_run_leaves_failed_md_and_still_raises(
     assert "Traceback" in failed
 
 
+@pytest.mark.integration
 def test_a_good_run_clears_an_old_failed_md(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     run_dir = tmp_path / "out" / config.name

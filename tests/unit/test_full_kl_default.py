@@ -51,6 +51,15 @@ def test_full_kl_of_a_distribution_against_itself_is_zero() -> None:
     assert float(full_kl(same, same).abs().max()) == 0.0
 
 
+def test_a_zero_mass_teacher_slot_adds_nothing_instead_of_nan() -> None:
+    teacher = torch.log_softmax(torch.tensor([[0.0, float("-inf"), 1.0]]), dim=-1)
+    student = torch.log_softmax(torch.tensor([[0.5, 0.2, 0.9]]), dim=-1)
+    p = teacher[0, [0, 2]].double().numpy()
+    q = student[0, [0, 2]].double().numpy()
+    expected = float((np.exp(p) * (p - q)).sum())
+    np.testing.assert_allclose(full_kl(teacher, student).numpy(), [expected], rtol=1e-5)
+
+
 def test_top_k_never_exceeds_full_kl() -> None:
     """The top-k + tail bucket merges the tail, so by the log-sum inequality it is a lower bound."""
     teacher = torch.from_numpy(_logprobs(50, 1000, seed=4, scale=2.0)).float()

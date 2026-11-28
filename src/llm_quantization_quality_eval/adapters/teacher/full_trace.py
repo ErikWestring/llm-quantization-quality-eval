@@ -15,7 +15,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-from llm_quantization_quality_eval.adapters.platform.atomic_write import partial_path
+from llm_quantization_quality_eval.adapters.platform.atomic_write import partial_path, pid_alive
 from llm_quantization_quality_eval.adapters.teacher.teacher_cache import tokens_digest
 from llm_quantization_quality_eval.adapters.teacher.teacher_runner import require_host_storage
 from llm_quantization_quality_eval.core.scoring.judge_errors import CacheMismatch, NoTeacherCache
@@ -29,6 +29,15 @@ _TENSOR = "logprobs"
 _DIGEST = "tokens_sha256"
 
 
+def _require_trace_shape(path: Path, trace: torch.Tensor, positions: int) -> None:
+    """A trace is float32 [positions, V]; anything else was not written by `save` for this window."""
+    if trace.dtype != torch.float32 or trace.ndim != _LOGPROB_DIMS or trace.shape[0] != positions:
+        raise CacheMismatch(
+            f"trace {path} is {trace.dtype} {tuple(trace.shape)}, expected float32"
+            + f" [{positions}, V]"
+        )
+
+
 class FullTraceStore:
     """Writes, reads and drops the full-vocabulary traces under `<root>/full/<store id>/`.
 
@@ -40,8 +49,16 @@ class FullTraceStore:
 
     def require_space(self, windows: int, positions: int, vocab_size: int) -> None:
         """Raise HostStorageInsufficient unless `windows` traces of [positions, vocab_size] fit on disk."""
+        self._sweep_dead_runs()
         self._root.mkdir(parents=True, exist_ok=True)
         require_host_storage(self._root, windows * positions * vocab_size * _FLOAT32_BYTES)
+
+    def _sweep_dead_runs(self) -> None:
+        """Free the traces of runs that were killed (their pid is gone) before they could drop them."""
+        for leftover in self._root.parent.glob("run-*"):
+            pid = leftover.name.split("-")[1]
+            if pid.isdigit() and not pid_alive(int(pid)):
+                shutil.rmtree(leftover, ignore_errors=True)
 
     def _path(self, key: CacheKey, shard: ShardId, index: int) -> Path:
         return self._root / key / f"{shard}-{index}.safetensors"
@@ -58,6 +75,11 @@ class FullTraceStore:
         if logprobs.dtype != torch.float32 or logprobs.ndim != _LOGPROB_DIMS:
             raise ValueError(
                 f"a trace is float32 [T, V], got {logprobs.dtype} {tuple(logprobs.shape)}"
+            )
+        if logprobs.shape[0] != len(token_ids) - 1:
+            raise ValueError(
+                f"a trace has one row per predicted token: {len(token_ids) - 1} expected,"
+                + f" got {logprobs.shape[0]}"
             )
         path = self._path(key, shard, index)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +105,9 @@ class FullTraceStore:
             stored = (handle.metadata() or {}).get(_DIGEST)
             if stored != tokens_digest([token_ids]):
                 raise CacheMismatch(f"trace {path} was made from other tokens")
-            return handle.get_tensor(_TENSOR)
+            trace = handle.get_tensor(_TENSOR)
+        _require_trace_shape(path, trace, len(token_ids) - 1)
+        return trace
 
     def drop(self, key: CacheKey) -> None:
         """Free the disk of every trace under `key`."""

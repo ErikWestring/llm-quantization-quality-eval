@@ -124,6 +124,7 @@ def _run(quants: tuple[str, ...]) -> Results:
 
 @_PIPELINE
 @given(quants=_QUANT_SETS)
+@pytest.mark.integration
 def test_the_same_config_gives_equal_results_twice(quants: tuple[str, ...]) -> None:
     assert _run(quants) == _run(quants)
 
@@ -134,6 +135,7 @@ def test_a_run_with_no_quant_is_refused() -> None:
         _ = RunConfig.model_validate({**config.model_dump(), "quants": ()})
 
 
+@pytest.mark.integration
 def test_scores_stay_inside_their_valid_ranges() -> None:
     score = _run(("q-small",)).quants[0].scores[CorpusName.WIKITEXT2]
     assert 0.0 <= score.same_top_p.estimate <= 1.0

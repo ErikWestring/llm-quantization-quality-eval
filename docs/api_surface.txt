@@ -27,6 +27,7 @@ llm_quantization_quality_eval.adapters.per_window_store.def read_per_window(path
 llm_quantization_quality_eval.adapters.per_window_store.def write_per_window(path: Path, rows: list[WindowRow]) -> None
 llm_quantization_quality_eval.adapters.platform.atomic_write.def drop_torn_tail(path: Path) -> None
 llm_quantization_quality_eval.adapters.platform.atomic_write.def partial_path(path: Path) -> Path
+llm_quantization_quality_eval.adapters.platform.atomic_write.def pid_alive(pid: int) -> bool
 llm_quantization_quality_eval.adapters.platform.atomic_write.def read_whole_lines(path: Path) -> list[str]
 llm_quantization_quality_eval.adapters.platform.atomic_write.def sweep_dead_partials(path: Path) -> None
 llm_quantization_quality_eval.adapters.platform.atomic_write.def write_bytes_atomic(path: Path, data: bytes) -> None

@@ -21,6 +21,7 @@ from llm_quantization_quality_eval.adapters.report import (
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.plan import render_plan
 from llm_quantization_quality_eval.core.platform.errors import GatedModel
+from llm_quantization_quality_eval.core.schema import KlMethod
 
 from ._factory import ArmSpec, make_results, score
 
@@ -278,6 +279,16 @@ def test_plan_mentions_the_exact_check_only_when_enabled() -> None:
     )
     assert "exact KL: full-vocabulary check on the first 3 windows" in render_plan(exact)
     assert "exact KL" not in render_plan(base)
+
+
+def test_plan_states_the_full_kl_method_and_its_disk_cost() -> None:
+    base = make_config(("q",))
+    full = base.model_copy(
+        update={"protocol": base.protocol.model_copy(update={"kl_method": KlMethod.FULL})}
+    )
+    assert "KL: full-vocabulary on every window" in render_plan(full)
+    assert "64 GB per corpus" in render_plan(full)
+    assert "full-vocabulary on every window" not in render_plan(base)
 
 
 def test_plan_window_count_matches_the_windows_a_run_scores_when_stride_is_below_ctx() -> None:

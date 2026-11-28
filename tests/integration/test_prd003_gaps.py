@@ -54,6 +54,7 @@ def test_a_quant_with_fewer_layers_is_refused_naming_the_reference_modules_it_la
         _ = measure_layer_diff(_llama(2), _llama(1), [_PROMPT])
 
 
+@pytest.mark.integration
 def test_a_layer_count_mismatch_leaves_the_headline_report_and_says_so_in_layers_md(
     tmp_path: Path,
 ) -> None:
@@ -86,6 +87,7 @@ def test_layer_table_lists_modules_by_local_error_with_the_largest_first() -> No
     assert "sentence" not in render_layers({"q4": diff}).lower()
 
 
+@pytest.mark.integration
 def test_layer_analysis_reads_only_the_probe_windows_of_the_first_corpus(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

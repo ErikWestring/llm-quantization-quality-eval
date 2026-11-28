@@ -35,6 +35,7 @@ def test_event_log_is_closed_when_the_block_raises(tmp_path: Path) -> None:
     assert package.handlers == before
 
 
+@pytest.mark.integration
 def test_run_folder_has_the_event_log_and_the_environment(tmp_path: Path) -> None:
     ctx = RunContext(FakeModels(), FakeCorpus(), tmp_path / "cache", ENV, layer_views=False)
     config = make_config(("q-small",))

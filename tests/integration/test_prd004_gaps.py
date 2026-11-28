@@ -51,6 +51,7 @@ def _headings(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("#")]
 
 
+@pytest.mark.integration
 def test_report_states_reference_revision_noise_floor_per_corpus_and_environment(
     tmp_path: Path,
 ) -> None:
@@ -65,6 +66,7 @@ def test_report_states_reference_revision_noise_floor_per_corpus_and_environment
     assert "python 3, torch 2, transformers 5, gpu none" in text
 
 
+@pytest.mark.integration
 def test_caveat_appears_under_the_caveats_heading(tmp_path: Path) -> None:
     results = _results(tmp_path).model_copy(update={"caveats": ("a tiny demo caveat",)})
     text = render_markdown(results, {CorpusName.WIKITEXT2: "kl.png"})
@@ -76,6 +78,7 @@ def test_caveat_appears_under_the_caveats_heading(tmp_path: Path) -> None:
     assert "## Caveats" not in clean
 
 
+@pytest.mark.integration
 def test_report_sections_run_from_disclaimer_through_corpus_tables_to_environment(
     tmp_path: Path,
 ) -> None:
@@ -89,6 +92,7 @@ def test_report_sections_run_from_disclaimer_through_corpus_tables_to_environmen
     assert "![mean KL](kl_c4.png)" in text
 
 
+@pytest.mark.integration
 def test_regeneration_loads_no_model_and_opens_no_connection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -178,6 +182,7 @@ def test_index_lists_run_folders_in_alphabetical_order_of_name(tmp_path: Path) -
     assert entries == ["- [a-run](a-run/report.md)", "- [b-run](b-run/report.md)"]
 
 
+@pytest.mark.integration
 def test_mean_kl_recomputed_from_the_per_window_file_matches_the_stored_value(
     tmp_path: Path,
 ) -> None:
@@ -192,6 +197,7 @@ def test_mean_kl_recomputed_from_the_per_window_file_matches_the_stored_value(
             assert recomputed == pytest.approx(score.mean_kl.estimate, rel=_REL_TOL)
 
 
+@pytest.mark.integration
 def test_regeneration_of_a_two_quant_two_corpus_run_fits_the_time_budget(tmp_path: Path) -> None:
     config = _two_corpus_config()
     _ = run_and_write(config, _ctx(tmp_path), tmp_path / "out")

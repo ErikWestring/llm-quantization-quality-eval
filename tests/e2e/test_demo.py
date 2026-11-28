@@ -17,6 +17,7 @@ from llm_quantization_quality_eval.app.wiring import run_and_write
 from llm_quantization_quality_eval.core.schema import CorpusName, ModelRef, QuantSpec
 
 
+@pytest.mark.e2e
 def test_selfcheck_passes_on_a_real_tiny_llama(tmp_path: Path) -> None:
     quant = QuantSpec(name="rtn-int4", model=ModelRef(repo_id=DEMO_INT4_REPO, revision=SHA))
     config = make_config(("x",)).model_copy(update={"quants": (quant,)})

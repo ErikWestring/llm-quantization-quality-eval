@@ -82,7 +82,7 @@ different order:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
-| Mean KL to BF16 | **0.1912** | 0.1818 to 0.2016 | How far the output distribution moved; 0 means identical |
+| Mean KL to BF16 | **0.1912** | 0.1818 to 0.2016 | How far the output distribution moved; 0 means identical, up to float32 rounding (about 1e-7) |
 | Same top-1 token | **71.6%** | 69.7% to 73.3% | How often both models pick the same next token |
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
@@ -171,6 +171,37 @@ revision = "<40-character commit hash>"
 Keep the `[protocol]` and `[[corpora]]` tables as they are. Get the hash for each repo with
 `curl -s https://huggingface.co/api/models/<repo_id> | jq -r .sha` (a branch or tag name is rejected,
 so a result can always be reproduced). Add one `[[quants]]` block per checkpoint to compare several.
+
+### Your own prompts
+
+Besides the three built-in corpora, a run can score KL on a prompt set of your choice. Add one
+`[[corpora]]` block per source (at most one of each kind):
+
+```toml
+[[corpora]]                     # a Hub dataset of prompts or chats
+name = "prompts"
+repo_id = "HuggingFaceH4/ultrachat_200k"
+revision = "<40-character dataset commit hash>"
+split = "test_sft"
+column = "messages"             # optional: detected when left out
+
+[[corpora]]                     # a private file on this machine
+name = "private-prompts"
+repo_id = "/data/my-prompts.jsonl"
+revision = "<sha1 of the file>"  # sha1sum /data/my-prompts.jsonl
+split = "train"
+```
+
+A row can be plain text (`text`, `prompt`, `instruction`, `question` or `content`), an OpenAI-style
+chat (`messages`, turns with `role` and `content`) or a ShareGPT chat (`conversations`, turns with
+`from` and `value`). Chats are rendered with the reference model's own chat template, so the KL is
+measured on the text the model really sees. A private file may be `.jsonl`, `.json`, `.txt`, `.csv`
+or `.parquet`.
+
+A private file is pinned like a Hub commit: `revision` is its sha1, and a run stops with the real
+sha1 if the file has changed. Prompt text is never written to a log, an error message or the
+results; the cache and the results name the file by its bare file name only. Results from a private
+file cannot be reproduced by anyone without the file, so do not publish them as a benchmark.
 
 ```sh
 uv run qeval run configs/my-model.toml --dry-run   # checks the config and that every repo is reachable; loads nothing
@@ -270,7 +301,8 @@ a static claim that the gate enforces. Per-suite test counts are in [docs/qualit
 
 ## Limitations
 
-- Scoring uses raw text, not chat-formatted prompts. That is the usual setup for KL comparisons.
+- The built-in corpora are scored as raw text, the usual setup for KL comparisons. Chat-formatted
+  scoring needs a prompt set of your own (see "Your own prompts").
 - There is no held-out corpus. A quant whose config sets `calibration_set` to a scored corpus is
   flagged in the table; the default is unknown, and no shipped config sets it.
 - KL measures drift from the reference, not task accuracy.

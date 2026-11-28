@@ -34,6 +34,7 @@ def tiny_cli(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+@pytest.mark.e2e
 def test_self_test_finishes_within_its_budget(tiny_cli: None, tmp_path: Path) -> None:
     started_s = time.perf_counter()
     result = _RUNNER.invoke(cli.app, ["smoke", "--cache", str(tmp_path / "c")])
@@ -42,6 +43,7 @@ def test_self_test_finishes_within_its_budget(tiny_cli: None, tmp_path: Path) ->
     assert elapsed_s <= _SELF_TEST_BUDGET_S
 
 
+@pytest.mark.e2e
 def test_demo_finishes_within_its_budget(tiny_cli: None, tmp_path: Path) -> None:
     config_path = tmp_path / "demo.toml"
     _ = config_path.write_text("# replaced by the patched loader\n", encoding="utf-8")

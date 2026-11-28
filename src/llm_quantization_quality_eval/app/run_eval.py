@@ -179,14 +179,14 @@ def _run_pass(
         reference, floor_scores, traces, ref_model = reference_stage(
             config, ctx.models, windows, ctx.cache_root
         )
-    resident = ref_model if measure is not None else None
-    if resident is not None:
-        stream_decoder_layers(resident.module)
-    reference_params = ref_model.param_count
-    del ref_model
-    release_gpu_memory()
     quants: dict[str, _QuantPass] = {}
     try:
+        resident = ref_model if measure is not None else None
+        if resident is not None:
+            stream_decoder_layers(resident.module)
+        reference_params = ref_model.param_count
+        del ref_model
+        release_gpu_memory()
         floors = {
             name: bootstrap_mean_ci(kl, seed=config.protocol.seed)
             for name, kl in floor_scores.items()

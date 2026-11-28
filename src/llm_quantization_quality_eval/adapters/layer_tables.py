@@ -72,7 +72,7 @@ def _layer_rows(diff: LayerDiff) -> list[_LayerRow]:
 
 def _layer_table(diff: LayerDiff) -> list[str]:
     head = [
-        "| layer | local NMSE (dB) | propagated NMSE (dB) | swap KL |",
+        "| layer | mean per-module local NMSE (dB) | mean per-module propagated NMSE (dB) | swap KL |",
         "| --- | --- | --- | --- |",
     ]
     rows = [
@@ -115,7 +115,7 @@ def render_layers(diffs: dict[str, LayerDiff]) -> str:
         "NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds the build"
         + " the reference's own input at every module, so it isolates that module's own error;"
         + " *propagated* runs the build freely, so errors from earlier layers pile up. A layer's"
-        + " NMSE averages its modules. *Swap KL* is the KL when only that layer comes from the"
+        + " NMSE is the mean of its modules' per-module NMSE, not a block-output NMSE. *Swap KL* is the KL when only that layer comes from the"
         + " build.",
         "",
     ]

@@ -1,4 +1,4 @@
-.PHONY: sync dev-tools lint types layers deps semgrep map-sync test check quality demo publish-gate publish-check publish-review
+.PHONY: sync dev-tools lint types layers deps semgrep map-sync test test-full check quality demo publish-gate publish-check publish-review
 RUN = uv run --frozen
 
 sync:
@@ -28,7 +28,12 @@ semgrep:
 map-sync:
 	$(RUN) python scripts/check_map_co_update.py
 
+# The everyday run (part of make check): unit tests only, -n 6 from pyproject. The integration and e2e
+# tests take more than 5 s each and run under test-full; the full suite holds the 99% coverage line.
 test:
+	$(RUN) pytest -m "not gpu and not slow and not integration and not e2e" -q --cov=llm_quantization_quality_eval --cov-fail-under=97
+
+test-full:
 	$(RUN) pytest -m "not gpu and not slow" -q --cov=llm_quantization_quality_eval --cov-fail-under=99
 
 # Fail fast with the fix when the venv was synced without the dev extra.

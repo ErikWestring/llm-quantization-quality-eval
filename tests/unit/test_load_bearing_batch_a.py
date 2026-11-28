@@ -111,6 +111,7 @@ def _run(quants: tuple[str, ...]) -> Results:
 
 @_PIPELINE
 @given(quants=_QUANTS)
+@pytest.mark.integration
 def test_run_eval_keeps_the_quant_order_it_was_given(quants: list[str]) -> None:
     results = _run(tuple(quants))
     assert [r.quant.name for r in results.quants] == quants
@@ -118,6 +119,7 @@ def test_run_eval_keeps_the_quant_order_it_was_given(quants: list[str]) -> None:
 
 @_PIPELINE
 @given(quants=_QUANTS)
+@pytest.mark.integration
 def test_every_noisy_quant_scores_above_the_noise_floor(quants: list[str]) -> None:
     results = _run(tuple(quants))
     assert all(next(iter(r.scores.values())).times_floor > 1 for r in results.quants)
@@ -128,6 +130,7 @@ def test_run_config_with_a_duplicate_quant_name_is_refused() -> None:
         _ = make_config(("q-small", "q-small"))
 
 
+@pytest.mark.integration
 def test_run_eval_results_survive_a_json_round_trip() -> None:
     results = _run(("q-small",))
     assert Results.model_validate_json(results.model_dump_json()) == results

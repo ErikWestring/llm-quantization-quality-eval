@@ -197,11 +197,12 @@ def topk_kl(
     tail = torch.where(
         p_tail > TAIL_FLOOR, p_tail * (p_tail.clamp_min(TAIL_FLOOR).log() - q_tail.log()), 0.0
     )
-    # tie-aware: BF16 logits tie often at the top, and argmax and topk may break a tie differently
-    agree = (
-        student_logprobs.gather(-1, teacher.ids[:, :1]).squeeze(-1)
-        >= student_logprobs.max(-1).values
-    )
+    # tie-aware on both sides: BF16 logits tie often at the top, and topk picks one id of a tied
+    # teacher top by index, so any teacher id tied for the top that is a student argmax agrees
+    teacher_tied_top = teacher.logprobs >= teacher.logprobs.max(-1, keepdim=True).values
+    student_at_ids = student_logprobs.gather(-1, teacher.ids)
+    student_max = student_logprobs.max(-1, keepdim=True).values
+    agree = (teacher_tied_top & (student_at_ids >= student_max)).any(-1)
     return (head + tail).clamp_min(0.0), agree
 
 
@@ -268,4 +269,7 @@ _FULL_KL_ROWS = 64
 
 def _full_kl_rows(teacher_logprobs: torch.Tensor, student_logprobs: torch.Tensor) -> torch.Tensor:
     p = teacher_logprobs.double()
-    return (p.exp() * (p - student_logprobs.double())).sum(-1).clamp_min(0.0)
+    terms = p.exp() * (p - student_logprobs.double())
+    # A slot the teacher gives zero mass contributes nothing; 0 * -inf would be NaN.
+    # No clamp at zero: rounding noise stays two-sided, so the A/A floor can read about 0.
+    return torch.where(torch.isinf(p), torch.zeros_like(terms), terms).sum(-1)

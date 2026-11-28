@@ -64,15 +64,16 @@ class FakeCorpus:
         return torch.randint(0, VOCAB, (WINDOWS, protocol.ctx), generator=gen)
 
 
-def make_config(quants: tuple[str, ...]) -> RunConfig:
+def make_config(
+    quants: tuple[str, ...], corpora: tuple[CorpusName, ...] = (CorpusName.WIKITEXT2,)
+) -> RunConfig:
     return RunConfig(
         name="fake",
         reference=model_ref("ref"),
         quants=tuple(QuantSpec(name=q, model=model_ref(q)) for q in quants),
-        corpora=(
-            CorpusRef(
-                repo_id="org/c", revision=SHA, name=CorpusName.WIKITEXT2, config="c", split="test"
-            ),
+        corpora=tuple(
+            CorpusRef(repo_id=f"org/{name}", revision=SHA, name=name, config="c", split="test")
+            for name in corpora
         ),
         protocol=EvalProtocol(
             ctx=CTX,

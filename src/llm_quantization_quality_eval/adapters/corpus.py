@@ -8,8 +8,13 @@ from typing import Final
 import torch
 from datasets import load_dataset
 from datasets.exceptions import DatasetNotFoundError
-from transformers import AutoTokenizer
+from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
+from llm_quantization_quality_eval.adapters.prompt_corpus import (
+    PROMPT_CORPORA,
+    ChatTemplate,
+    prompt_text,
+)
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.schema import CorpusName, CorpusRef, EvalProtocol, ModelRef
 
@@ -99,17 +104,28 @@ def _read_rows(corpus: CorpusRef, column: str, max_chars: int) -> str:
     return _ROW_SEPARATOR.join(parts)
 
 
+def _chat_template(tokenizer: PreTrainedTokenizerBase) -> ChatTemplate:
+    """Render chat turns with the model's own template; one without a template gets plain role lines."""
+    if tokenizer.chat_template:
+        return lambda turns: tokenizer.apply_chat_template(turns, tokenize=False)  # pyright: ignore[reportReturnType]
+    return lambda turns: "\n".join(f"{t['role']}: {t['content']}" for t in turns)
+
+
 class HfCorpus:
     """CorpusPort over `datasets`: one pinned slice per corpus name, tokenized into windows."""
 
     def windows(
         self, corpus: CorpusRef, tokenizer: ModelRef, protocol: EvalProtocol
     ) -> torch.Tensor:
-        pinned = PINNED_CORPORA.get(corpus.name)
-        if pinned is None or pinned != corpus:
-            raise ConfigError(f"{corpus.name}: not the pinned slice {pinned}")
-        text = _stream_text(corpus, _TEXT_COLUMN[corpus.name], protocol.tokens * _CHARS_PER_TOKEN)
         encode = AutoTokenizer.from_pretrained(tokenizer.repo_id, revision=tokenizer.revision)
+        max_chars = protocol.tokens * _CHARS_PER_TOKEN
+        if corpus.name in PROMPT_CORPORA:
+            text = prompt_text(corpus, _chat_template(encode), max_chars)
+        else:
+            pinned = PINNED_CORPORA.get(corpus.name)
+            if pinned is None or pinned != corpus:
+                raise ConfigError(f"{corpus.name}: not the pinned slice {pinned}")
+            text = _stream_text(corpus, _TEXT_COLUMN[corpus.name], max_chars)
         token_ids: list[int] = encode(text, add_special_tokens=False)["input_ids"]
         _LOG.info("%s: %d tokens read, %d kept", corpus.name, len(token_ids), protocol.tokens)
         return cut_windows(token_ids, protocol.ctx, protocol.stride, protocol.tokens)

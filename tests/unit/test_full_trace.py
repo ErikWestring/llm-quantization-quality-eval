@@ -26,6 +26,11 @@ def test_a_trace_made_from_other_tokens_is_refused(tmp_path: Path) -> None:
         _ = store.load(_KEY, _SHARD, 0, [9, 9, 9, 9])
 
 
+def test_a_trace_with_the_wrong_number_of_rows_is_refused_on_save(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="one row per predicted token"):
+        FullTraceStore(tmp_path).save(_KEY, _SHARD, 0, [1, 2, 3, 4], torch.zeros(2, 5))
+
+
 def test_a_missing_trace_is_named(tmp_path: Path) -> None:
     with pytest.raises(NoTeacherCache):
         _ = FullTraceStore(tmp_path).load(_KEY, _SHARD, 0, [1])

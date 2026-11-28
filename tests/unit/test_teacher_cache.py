@@ -186,6 +186,17 @@ def test_gdn_kernel_path_names_both_ops() -> None:
     assert conv in {"conv=causal_conv1d", "conv=torch"}
 
 
+@pytest.mark.parametrize("damage", [b"", b"not a safetensors file", b"\x00" * 64])
+def test_load_shard_turns_a_malformed_shard_into_a_cache_mismatch(
+    tmp_path: Path, damage: bytes
+) -> None:
+    builder = _builder(tmp_path)
+    cache = builder.lookup(_build(builder))
+    _ = (cache.root / f"{_SHARD}.safetensors").write_bytes(damage)
+    with pytest.raises(CacheMismatch):
+        _ = load_shard(cache, _SHARD, _PROMPTS)
+
+
 def test_load_shard_refuses_a_cache_with_a_different_top_k(tmp_path: Path) -> None:
     builder = _builder(tmp_path)
     cache = builder.lookup(_build(builder))

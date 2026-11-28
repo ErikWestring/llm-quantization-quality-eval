@@ -224,6 +224,18 @@ def test_chunked_kl_refuses_too_many_positions() -> None:
         _ = chunked_topk_kl(teacher, [student])
 
 
+@pytest.mark.parametrize(
+    ("student_probs", "expected"),
+    [([0.1, 0.7, 0.2], True), ([0.7, 0.1, 0.2], True), ([0.1, 0.2, 0.7], False)],
+)
+def test_topk_agreement_does_not_count_a_tie_broken_teacher_id_as_truth(
+    student_probs: list[float], expected: bool
+) -> None:
+    teacher = topk_of(torch.log(torch.tensor([[0.4, 0.4, 0.2]])), 2)  # ids 0 and 1 tie for the top
+    _, agree = topk_kl(teacher, torch.log(torch.tensor([student_probs])))
+    assert agree.tolist() == [expected]
+
+
 def test_same_top_is_tie_aware() -> None:
     student = torch.log(torch.tensor([[0.4, 0.4, 0.2], [0.1, 0.3, 0.6]]))
     got = same_top(torch.tensor([1, 0]), student)

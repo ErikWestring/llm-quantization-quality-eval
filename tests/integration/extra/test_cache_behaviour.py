@@ -1,6 +1,8 @@
 """Teacher cache: identity changes make a new entry, tampered or damaged entries are refused."""
 
 import os
+import re
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import override
@@ -10,6 +12,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
+from llm_quantization_quality_eval.adapters.platform.atomic_write import partial_path
 from llm_quantization_quality_eval.adapters.teacher.full_trace import FullTraceStore
 from llm_quantization_quality_eval.adapters.teacher.teacher_cache import (
     TeacherCacheBuilder,
@@ -121,9 +124,10 @@ def test_a_leftover_partial_file_is_ignored_and_a_complete_shard_replaces_it(
 ) -> None:
     key = _builder(tmp_path).build(_IDENTITY, _SHARD)
     shard = _shard_path(tmp_path, key)
-    partial = shard.with_name(shard.name + ".partial")
+    partial = shard.with_name(f"{shard.name}.999999999.eeeeeeeeeeee.partial")
     shard.unlink()
     _ = partial.write_bytes(b"half a shard")
+    _age(partial, 3_600)
     assert _builder(tmp_path).build(_IDENTITY, _SHARD) == key
     assert len(load_shard(_builder(tmp_path).lookup(key), _SHARD, _PROMPTS)) == len(_PROMPTS)
     assert not partial.exists()
@@ -311,25 +315,63 @@ def test_the_shard_is_moved_into_place_from_a_partial_file(
 
     monkeypatch.setattr(os, "replace", spy)
     _ = _builder(tmp_path).build(_IDENTITY, _SHARD)
-    assert seen == [f"{_SHARD}.safetensors.{os.getpid()}.partial->{_SHARD}.safetensors"]
+    assert len(seen) == 1
+    assert re.fullmatch(
+        rf"{_SHARD}\.safetensors\.{os.getpid()}\.[0-9a-f]{{12}}\.partial->{_SHARD}\.safetensors",
+        seen[0],
+    )
+
+
+def test_two_partial_names_of_one_process_differ(tmp_path: Path) -> None:
+    assert partial_path(tmp_path / "s.safetensors") != partial_path(tmp_path / "s.safetensors")
+
+
+def _age(path: Path, seconds: float) -> None:
+    old = time.time() - seconds
+    os.utime(path, (old, old))
 
 
 def test_a_live_writers_partial_is_kept_and_a_dead_ones_is_swept(tmp_path: Path) -> None:
     key = _builder(tmp_path).build(_IDENTITY, _SHARD)
     shard = _shard_path(tmp_path, key)
-    live = shard.with_name(f"{shard.name}.{os.getppid()}.partial")  # pytest's parent is alive
-    dead = shard.with_name(f"{shard.name}.999999999.partial")
+    live = shard.with_name(f"{shard.name}.{os.getppid()}.aaaaaaaaaaaa.partial")  # parent is alive
+    dead = shard.with_name(f"{shard.name}.999999999.bbbbbbbbbbbb.partial")
     _ = live.write_bytes(b"another run writing")
     _ = dead.write_bytes(b"killed run")
+    _age(live, 3_600)
+    _age(dead, 3_600)  # past the grace period, so the missing pid decides
     shard.unlink()
     _ = _builder(tmp_path).build(_IDENTITY, _SHARD)
     assert live.exists()
     assert not dead.exists()
 
 
+def test_a_fresh_partial_of_an_unknown_pid_is_kept_for_a_writer_in_another_container(
+    tmp_path: Path,
+) -> None:
+    key = _builder(tmp_path).build(_IDENTITY, _SHARD)
+    shard = _shard_path(tmp_path, key)
+    foreign = shard.with_name(f"{shard.name}.999999999.cccccccccccc.partial")
+    _ = foreign.write_bytes(b"a writer in another pid namespace")
+    shard.unlink()
+    _ = _builder(tmp_path).build(_IDENTITY, _SHARD)
+    assert foreign.exists()
+
+
+def test_a_partial_older_than_any_write_is_swept_even_with_a_live_pid(tmp_path: Path) -> None:
+    key = _builder(tmp_path).build(_IDENTITY, _SHARD)
+    shard = _shard_path(tmp_path, key)
+    recycled = shard.with_name(f"{shard.name}.{os.getppid()}.dddddddddddd.partial")
+    _ = recycled.write_bytes(b"a recycled pid")
+    _age(recycled, 2 * 86_400)
+    shard.unlink()
+    _ = _builder(tmp_path).build(_IDENTITY, _SHARD)
+    assert not recycled.exists()
+
+
 def test_two_trace_stores_on_one_cache_never_drop_each_others_traces(tmp_path: Path) -> None:
     first, second = FullTraceStore(tmp_path), FullTraceStore(tmp_path)
-    key, logprobs = CacheKey("same-reference-and-corpus"), torch.zeros(2, 3)
+    key, logprobs = CacheKey("same-reference-and-corpus"), torch.zeros(1, 3)
     first.save(key, _SHARD, 0, [1, 2], logprobs)
     second.save(key, _SHARD, 0, [1, 2], logprobs)
     second.drop(key)

@@ -159,6 +159,7 @@ def _run_dir(tmp_path: Path) -> Path:
     return tmp_path / "run"
 
 
+@pytest.mark.integration
 def test_report_regenerates_a_run_directory_in_place(tmp_path: Path) -> None:
     run = _run_dir(tmp_path)
     before = load_results(run / "results.json")
@@ -169,6 +170,7 @@ def test_report_regenerates_a_run_directory_in_place(tmp_path: Path) -> None:
     assert load_results(run / "results.json") == before
 
 
+@pytest.mark.integration
 def test_report_refuses_a_run_without_per_window_parquet(tmp_path: Path) -> None:
     run = _run_dir(tmp_path)
     (run / "per_window.parquet").unlink()
@@ -177,6 +179,7 @@ def test_report_refuses_a_run_without_per_window_parquet(tmp_path: Path) -> None
     assert "per_window.parquet" in result.output
 
 
+@pytest.mark.integration
 def test_report_refuses_a_parquet_from_another_run(tmp_path: Path) -> None:
     run = _run_dir(tmp_path)
     windows = read_per_window(run / "per_window.parquet")
@@ -190,6 +193,7 @@ def test_report_refuses_a_parquet_from_another_run(tmp_path: Path) -> None:
     assert "mean KL" in result.output
 
 
+@pytest.mark.integration
 def test_report_refuses_a_parquet_missing_a_quant(tmp_path: Path) -> None:
     run = _run_dir(tmp_path)
     kept = [
