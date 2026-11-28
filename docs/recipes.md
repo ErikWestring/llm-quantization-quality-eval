@@ -145,6 +145,31 @@ Adding a second quant, or keeping more of the distribution, is a small diff:
 +revision = "<full 40-character commit hash>"
 ```
 
+## Score your own prompts
+
+Add a `[[corpora]]` block to a run config. A Hub prompt set uses `name = "prompts"`; a file on your
+machine uses `name = "private-prompts"`, with its path as `repo_id` and the output of
+`sha1sum <file>` as `revision`:
+
+```toml
+[[corpora]]
+name = "prompts"
+repo_id = "org/my-prompts"
+revision = "<full 40-character dataset commit hash>"
+split = "train"
+column = "prompt"                # optional: detected when left out
+
+[[corpora]]
+name = "private-prompts"
+repo_id = "/data/my-prompts.jsonl"
+revision = "<sha1 of the file>"
+split = "train"
+```
+
+Check it with `uv run qeval run <config> --dry-run`, then run it as usual. Prompt text from a private
+file never reaches a log or a result. Row shapes, file types and the sha1 pin:
+[README, "Your own prompts"](../README.md#your-own-prompts).
+
 ## Reading the numbers
 
 The headline KL uses the reference's top-k tokens plus a tail bucket, so it is a lower bound on the

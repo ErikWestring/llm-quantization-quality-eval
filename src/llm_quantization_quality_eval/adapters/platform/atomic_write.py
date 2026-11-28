@@ -63,7 +63,10 @@ def partial_path(path: Path) -> Path:
 
 
 def pid_alive(pid: int) -> bool:
-    """Whether a process with this pid exists (any user's)."""
+    """Whether a process with this pid exists (any user's); pid <= 0 never names one (kill(0) hits
+    the caller's whole process group and would always report alive)."""
+    if pid <= 0:
+        return False
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

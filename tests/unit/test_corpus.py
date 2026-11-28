@@ -150,3 +150,28 @@ def test_a_corpus_that_is_too_short_raises(monkeypatch: pytest.MonkeyPatch, tmp_
     _patch_sources(monkeypatch, [{"text": "aa bb"}], {})
     with pytest.raises(ConfigError, match="fewer than one window"):
         _ = HfCorpus().windows(PINNED_CORPORA[CorpusName.WIKITEXT2], _TOKENIZER, _PROTOCOL)
+
+
+class _NoTemplateTokenizer:
+    chat_template: str | None = None
+
+
+class _TemplatedTokenizer:
+    chat_template: str | None = "fake"
+
+    def apply_chat_template(self, turns: list[dict[str, str]], tokenize: bool) -> str:
+        assert tokenize is False
+        return "|".join(t["content"] for t in turns)
+
+
+_TURNS = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "yo"}]
+
+
+def test_a_tokenizer_without_a_chat_template_renders_plain_role_lines() -> None:
+    render = corpus._chat_template(_NoTemplateTokenizer())  # pyright: ignore[reportArgumentType]
+    assert render(_TURNS) == "user: hi\nassistant: yo"
+
+
+def test_a_tokenizer_with_a_chat_template_renders_through_it() -> None:
+    render = corpus._chat_template(_TemplatedTokenizer())  # pyright: ignore[reportArgumentType]
+    assert render(_TURNS) == "hi|yo"

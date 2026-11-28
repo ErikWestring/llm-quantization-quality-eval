@@ -59,6 +59,8 @@ def bootstrap_mean_ci(
         raise ValueError(f"sums {sums.shape} and weights {weights.shape} must be equal 1-D shapes")
     if sums.size < MIN_SUBSETS:
         raise TooFewSubsets(sums.size)
+    if not (np.all(np.isfinite(sums)) and np.all(np.isfinite(weights))):
+        raise ValueError("subset sums and weights must be finite (NaN or inf in the scores)")
     if not np.all(weights > 0):
         raise ValueError("every subset weight must be positive")
     mean = float(sums.sum() / weights.sum())

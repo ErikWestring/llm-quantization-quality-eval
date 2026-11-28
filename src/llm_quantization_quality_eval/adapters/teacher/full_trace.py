@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import torch
-from safetensors import safe_open
+from safetensors import SafetensorError, safe_open
 from safetensors.torch import save_file
 
 from llm_quantization_quality_eval.adapters.platform.atomic_write import partial_path, pid_alive
@@ -101,11 +101,14 @@ class FullTraceStore:
         path = self._path(key, shard, index)
         if not path.exists():
             raise NoTeacherCache(f"no full-vocabulary trace at {path}")
-        with safe_open(str(path), framework="pt") as handle:
-            stored = (handle.metadata() or {}).get(_DIGEST)
-            if stored != tokens_digest([token_ids]):
-                raise CacheMismatch(f"trace {path} was made from other tokens")
-            trace = handle.get_tensor(_TENSOR)
+        try:
+            with safe_open(str(path), framework="pt") as handle:
+                stored = (handle.metadata() or {}).get(_DIGEST)
+                if stored != tokens_digest([token_ids]):
+                    raise CacheMismatch(f"trace {path} was made from other tokens")
+                trace = handle.get_tensor(_TENSOR)
+        except (SafetensorError, OSError, RuntimeError) as err:
+            raise CacheMismatch(f"trace {path} is damaged ({err}); drop it and rebuild") from err
         _require_trace_shape(path, trace, len(token_ids) - 1)
         return trace
 

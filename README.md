@@ -47,7 +47,7 @@ column left out). GPTQ moves the model 52.8x more than noise does:
 | gptq-w4a16 | 4.52 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] | 9.6% |
 | autoround-int4 | 3.65 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.921] | 8.8% |
 
-"top-k gap" is how much lower the headline top-64 KL is than the full-vocabulary KL, as a share of
+"top-k gap" is how much lower the headline top-128 KL is than the full-vocabulary KL, as a share of
 the full value, on the first 16 of the 32 windows. Across all 12 quant and corpus rows of the three
 recipes it is 1.4% to 13.5%, and the order of the quants by KL is the same either way.
 
@@ -270,7 +270,7 @@ Configs with `exact_windows` also run a full-vocabulary check on the first windo
 
 ```mermaid
 flowchart LR
-    cfg["run.toml<br/>pinned revisions"] --> ref["BF16 reference<br/>top-64 cache per window"]
+    cfg["run.toml<br/>pinned revisions"] --> ref["BF16 reference<br/>top-128 cache per window"]
     ref --> floor["noise floor<br/>BF16 vs BF16, two batch sizes"]
     ref --> score["score each quant<br/>KL, top-1, token PPL"]
     cfg --> score

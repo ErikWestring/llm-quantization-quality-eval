@@ -7,6 +7,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from numpy.typing import NDArray
 
+from llm_quantization_quality_eval.adapters.platform.atomic_write import partial_path
 from llm_quantization_quality_eval.core.platform.errors import SchemaMismatch
 
 __all__ = ["WindowRow", "read_per_window", "write_per_window"]
@@ -58,9 +59,12 @@ def write_per_window(path: Path, rows: list[WindowRow]) -> None:
         },
         schema=_SCHEMA,
     )
-    partial = path.with_suffix(".parquet.partial")
-    pq.write_table(table, partial)
-    _ = partial.replace(path)
+    partial = partial_path(path)
+    try:
+        pq.write_table(table, partial)
+        _ = partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def read_per_window(path: Path) -> dict[tuple[str, str], WindowRow]:

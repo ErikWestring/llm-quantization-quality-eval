@@ -117,14 +117,15 @@ class HfCorpus:
     def windows(
         self, corpus: CorpusRef, tokenizer: ModelRef, protocol: EvalProtocol
     ) -> torch.Tensor:
+        is_prompt_set = corpus.name in PROMPT_CORPORA
+        pinned = PINNED_CORPORA.get(corpus.name)
+        if not is_prompt_set and (pinned is None or pinned != corpus):
+            raise ConfigError(f"{corpus.name}: not the pinned slice {pinned}")
         encode = AutoTokenizer.from_pretrained(tokenizer.repo_id, revision=tokenizer.revision)
         max_chars = protocol.tokens * _CHARS_PER_TOKEN
-        if corpus.name in PROMPT_CORPORA:
+        if is_prompt_set:
             text = prompt_text(corpus, _chat_template(encode), max_chars)
         else:
-            pinned = PINNED_CORPORA.get(corpus.name)
-            if pinned is None or pinned != corpus:
-                raise ConfigError(f"{corpus.name}: not the pinned slice {pinned}")
             text = _stream_text(corpus, _TEXT_COLUMN[corpus.name], max_chars)
         token_ids: list[int] = encode(text, add_special_tokens=False)["input_ids"]
         _LOG.info("%s: %d tokens read, %d kept", corpus.name, len(token_ids), protocol.tokens)
