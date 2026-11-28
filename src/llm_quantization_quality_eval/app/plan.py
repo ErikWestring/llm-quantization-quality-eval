@@ -1,6 +1,6 @@
 """What a run would do, as text, for `qeval run --dry-run`."""
 
-from llm_quantization_quality_eval.core.schema import RunConfig
+from llm_quantization_quality_eval.core.schema import KlMethod, RunConfig
 
 __all__ = ["render_plan"]
 
@@ -15,7 +15,13 @@ def render_plan(config: RunConfig) -> str:
         f"protocol: {size}, top-{protocol.top_k}, {protocol.dtype}, seed {protocol.seed}",
         f"quants ({len(config.quants)}):",
     ]
-    if protocol.exact_windows:
+    if protocol.kl_method is KlMethod.FULL:
+        lines.insert(
+            3,
+            "KL: full-vocabulary on every window; float32 reference traces (about 64 GB per"
+            + " corpus) are written one corpus at a time and freed after it",
+        )
+    elif protocol.exact_windows:
         lines.insert(
             3, f"exact KL: full-vocabulary check on the first {protocol.exact_windows} windows"
         )

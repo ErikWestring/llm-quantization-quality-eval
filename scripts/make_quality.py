@@ -48,6 +48,7 @@ def _tests() -> tuple[float, Counter[str], int]:
         _expect(
             _run([
                 sys.executable, "-m", "pytest", "-m", "not gpu and not slow", "-q",
+                "-n", "0",  # the e2e budget tests time a whole run: no parallel workers beside it
                 f"--cov={PACKAGE}", f"--cov-report=json:{cov}", f"--junitxml={junit}",
             ]),
             "pytest",

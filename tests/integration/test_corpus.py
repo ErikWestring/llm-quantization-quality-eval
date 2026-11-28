@@ -7,6 +7,7 @@ import torch
 
 from llm_quantization_quality_eval.adapters import corpus
 from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus, cut_windows
+from llm_quantization_quality_eval.adapters.prompt_corpus import PROMPT_CORPORA
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.schema import CorpusName, Dtype, EvalProtocol, ModelRef
 
@@ -14,7 +15,7 @@ _PROTOCOL = EvalProtocol(ctx=8, stride=4, tokens=40, top_k=4, dtype=Dtype.FP32, 
 
 
 def test_every_corpus_is_pinned_to_a_full_sha() -> None:
-    assert set(PINNED_CORPORA) == set(CorpusName)
+    assert set(PINNED_CORPORA) == set(CorpusName) - PROMPT_CORPORA  # prompt sets are user-pinned
     assert all(len(ref.revision) == 40 for ref in PINNED_CORPORA.values())
 
 

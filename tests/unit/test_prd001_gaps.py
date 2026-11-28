@@ -24,6 +24,7 @@ def _run(tmp_path: Path, quants: tuple[str, ...], env: EnvInfo = ENV) -> Results
     return run_eval(make_config(quants), ctx)
 
 
+@pytest.mark.integration
 def test_stored_run_pins_every_input_and_names_software_and_gpu(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -42,6 +43,7 @@ def test_stored_run_pins_every_input_and_names_software_and_gpu(
     assert loaded.env.gpu == "Test GPU 9000"
 
 
+@pytest.mark.integration
 def test_repeating_a_run_reproduces_every_mean_divergence(tmp_path: Path) -> None:
     quants = ("q-small", "q-big")
     first = _run(tmp_path / "a", quants)
@@ -51,6 +53,7 @@ def test_repeating_a_run_reproduces_every_mean_divergence(tmp_path: Path) -> Non
             assert abs(after.scores[corpus].mean_kl.estimate - score.mean_kl.estimate) <= 1e-7
 
 
+@pytest.mark.integration
 def test_report_states_context_stride_tokens_and_precision(tmp_path: Path) -> None:
     results = _run(tmp_path, ("q-small",))
     text = render_markdown(results, _PLOTS)
@@ -72,6 +75,7 @@ def test_report_states_the_bootstrap_settings(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.integration
 def test_every_checkpoint_has_a_row_in_the_same_table(tmp_path: Path) -> None:
     results = _run(tmp_path, ("q-small", "q-big"))
     lines = render_markdown(results, _PLOTS).splitlines()
@@ -87,6 +91,7 @@ def test_every_checkpoint_has_a_row_in_the_same_table(tmp_path: Path) -> None:
         assert f"{quant.scores[CorpusName.WIKITEXT2].mean_kl.estimate:.4f}" in row
 
 
+@pytest.mark.integration
 def test_a_checkpoint_within_the_noise_floor_keeps_its_row_and_numbers(tmp_path: Path) -> None:
     results = _run(tmp_path, ("q-small", "q-big"))
     small, big = (q.scores[CorpusName.WIKITEXT2].mean_kl for q in results.quants)

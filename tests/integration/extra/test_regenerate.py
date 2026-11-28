@@ -56,6 +56,7 @@ def _rewrite_parquet(run_dir: Path, edit: "dict[tuple[str, str], WindowRow] | No
     write_per_window(run_dir / _PARQUET, list(blocks.values()))
 
 
+@pytest.mark.integration
 def test_regenerated_report_md_is_byte_identical(run_dir: Path) -> None:
     before = (run_dir / "report.md").read_bytes()
     _ = regenerate_report(run_dir)
@@ -196,6 +197,7 @@ def test_a_missing_results_json_is_refused_and_named(run_dir: Path) -> None:
     ],
     ids=["missing-quants", "bad-version-type", "extra-key", "unordered-interval"],
 )
+@pytest.mark.integration
 def test_a_results_json_that_breaks_the_schema_is_refused(
     run_dir: Path, corrupt: Callable[[dict[str, object]], object]
 ) -> None:

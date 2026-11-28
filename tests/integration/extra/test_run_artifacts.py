@@ -44,6 +44,7 @@ def rerun(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     return tmp_path / "run.toml"
 
 
+@pytest.mark.integration
 def test_run_folder_holds_exactly_the_documented_files(finished: tuple[Path, str]) -> None:
     run_dir, _ = finished
     assert sorted(p.name for p in run_dir.iterdir()) == [
@@ -92,6 +93,7 @@ def test_run_jsonl_stage_events_come_from_the_stage_loggers(finished: tuple[Path
     assert loggers == ["eval_stages", "eval_stages", "eval_stages", "report"]
 
 
+@pytest.mark.integration
 def test_a_rerun_overwrites_run_jsonl_instead_of_appending(rerun: Path, tmp_path: Path) -> None:
     assert invoke(rerun, tmp_path / "out", tmp_path / "cache").exit_code == 0
     assert invoke(rerun, tmp_path / "out", tmp_path / "cache").exit_code == 0
@@ -145,6 +147,7 @@ def test_per_window_mean_kl_equals_the_reported_estimate(finished: tuple[Path, s
             assert mean == pytest.approx(score.mean_kl.estimate, rel=1e-6)
 
 
+@pytest.mark.integration
 def test_results_json_is_identical_between_a_cold_and_a_cache_warm_run(
     rerun: Path, tmp_path: Path
 ) -> None:
@@ -155,6 +158,7 @@ def test_results_json_is_identical_between_a_cold_and_a_cache_warm_run(
     assert (run_dir / "results.json").read_bytes() == cold
 
 
+@pytest.mark.integration
 def test_results_json_is_identical_for_two_cold_runs(
     finished: tuple[Path, str], rerun: Path, tmp_path: Path
 ) -> None:

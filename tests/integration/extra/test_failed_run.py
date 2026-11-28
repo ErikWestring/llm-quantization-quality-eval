@@ -38,6 +38,7 @@ def test_a_model_failure_exits_1_with_the_pipeline_error_on_one_line(
     assert "error: org/q-big needs a licence" in result.output
 
 
+@pytest.mark.integration
 def test_a_failed_run_writes_failed_md_with_the_error_and_the_traceback(
     world: RunWorld, paths: tuple[Path, Path, Path]
 ) -> None:
@@ -50,6 +51,7 @@ def test_a_failed_run_writes_failed_md_with_the_error_and_the_traceback(
     assert "GatedModel: org/q-big needs a licence" in text.split("```")[1]
 
 
+@pytest.mark.integration
 def test_a_failed_first_run_leaves_no_report_results_or_parquet(
     world: RunWorld, paths: tuple[Path, Path, Path]
 ) -> None:
@@ -59,6 +61,7 @@ def test_a_failed_first_run_leaves_no_report_results_or_parquet(
     assert present == {"FAILED.md", "run.jsonl"}
 
 
+@pytest.mark.integration
 def test_an_unexpected_exception_also_writes_failed_md_and_reaches_the_caller(
     world: RunWorld, paths: tuple[Path, Path, Path]
 ) -> None:
@@ -71,6 +74,7 @@ def test_an_unexpected_exception_also_writes_failed_md_and_reaches_the_caller(
     )
 
 
+@pytest.mark.integration
 def test_a_failed_rerun_keeps_the_previous_good_report_untouched(
     world: RunWorld, paths: tuple[Path, Path, Path]
 ) -> None:
@@ -83,6 +87,7 @@ def test_a_failed_rerun_keeps_the_previous_good_report_untouched(
     assert (_run_dir(paths) / "FAILED.md").is_file()
 
 
+@pytest.mark.integration
 def test_a_successful_retry_removes_the_stale_failed_md(
     world: RunWorld, paths: tuple[Path, Path, Path]
 ) -> None:
@@ -94,6 +99,7 @@ def test_a_successful_retry_removes_the_stale_failed_md(
     assert (_run_dir(paths) / "report.md").is_file()
 
 
+@pytest.mark.integration
 def test_the_retry_after_a_failure_reuses_the_reference_cache_instead_of_rebuilding_it(
     world: RunWorld, paths: tuple[Path, Path, Path]
 ) -> None:
@@ -107,6 +113,7 @@ def test_the_retry_after_a_failure_reuses_the_reference_cache_instead_of_rebuild
     assert len(cold.batch_sizes) - len(resumed.batch_sizes) == WINDOWS
 
 
+@pytest.mark.integration
 def test_the_event_log_of_a_failed_run_stops_after_the_stage_that_finished(
     world: RunWorld, paths: tuple[Path, Path, Path], caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -28,6 +28,7 @@ def _ctx(models: FakeModels, cache_root: Path) -> RunContext:
     return RunContext(models, FakeCorpus(), cache_root, ENV)
 
 
+@pytest.mark.integration
 def test_more_noise_means_more_kl_and_results_validate(tmp_path: Path) -> None:
     models = FakeModels()
     results = run_eval(make_config(("q-small", "q-big")), _ctx(models, tmp_path))
@@ -41,6 +42,7 @@ def test_more_noise_means_more_kl_and_results_validate(tmp_path: Path) -> None:
     assert models.loads == ["org/ref", "org/q-small", "org/q-big"]
 
 
+@pytest.mark.integration
 def test_noise_floor_rescores_the_reference_at_a_second_batch_size(tmp_path: Path) -> None:
     models = FakeModels()
     results = run_eval(make_config(("q-small",)), _ctx(models, tmp_path))
@@ -49,6 +51,7 @@ def test_noise_floor_rescores_the_reference_at_a_second_batch_size(tmp_path: Pat
     assert any("batch size 1 and 2" in note for note in results.caveats)
 
 
+@pytest.mark.integration
 def test_second_run_reuses_the_teacher_cache(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     first = run_eval(config, _ctx(FakeModels(), tmp_path))
@@ -56,6 +59,7 @@ def test_second_run_reuses_the_teacher_cache(tmp_path: Path) -> None:
     assert again.quants[0].scores == first.quants[0].scores
 
 
+@pytest.mark.integration
 def test_reference_traces_stay_on_disk_after_runs(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     _ = run_eval(config, _ctx(FakeModels(), tmp_path))
@@ -65,11 +69,13 @@ def test_reference_traces_stay_on_disk_after_runs(tmp_path: Path) -> None:
     assert {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*.safetensors")} == traces
 
 
+@pytest.mark.integration
 def test_unquantized_clone_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="never quantized"):
         _ = run_eval(make_config(("q-clone",)), _ctx(FakeModels(), tmp_path))
 
 
+@pytest.mark.integration
 def test_nan_quant_outputs_are_refused_with_the_windows_named(tmp_path: Path) -> None:
     class NanQuantModels(FakeModels):
         @override
@@ -83,6 +89,7 @@ def test_nan_quant_outputs_are_refused_with_the_windows_named(tmp_path: Path) ->
         _ = run_eval(make_config(("q-small",)), _ctx(NanQuantModels(), tmp_path))
 
 
+@pytest.mark.integration
 def test_exact_windows_report_full_and_topk_kl_and_free_the_disk(tmp_path: Path) -> None:
     config = make_config(("q-small",))
     on = config.model_copy(
@@ -134,6 +141,7 @@ def test_traces_are_freed_when_the_reference_stage_fails(tmp_path: Path) -> None
     assert not list((tmp_path / "full").rglob("*.safetensors"))
 
 
+@pytest.mark.integration
 def test_traces_are_freed_when_a_quant_fails(tmp_path: Path) -> None:
     config = _with_exact(2)
     clone = config.model_copy(update={"quants": make_config(("q-clone",)).quants})
@@ -142,6 +150,7 @@ def test_traces_are_freed_when_a_quant_fails(tmp_path: Path) -> None:
     assert not list((tmp_path / "full").rglob("*.safetensors"))
 
 
+@pytest.mark.integration
 def test_exact_check_is_off_by_default(tmp_path: Path) -> None:
     results = run_eval(make_config(("q-small",)), _ctx(FakeModels(), tmp_path))
     assert results.quants[0].scores[CorpusName.WIKITEXT2].exact is None
@@ -172,6 +181,7 @@ def test_the_stack_names_qeval_the_libraries_and_the_device() -> None:
     assert stack.endswith(",device=cpu")
 
 
+@pytest.mark.integration
 def test_a_quant_with_a_larger_vocabulary_is_refused(tmp_path: Path) -> None:
     class PaddedVocabModels(FakeModels):
         @override
@@ -186,3 +196,26 @@ def test_a_quant_with_a_larger_vocabulary_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="vocabulary is 40 tokens, the reference's 32"):
         _ = run_eval(make_config(("q-small",)), _ctx(PaddedVocabModels(), tmp_path))
+
+
+@pytest.mark.integration
+def test_a_larger_vocabulary_is_refused_by_the_exact_check_with_the_clear_message(
+    tmp_path: Path,
+) -> None:
+    class PaddedVocabModels(FakeModels):
+        @override
+        def forward_logprobs(
+            self, model: LoadedModel, window: torch.Tensor, batch_size: int = 1
+        ) -> torch.Tensor:
+            out = super().forward_logprobs(model, window, batch_size)
+            if not model.ref.repo_id.endswith("q-small"):
+                return out
+            padded = torch.full((out.shape[0], 8), -1e4)
+            return torch.cat([out, padded], dim=-1).log_softmax(-1)
+
+    config = make_config(("q-small",))
+    config = config.model_copy(
+        update={"protocol": config.protocol.model_copy(update={"exact_windows": 2})}
+    )
+    with pytest.raises(ValueError, match="vocabulary is 40 tokens, the reference's 32"):
+        _ = run_eval(config, _ctx(PaddedVocabModels(), tmp_path))

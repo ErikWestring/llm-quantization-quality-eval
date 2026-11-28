@@ -42,6 +42,7 @@ def fake_ports(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "check_repo_access", lambda _repo: None)
 
 
+@pytest.mark.integration
 def test_run_writes_the_report_under_the_config_name(
     fake_ports: None, toml: Path, tmp_path: Path
 ) -> None:
@@ -58,6 +59,7 @@ def test_run_writes_the_report_under_the_config_name(
     assert load_results(out / name / "results.json").quants[0].quant.name == "q-small"
 
 
+@pytest.mark.integration
 def test_run_leaves_no_layer_files_without_the_layers_option(
     fake_ports: None, toml: Path, tmp_path: Path
 ) -> None:
@@ -91,6 +93,7 @@ def test_run_reports_a_pipeline_error_as_one_line_and_exit_1(
     assert "Traceback" not in result.output
 
 
+@pytest.mark.integration
 def test_run_all_writes_each_run_and_an_index(
     fake_ports: None, monkeypatch: pytest.MonkeyPatch, toml: Path, tmp_path: Path
 ) -> None:
@@ -126,6 +129,7 @@ def test_smoke_with_a_config_prints_what_it_scored(
     assert "positions, vocab" in result.output
 
 
+@pytest.mark.integration
 def test_smoke_gpu_also_runs_a_comparison(fake_ports: None, toml: Path, tmp_path: Path) -> None:
     result = _RUNNER.invoke(cli.app, ["smoke", str(toml), "--gpu", "--cache", str(tmp_path / "c")])
     assert result.exit_code == 0, result.output
@@ -165,6 +169,7 @@ def test_run_refuses_a_gated_quant_before_any_model_loads(
     assert not (tmp_path / "out" / make_config(("q-small",)).name).exists()
 
 
+@pytest.mark.integration
 def test_smoke_without_a_config_runs_the_self_test(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -198,6 +203,7 @@ def test_a_failed_selfcheck_prints_one_error_line_and_exits_1(
     assert "smoke: ok" not in result.output
 
 
+@pytest.mark.integration
 def test_demo_writes_a_report_with_layer_views(
     monkeypatch: pytest.MonkeyPatch, toml: Path, tmp_path: Path
 ) -> None:

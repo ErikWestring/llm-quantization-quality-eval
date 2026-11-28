@@ -30,12 +30,14 @@ def _demo_config() -> RunConfig:
     return make_config(("x",)).model_copy(update={"quants": (quant,)})
 
 
+@pytest.mark.integration
 def test_run_all_serves_the_demo_quant_without_the_hub(tmp_path: Path) -> None:
     ctx = RunContext(TinyLlamaModels(), FakeCorpus(), tmp_path / "c", ENV)
     index = run_all([_demo_config()], ctx, tmp_path / "out")
     assert "fake" in index.read_text(encoding="utf-8")
 
 
+@pytest.mark.e2e
 def test_smoke_gpu_serves_the_demo_quant_without_the_hub(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

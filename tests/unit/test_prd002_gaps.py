@@ -35,6 +35,7 @@ def test_interval_width_is_stable_across_resampling_seeds() -> None:
         assert abs(width_a - width_b) / ((width_a + width_b) / 2) <= 0.05
 
 
+@pytest.mark.integration
 def test_a_zero_floor_is_divided_at_the_resolution_and_stored_as_measured(
     tmp_path: Path,
 ) -> None:
@@ -47,6 +48,7 @@ def test_a_zero_floor_is_divided_at_the_resolution_and_stored_as_measured(
     assert score.times_floor == pytest.approx(score.mean_kl.estimate / FLOOR_RESOLUTION_NATS)
 
 
+@pytest.mark.integration
 def test_three_quants_hold_independent_scores_against_the_reference(tmp_path: Path) -> None:
     names = ("q-small", "q-big", "q-clone-free")
     NOISE["q-clone-free"] = 0.2
@@ -82,6 +84,7 @@ def test_null_and_inconclusive_pairs_keep_their_difference_and_interval() -> Non
     assert paired_diff_ci(cases["negative"], base, seed=0).high < 0
 
 
+@pytest.mark.integration
 def test_a_barely_noisy_quant_is_stored_with_its_numbers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -94,6 +97,7 @@ def test_a_barely_noisy_quant_is_stored_with_its_numbers(
     assert score.times_floor >= 0
 
 
+@pytest.mark.integration
 def test_calibration_set_equal_to_a_scored_corpus_is_listed_as_overlap(tmp_path: Path) -> None:
     config = make_config(("q-small", "q-big"))
     marked = config.quants[0].model_copy(update={"calibration_set": _CORPUS.value})
@@ -103,6 +107,7 @@ def test_calibration_set_equal_to_a_scored_corpus_is_listed_as_overlap(tmp_path:
     assert results.quants[1].calibration_overlap == ()
 
 
+@pytest.mark.integration
 def test_stored_score_holds_median_p99_p999_and_max_in_order(tmp_path: Path) -> None:
     results = _run(tmp_path, ("q-small",))
     stored = Results.model_validate_json(results.model_dump_json())

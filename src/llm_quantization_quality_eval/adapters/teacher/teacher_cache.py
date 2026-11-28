@@ -58,6 +58,7 @@ LogProbFn = Callable[[torch.Tensor], Iterable[torch.Tensor]]
 _GDN_KERNEL = "gdn_kernel"
 # checksum of the tensor bytes, so flipped data is refused; older shards carry none and pass
 _TENSORS_SHA256 = "tensors_sha256"
+_ID_DIMS = 2  # a position's ids are [tokens, top_k]
 
 
 def tokens_digest(prompts: Sequence[Sequence[int]]) -> str:
@@ -212,9 +213,36 @@ def _read_shard(
             metadata = cast(dict[str, str], dict(handle.metadata() or {}))
             names = cast(list[str], list(handle.keys())) if with_tensors else []
             tensors = {name: cast(torch.Tensor, handle.get_tensor(name)) for name in names}
-    except SafetensorError as err:
+    except (SafetensorError, OSError, RuntimeError) as err:
         raise CacheMismatch(f"{path}: damaged shard ({err}); delete it and rebuild") from err
     return metadata, tensors
+
+
+def _positions_of(
+    path: Path, metadata: dict[str, str], tensors: dict[str, torch.Tensor]
+) -> list[CachedPosition]:
+    """The shard's positions; a missing key or inconsistent shapes are a CacheMismatch."""
+    try:
+        count = int(metadata["prompts"])
+        positions = [
+            CachedPosition(tensors[f"{i}.ids"], tensors[f"{i}.logprobs"], tensors[f"{i}.tail"])
+            for i in range(count)
+        ]
+    except (KeyError, ValueError) as err:
+        raise CacheMismatch(
+            f"{path}: malformed shard, missing or bad {err}; delete and rebuild"
+        ) from err
+    for i, p in enumerate(positions):
+        if (
+            p.ids.ndim != _ID_DIMS
+            or p.ids.shape != p.logprobs.shape
+            or p.tail.shape[0] != p.ids.shape[0]
+        ):
+            raise CacheMismatch(
+                f"{path}: prompt {i} has ids {tuple(p.ids.shape)}, logprobs {tuple(p.logprobs.shape)}"
+                + f", tail {tuple(p.tail.shape)}; delete and rebuild"
+            )
+    return positions
 
 
 def load_shard(
@@ -236,10 +264,7 @@ def load_shard(
     stored_data = metadata.get(_TENSORS_SHA256)
     if stored_data is not None and stored_data != _tensors_digest(tensors):
         raise CacheMismatch(f"{path}: tensor bytes do not match their checksum; delete and rebuild")
-    positions = [
-        CachedPosition(tensors[f"{i}.ids"], tensors[f"{i}.logprobs"], tensors[f"{i}.tail"])
-        for i in range(int(metadata["prompts"]))
-    ]
+    positions = _positions_of(path, metadata, tensors)
     wrong_k = [i for i, p in enumerate(positions) if p.ids.shape[1] != cache.top_k]
     if wrong_k:
         raise CacheMismatch(
@@ -259,14 +284,24 @@ class TeacherCacheBuilder:
         self._shards: Mapping[ShardId, list[TokenIds]] = shards
         self._top_k: int = top_k
 
-    def build(self, teacher: TeacherIdentity, shard: ShardId) -> CacheKey:
-        prompts = self._shards[shard]
+    def _identity(
+        self, teacher: TeacherIdentity, shard: ShardId
+    ) -> tuple[CacheKey, dict[str, str]]:
         # the token ids pin what corpus_version may not: truncation length and tokenizer drift
-        tokens_sha256 = tokens_digest(prompts)
+        tokens_sha256 = tokens_digest(self._shards[shard])
         identity = {"model": teacher.model, "corpus_version": teacher.corpus_version,
                     "tokenizer_hash": teacher.tokenizer_hash, "model_hash": teacher.model_hash,
                     "top_k": str(self._top_k), "tokens_sha256": tokens_sha256}  # fmt: skip
         key = CacheKey(hashlib.sha256(repr(sorted(identity.items())).encode()).hexdigest()[:16])
+        return key, identity
+
+    def key_for(self, teacher: TeacherIdentity, shard: ShardId) -> CacheKey:
+        """The key `build` would use, without forwarding or writing anything."""
+        return self._identity(teacher, shard)[0]
+
+    def build(self, teacher: TeacherIdentity, shard: ShardId) -> CacheKey:
+        prompts = self._shards[shard]
+        key, identity = self._identity(teacher, shard)
         path = self._root / key / f"{shard}.safetensors"
         if path.is_file():
             self._check_identity(path, identity, len(prompts))

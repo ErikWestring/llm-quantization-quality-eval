@@ -56,6 +56,9 @@ class CorpusName(StrEnum):
     WIKITEXT2 = "wikitext2"
     C4 = "c4"
     PYTHON = "python"
+    # User-chosen prompt sets: a Hub dataset of prompts or chats, and a private local file.
+    PROMPTS = "prompts"
+    PRIVATE_PROMPTS = "private-prompts"
 
 
 class KlMethod(StrEnum):
@@ -125,8 +128,12 @@ class ModelRef(_Pinned):
 
 
 class CorpusRef(_Pinned):
+    """A pinned text source. For `private-prompts`, repo_id is a local file path and revision is
+    that file's sha1, so a changed file is refused like a moved Hub commit."""
+
     name: CorpusName
     config: str | None = None
+    column: str | None = None  # prompt sets: the column to read; None detects it
     split: str
 
 

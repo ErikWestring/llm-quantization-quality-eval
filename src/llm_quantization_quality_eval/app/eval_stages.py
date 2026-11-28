@@ -128,12 +128,20 @@ def stack_of(model: LoadedModel) -> str:
     )
 
 
+def _corpus_source(corpus: CorpusRef) -> str:
+    """The corpus's name in a cache identity: a private file by its bare file name, never the local
+    path (its sha1 in `revision` already pins the content)."""
+    if corpus.name is CorpusName.PRIVATE_PROMPTS:
+        return Path(corpus.repo_id).name
+    return corpus.repo_id
+
+
 def identity_of(config: RunConfig, corpus: CorpusRef, stack: str) -> TeacherIdentity:
     ref = config.reference
     return TeacherIdentity(
         model=ModelId(f"{ref.repo_id}@{ref.revision}"),
         corpus_version=CorpusVersion(
-            f"{corpus.repo_id}@{corpus.revision}/{corpus.config}/{corpus.split}"
+            f"{_corpus_source(corpus)}@{corpus.revision}/{corpus.config}/{corpus.split}/{corpus.column}"
         ),
         # an immutable pin (revision is a full commit sha); the cache also stores a sha256 of the
         # token ids it was built from, which load_shard checks, so the tokenizer's output is
@@ -144,9 +152,7 @@ def identity_of(config: RunConfig, corpus: CorpusRef, stack: str) -> TeacherIden
 
 
 def _traced_windows(config: RunConfig, cached_windows: int) -> int:
-    """Windows whose full reference trace is kept: all of them under FULL, `exact_windows` under TOPK."""
-    if config.protocol.kl_method is KlMethod.FULL:
-        return cached_windows
+    """Windows whose full reference trace is kept under TOPK: `exact_windows` of the cached ones."""
     return min(config.protocol.exact_windows, cached_windows)
 
 
@@ -166,9 +172,11 @@ def reference_stage(
         return [models.forward_logprobs(reference, ids[0])]
 
     top_k = config.protocol.top_k
+    full = config.protocol.kl_method is KlMethod.FULL
     cache_root.mkdir(parents=True, exist_ok=True)
-    positions = sum(len(p) - 1 for prompts in shards.values() for p in prompts)
-    require_host_storage(cache_root, cache_bytes(positions, top_k))
+    if not full:  # FULL never writes the top-k cache: its teacher is the trace
+        positions = sum(len(p) - 1 for prompts in shards.values() for p in prompts)
+        require_host_storage(cache_root, cache_bytes(positions, top_k))
     builder = TeacherCacheBuilder(cache_root, teacher, shards, top_k)
     stack = stack_of(reference)
     scores: Scores = {}
@@ -177,9 +185,15 @@ def reference_stage(
     try:
         for ref in config.corpora:
             shard = ShardId(ref.name.value)
-            key = builder.build(identity_of(config, ref, stack), shard)
-            cached: list[CachedPosition] = load_shard(builder.lookup(key), shard, shards[shard])
-            count = _traced_windows(config, len(cached))
+            identity = identity_of(config, ref, stack)
+            cached: list[CachedPosition] = []
+            if full:  # the window count comes from the windows, not from a top-k shard
+                key = builder.key_for(identity, shard)
+                count = windows[ref.name].shape[0]
+            else:
+                key = builder.build(identity, shard)
+                cached = load_shard(builder.lookup(key), shard, shards[shard])
+                count = _traced_windows(config, len(cached))
             if count:
                 traces[ref.name] = TraceSet(FullTraceStore(cache_root), key, shard, count, top_k)
                 dump_reference_traces(models, reference, windows[ref.name], traces[ref.name])
@@ -187,7 +201,9 @@ def reference_stage(
             scores[ref.name] = score_windows(models, reference, windows[ref.name], window_teacher)
             aa = score_windows(models, reference, windows[ref.name], window_teacher, AA_BATCH_SIZE)
             floor_kl[ref.name] = aa.kl
-            _LOG.info("reference scored on %s (%d windows)", ref.name.value, len(cached))
+            _LOG.info(
+                "reference scored on %s (%d windows)", ref.name.value, windows[ref.name].shape[0]
+            )
     except BaseException:
         # the run dies here, so nobody will read these ~1 GB-per-window traces
         for traced in traces.values():
@@ -221,8 +237,12 @@ def quant_stage(
         loaded = models.load(quant.model)
         for ref in config.corpora:
             shard = ShardId(ref.name.value)
-            cache = builder.lookup(builder.build(identity_of(config, ref, stack_of(loaded)), shard))
-            cached = load_shard(cache, shard, shards[shard])
+            cached: list[CachedPosition] = []
+            if not full:  # FULL scores against the traces; it has no top-k shard to verify
+                cache = builder.lookup(
+                    builder.build(identity_of(config, ref, stack_of(loaded)), shard)
+                )
+                cached = load_shard(cache, shard, shards[shard])
             teacher = _teacher(config, cached, run.traces.get(ref.name))
             scores[ref.name] = score_windows(models, loaded, windows[ref.name], teacher)
             if full:

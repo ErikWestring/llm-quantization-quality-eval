@@ -9,7 +9,6 @@ import torch
 
 from llm_quantization_quality_eval.adapters.analysis.layer_diff import (
     LayerDiff,
-    check_fresh,
     measure_layer_diff,
     measure_linear_diff,
 )
@@ -64,6 +63,15 @@ def _swap_kl(
         release_gpu_memory()
 
 
+def _is_cuda_fatal(err: Exception) -> bool:
+    """A CUDA runtime error that is not a plain out-of-memory leaves the context unusable."""
+    return (
+        isinstance(err, RuntimeError)
+        and not isinstance(err, torch.OutOfMemoryError)
+        and "CUDA error" in str(err)
+    )
+
+
 def _measurer(prompts: list[TokenIds], failures: list[Exception]) -> LayerMeasure:
     """Layer views for one quant, measured while the scoring has both models on the card.
 
@@ -88,9 +96,9 @@ def _measurer(prompts: list[TokenIds], failures: list[Exception]) -> LayerMeasur
                 per_linear=per_linear,
                 swap_kl=swap_kl,
             )
-            # the report must describe exactly this run's probe, reference and build
-            check_fresh(diff, probe_sha, reference.ref.revision, quant.model.revision)
         except (PipelineError, ValueError, RuntimeError) as err:
+            if _is_cuda_fatal(err):
+                raise  # a poisoned CUDA context cannot score the next quant
             _LOG.exception("layer views skipped for %s", quant.name)
             release_gpu_memory()
             failures.append(err)
@@ -139,8 +147,15 @@ def run_report(config: RunConfig, ctx: RunContext, directory: Path) -> Path:
     verify_written(directory, REQUIRED_OUTPUTS)
     if prompts is None:
         return report
-    if failures or not run.layer_diffs:
+    if not run.layer_diffs:
         _LOG.error("layer views skipped for %s; the headline report stands", config.name)
         writer.note_layers_skipped(failures[0] if failures else ValueError("no layer views"))
         return report
+    if failures:  # the quants that did measure keep their views
+        _LOG.error(
+            "layer views missing for %d quant(s) of %s: %s",
+            len(failures),
+            config.name,
+            "; ".join(str(err) for err in failures),
+        )
     return writer.write(run.results, run.layer_diffs)

@@ -130,7 +130,10 @@ def test_each_quant_gets_its_own_section_in_input_order() -> None:
 
 def test_layer_table_header_names_the_unit() -> None:
     md = render_layers({"q": _diff({"model.layers.0.mlp": _stats(0.1)})})
-    assert "| layer | local NMSE (dB) | propagated NMSE (dB) | swap KL |" in md
+    assert (
+        "| layer | mean per-module local NMSE (dB) | mean per-module propagated NMSE (dB) | swap KL |"
+        in md
+    )
 
 
 def test_worst_modules_are_sorted_by_local_error_descending_and_capped_at_ten() -> None:

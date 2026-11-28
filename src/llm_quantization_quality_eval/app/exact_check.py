@@ -16,7 +16,6 @@ from llm_quantization_quality_eval.core.ports import LoadedModel, ModelPort
 from llm_quantization_quality_eval.core.results import ExactCheck
 from llm_quantization_quality_eval.core.scoring.divergence import (
     full_kl,
-    same_top,
     topk_kl,
     topk_of,
 )
@@ -48,6 +47,15 @@ def dump_reference_traces(
         traces.store.save(traces.key, traces.shard, index, window.tolist(), logprobs)
 
 
+def _require_same_vocabulary(trace: torch.Tensor, student_logprobs: torch.Tensor) -> None:
+    """A padded or resized vocabulary renormalises the student over other tokens."""
+    if student_logprobs.shape[-1] != trace.shape[-1]:
+        raise ValueError(
+            f"the quant's vocabulary is {student_logprobs.shape[-1]} tokens,"
+            + f" the reference's {trace.shape[-1]}"
+        )
+
+
 def exact_check(
     models: ModelPort, model: LoadedModel, windows: torch.Tensor, traces: TraceSet
 ) -> ExactCheck:
@@ -61,6 +69,7 @@ def exact_check(
         window = windows[index]
         trace = traces.store.load(traces.key, traces.shard, index, window.tolist())
         student = models.forward_logprobs(model, window)
+        _require_same_vocabulary(trace, student)
         exact.append(float(full_kl(trace, student).mean()))
         approx.append(float(topk_kl(topk_of(trace, traces.top_k), student)[0].double().mean()))
     return ExactCheck(
@@ -83,16 +92,11 @@ class FullTeacher:
     def score(self, index: int, window: torch.Tensor, student_logprobs: torch.Tensor) -> WindowKl:
         traces = self.traces
         trace = traces.store.load(traces.key, traces.shard, index, window.tolist())
-        if student_logprobs.shape[-1] != trace.shape[-1]:
-            # a padded or resized vocabulary renormalises the student over other tokens
-            raise ValueError(
-                f"the quant's vocabulary is {student_logprobs.shape[-1]} tokens,"
-                + f" the reference's {trace.shape[-1]}"
-            )
-        estimate, _ = topk_kl(topk_of(trace, traces.top_k), student_logprobs)
+        _require_same_vocabulary(trace, student_logprobs)
+        estimate, agree = topk_kl(topk_of(trace, traces.top_k), student_logprobs)
         return WindowKl(
             kl=full_kl(trace, student_logprobs),
-            agree=same_top(trace.argmax(-1), student_logprobs),
+            agree=agree,
             topk_kl=float(estimate.double().mean()),
         )
 
