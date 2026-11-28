@@ -9,15 +9,15 @@ from publish_check_rules.quality import GENERATOR, QUALITY_DOC, scan_quality_fre
 
 def _repo(root: Path) -> Context:
     (root / "scripts").mkdir()
-    (root / GENERATOR).write_text("", encoding="utf-8")
+    _ = (root / GENERATOR).write_text("", encoding="utf-8")
     (root / "src").mkdir()
-    (root / "src" / "mod.py").write_text("X = 1\n", encoding="utf-8")
+    _ = (root / "src" / "mod.py").write_text("X = 1\n", encoding="utf-8")
     (root / "docs").mkdir()
     return Context(root, Allow())
 
 
 def _record(root: Path) -> None:
-    (root / QUALITY_DOC).write_text(f"<!-- source-digest: {source_digest(root)} -->\n", "utf-8")
+    _ = (root / QUALITY_DOC).write_text(f"<!-- source-digest: {source_digest(root)} -->\n", "utf-8")
 
 
 def _rules(ctx: Context) -> list[str]:
@@ -34,7 +34,7 @@ def test_missing_report_is_reported(tmp_path: Path) -> None:
 
 def test_report_without_a_digest_is_reported(tmp_path: Path) -> None:
     ctx = _repo(tmp_path)
-    (tmp_path / QUALITY_DOC).write_text("# Quality\n", encoding="utf-8")
+    _ = (tmp_path / QUALITY_DOC).write_text("# Quality\n", encoding="utf-8")
     assert _rules(ctx) == ["QUALITY-DIGEST"]
 
 
@@ -47,5 +47,5 @@ def test_matching_digest_is_clean(tmp_path: Path) -> None:
 def test_changed_source_makes_the_report_stale(tmp_path: Path) -> None:
     ctx = _repo(tmp_path)
     _record(tmp_path)
-    (tmp_path / "src" / "mod.py").write_text("X = 2\n", encoding="utf-8")
+    _ = (tmp_path / "src" / "mod.py").write_text("X = 2\n", encoding="utf-8")
     assert _rules(ctx) == ["QUALITY-STALE"]

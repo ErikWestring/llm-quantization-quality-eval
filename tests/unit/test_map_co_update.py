@@ -8,7 +8,7 @@ _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "check_map_co_update
 
 
 def _git(repo: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+    _ = subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -18,7 +18,7 @@ def _repo(tmp_path: Path) -> Path:
     (tmp_path / "src").mkdir()
     (tmp_path / "docs").mkdir()
     for name in ("src/a.py", "docs/architecture.md", "docs/arch_module_view.txt"):
-        (tmp_path / name).write_text("x\n", encoding="utf-8")
+        _ = (tmp_path / name).write_text("x\n", encoding="utf-8")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-q", "-m", "base")
     return tmp_path
@@ -32,7 +32,7 @@ def _run(repo: Path) -> subprocess.CompletedProcess[str]:
 
 def test_a_new_module_without_the_map_fails(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
-    (repo / "src" / "b.py").write_text("y\n", encoding="utf-8")
+    _ = (repo / "src" / "b.py").write_text("y\n", encoding="utf-8")
     result = _run(repo)
     assert result.returncode == 1
     assert "docs/architecture.md" in result.stderr
@@ -40,13 +40,13 @@ def test_a_new_module_without_the_map_fails(tmp_path: Path) -> None:
 
 def test_a_new_module_with_the_map_updated_passes(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
-    (repo / "src" / "b.py").write_text("y\n", encoding="utf-8")
-    (repo / "docs" / "architecture.md").write_text("changed\n", encoding="utf-8")
-    (repo / "docs" / "arch_module_view.txt").write_text("changed\n", encoding="utf-8")
+    _ = (repo / "src" / "b.py").write_text("y\n", encoding="utf-8")
+    _ = (repo / "docs" / "architecture.md").write_text("changed\n", encoding="utf-8")
+    _ = (repo / "docs" / "arch_module_view.txt").write_text("changed\n", encoding="utf-8")
     assert _run(repo).returncode == 0
 
 
 def test_an_edit_inside_an_existing_module_passes(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
-    (repo / "src" / "a.py").write_text("changed\n", encoding="utf-8")
+    _ = (repo / "src" / "a.py").write_text("changed\n", encoding="utf-8")
     assert _run(repo).returncode == 0

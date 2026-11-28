@@ -66,22 +66,22 @@ def _write(root: Path, files: dict[str, str | bytes]) -> None:
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(content, bytes):
-            target.write_bytes(content)
+            _ = target.write_bytes(content)
         else:
-            target.write_text(content, encoding="utf-8")
+            _ = target.write_text(content, encoding="utf-8")
 
 
 def _commit(root: Path, files: dict[str, str | bytes], message: str = "fix: adjust things") -> None:
     _write(root, files)
-    _git(root, "add", "-f", "--", *files)
-    _git(root, "commit", "-q", "-m", message)
+    _ = _git(root, "add", "-f", "--", *files)
+    _ = _git(root, "commit", "-q", "-m", message)
 
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    _git(tmp_path, "init", "-q", "-b", "main")
-    _git(tmp_path, "config", "user.name", "Ada Lovelace")
-    _git(tmp_path, "config", "user.email", _NOREPLY)
+    _ = _git(tmp_path, "init", "-q", "-b", "main")
+    _ = _git(tmp_path, "config", "user.name", "Ada Lovelace")
+    _ = _git(tmp_path, "config", "user.email", _NOREPLY)
     _commit(tmp_path, dict(_CLEAN_FILES), "feat: add the demo module")
     return tmp_path
 
@@ -93,7 +93,7 @@ def _run(root: Path, group: str = "all", *extra: str) -> subprocess.CompletedPro
 
 def test_without_user_name_the_head_author_feeds_the_name_rules(repo: Path) -> None:
     _plant_name(repo)
-    _git(repo, "config", "--unset", "user.name")
+    _ = _git(repo, "config", "--unset", "user.name")
     argv = [sys.executable, str(_SCRIPT), "all", "--root", str(repo), "--no-external"]
     done = subprocess.run(
         argv, capture_output=True, text=True, check=False, env={**os.environ, **_GIT_ENV}
@@ -145,8 +145,8 @@ def _plant_copyright(root: Path) -> None:
 
 def _plant_deleted_private_path(root: Path) -> None:
     _commit(root, {".claude/notes.md": "scratch\n"})
-    _git(root, "rm", "-q", "-r", "--", ".claude")
-    _git(root, "commit", "-q", "-m", "fix: tidy")
+    _ = _git(root, "rm", "-q", "-r", "--", ".claude")
+    _ = _git(root, "commit", "-q", "-m", "fix: tidy")
 
 
 def test_clean_repo_passes_every_check(repo: Path) -> None:
@@ -203,19 +203,19 @@ def test_an_email_in_a_utf16_file_fires_in_tree_and_history(repo: Path, encoding
 
 def test_a_dependabot_branch_is_not_scanned_as_history(repo: Path) -> None:
     """Dependabot's branches carry GitHub as committer and a support address in the message."""
-    _git(repo, "checkout", "-q", "-b", "bot")
+    _ = _git(repo, "checkout", "-q", "-b", "bot")
     _commit(
         repo, {"bump.txt": "1\n"}, f"build: bump a dependency\n\nAsk {'support' + '@'}github.com"
     )
     sha = _git(repo, "rev-parse", "HEAD").strip()
-    _git(repo, "checkout", "-q", "main")
-    _git(repo, "branch", "-D", "bot")
-    _git(repo, "update-ref", "refs/remotes/origin/dependabot/uv/bump-1", sha)
+    _ = _git(repo, "checkout", "-q", "main")
+    _ = _git(repo, "branch", "-D", "bot")
+    _ = _git(repo, "update-ref", "refs/remotes/origin/dependabot/uv/bump-1", sha)
     assert _fired(repo) == set()
 
 
 def test_another_remote_branch_still_fires_hist_refs(repo: Path) -> None:
-    _git(repo, "update-ref", "refs/remotes/origin/feature/x", "HEAD")
+    _ = _git(repo, "update-ref", "refs/remotes/origin/feature/x", "HEAD")
     assert "HIST-REFS" in _fired(repo)
 
 
@@ -264,7 +264,7 @@ def test_broken_relative_link_fires_and_valid_one_does_not(repo: Path) -> None:
 
 
 def test_commit_subject_and_email_rules_fire(repo: Path) -> None:
-    _git(
+    _ = _git(
         repo,
         "commit",
         "-q",
@@ -430,17 +430,17 @@ def test_planted_problem_fires_its_rule(
 
 
 def test_missing_community_file_fires(repo: Path) -> None:
-    _git(repo, "rm", "-q", "--", "SECURITY.md")
-    _git(repo, "commit", "-q", "-m", "docs: drop the policy")
+    _ = _git(repo, "rm", "-q", "--", "SECURITY.md")
+    _ = _git(repo, "commit", "-q", "-m", "docs: drop the policy")
     assert "REPO-FILES" in _fired(repo, "repo")
 
 
 def test_executable_bit_without_shebang_and_symlink_fire(repo: Path) -> None:
     _commit(repo, {"data/table.csv": "a,b\n", "scripts/run.sh": "#!/bin/sh\necho ok\n"})
-    _git(repo, "update-index", "--chmod=+x", "data/table.csv", "scripts/run.sh")
+    _ = _git(repo, "update-index", "--chmod=+x", "data/table.csv", "scripts/run.sh")
     (repo / "docs" / "link.md").symlink_to("guide.md")
-    _git(repo, "add", "docs/link.md")
-    _git(repo, "commit", "-q", "-m", "chore: modes")
+    _ = _git(repo, "add", "docs/link.md")
+    _ = _git(repo, "commit", "-q", "-m", "chore: modes")
     out = _run(repo, "tree").stdout
     assert "data/table.csv:0: TREE-MODE: executable bit without a shebang" in out
     assert "docs/link.md:0: TREE-MODE: symbolic link" in out

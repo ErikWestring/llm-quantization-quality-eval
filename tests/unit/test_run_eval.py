@@ -63,10 +63,10 @@ def test_second_run_reuses_the_teacher_cache(tmp_path: Path) -> None:
 
 def test_reference_traces_stay_on_disk_after_runs(tmp_path: Path) -> None:
     config = make_config(("q-small",))
-    run_eval(config, _ctx(FakeModels(), tmp_path))
+    _ = run_eval(config, _ctx(FakeModels(), tmp_path))
     traces = {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*.safetensors")}
     assert traces
-    run_eval(config, _ctx(FakeModels(), tmp_path))
+    _ = run_eval(config, _ctx(FakeModels(), tmp_path))
     assert {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*.safetensors")} == traces
 
 
@@ -85,7 +85,7 @@ def test_nan_quant_outputs_are_refused_with_the_windows_named(tmp_path: Path) ->
             return out * float("nan") if model.ref.repo_id.endswith("q-small") else out
 
     with pytest.raises(ValueError, match="non-finite per-window"):
-        run_eval(make_config(("q-small",)), _ctx(NanQuantModels(), tmp_path))
+        _ = run_eval(make_config(("q-small",)), _ctx(NanQuantModels(), tmp_path))
 
 
 def test_exact_windows_report_full_and_topk_kl_and_free_the_disk(tmp_path: Path) -> None:

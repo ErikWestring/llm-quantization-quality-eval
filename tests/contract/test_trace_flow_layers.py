@@ -52,10 +52,10 @@ def test_planted_core_imports_adapter_fails(tmp_path: Path) -> None:
         pkg / "core" / "__init__.py",
         pkg / "adapters" / "__init__.py",
     ):
-        init.write_text("")
-    (pkg / "adapters" / "port_impl.py").write_text("VALUE = 1\n")
-    (pkg / "core" / "bad.py").write_text("from plantpkg.adapters import port_impl\n")
-    (tmp_path / ".importlinter").write_text(_PLANT_CONFIG)
+        _ = init.write_text("")
+    _ = (pkg / "adapters" / "port_impl.py").write_text("VALUE = 1\n")
+    _ = (pkg / "core" / "bad.py").write_text("from plantpkg.adapters import port_impl\n")
+    _ = (tmp_path / ".importlinter").write_text(_PLANT_CONFIG)
     done = _lint(tmp_path, "--config", str(tmp_path / ".importlinter"))
     assert done.returncode != 0
     assert "BROKEN" in done.stdout

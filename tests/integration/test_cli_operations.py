@@ -39,7 +39,7 @@ class _PerturbedLlama(TinyLlamaModels):
         if ref.repo_id != "org/ref":
             gen = torch.Generator().manual_seed(9)
             for param in loaded.module.parameters():
-                param.add_(torch.randn(param.shape, generator=gen) * 0.02)
+                _ = param.add_(torch.randn(param.shape, generator=gen) * 0.02)
         return loaded
 
 

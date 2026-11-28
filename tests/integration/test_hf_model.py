@@ -122,9 +122,11 @@ def test_size_and_weights_count_text_tensors_only(tmp_path: Path) -> None:
 
 
 def test_multimodal_architecture_picks_the_image_text_loader(tmp_path: Path) -> None:
-    (tmp_path / "config.json").write_text('{"architectures": ["Qwen3_5ForConditionalGeneration"]}')
+    _ = (tmp_path / "config.json").write_text(
+        '{"architectures": ["Qwen3_5ForConditionalGeneration"]}'
+    )
     assert hf_model._is_multimodal(tmp_path)
-    (tmp_path / "config.json").write_text('{"architectures": ["LlamaForCausalLM"]}')
+    _ = (tmp_path / "config.json").write_text('{"architectures": ["LlamaForCausalLM"]}')
     assert not hf_model._is_multimodal(tmp_path)
 
 
@@ -225,11 +227,11 @@ def test_lookup_tables_are_found_by_name_in_the_shards(tmp_path: Path) -> None:
 
 def test_only_a_bitsandbytes_checkpoint_loads_straight_onto_the_device(tmp_path: Path) -> None:
     config = tmp_path / "config.json"
-    config.write_text('{"quantization_config": {"quant_method": "bitsandbytes"}}')
+    _ = config.write_text('{"quantization_config": {"quant_method": "bitsandbytes"}}')
     assert hf_model._load_device(tmp_path, "cuda") == "cuda"
-    config.write_text('{"quantization_config": {"quant_method": "compressed-tensors"}}')
+    _ = config.write_text('{"quantization_config": {"quant_method": "compressed-tensors"}}')
     assert hf_model._load_device(tmp_path, "cuda") == "cpu"
-    config.write_text("{}")
+    _ = config.write_text("{}")
     assert hf_model._load_device(tmp_path, "cuda") == "cpu"
 
 

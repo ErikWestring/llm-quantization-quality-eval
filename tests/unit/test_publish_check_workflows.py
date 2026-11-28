@@ -20,7 +20,7 @@ _CLEAN = "on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n  
 def _repo(root: Path, workflow: str, *, external: bool = True) -> Context:
     _ = subprocess.run(["git", "init", "-q", str(root)], check=True)
     (root / ".github" / "workflows").mkdir(parents=True)
-    (root / ".github" / "workflows" / "ci.yml").write_text(workflow, encoding="utf-8")
+    _ = (root / ".github" / "workflows" / "ci.yml").write_text(workflow, encoding="utf-8")
     _ = subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     return Context(root, Allow(), external=external)
 

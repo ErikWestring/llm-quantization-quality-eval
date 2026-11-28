@@ -10,7 +10,7 @@ from llm_quantization_quality_eval.core.scoring.bootstrap_ci import (
 
 def test_raises_below_min_subsets() -> None:
     with pytest.raises(TooFewSubsets) as err:
-        bootstrap_mean_ci(np.ones(MIN_SUBSETS - 1))
+        _ = bootstrap_mean_ci(np.ones(MIN_SUBSETS - 1))
     assert err.value.n_subsets == MIN_SUBSETS - 1
 
 
@@ -45,4 +45,4 @@ def test_constant_values_give_point_interval() -> None:
 )
 def test_rejects_bad_weights(sums: np.ndarray, weights: np.ndarray) -> None:
     with pytest.raises(ValueError, match=r"shapes|positive"):
-        bootstrap_mean_ci(sums, weights)
+        _ = bootstrap_mean_ci(sums, weights)

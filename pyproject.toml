@@ -216,7 +216,6 @@ reportUnknownMemberType = false
 reportUnknownVariableType = false
 reportUnknownArgumentType = false
 reportUnusedParameter = false
-reportUnusedCallResult = false
 # Tests monkeypatch with lambdas, exercise private helpers and read untyped JSON.
 reportUnknownLambdaType = false
 reportPrivateUsage = false

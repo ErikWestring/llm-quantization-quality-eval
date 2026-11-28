@@ -82,22 +82,22 @@ def _results(**over: object) -> Results:
 def test_protocol_refuses_non_positive_sizes(name: str, value: int) -> None:
     fields = {**_PROTOCOL, name: value}
     with pytest.raises(ValidationError, match=f"{name} must be >= 1, got {value}"):
-        EvalProtocol.model_validate(fields)
+        _ = EvalProtocol.model_validate(fields)
 
 
 def test_protocol_refuses_negative_exact_windows() -> None:
     with pytest.raises(ValidationError, match="exact_windows must be >= 0"):
-        EvalProtocol.model_validate({**_PROTOCOL, "exact_windows": -1})
+        _ = EvalProtocol.model_validate({**_PROTOCOL, "exact_windows": -1})
 
 
 def test_protocol_refuses_stride_above_ctx() -> None:
     with pytest.raises(ValidationError, match="windows would skip tokens"):
-        EvalProtocol.model_validate({**_PROTOCOL, "stride": 9})
+        _ = EvalProtocol.model_validate({**_PROTOCOL, "stride": 9})
 
 
 def test_protocol_refuses_tokens_below_ctx() -> None:
     with pytest.raises(ValidationError, match="no full window"):
-        EvalProtocol.model_validate({**_PROTOCOL, "tokens": 7})
+        _ = EvalProtocol.model_validate({**_PROTOCOL, "tokens": 7})
 
 
 def test_protocol_accepts_tokens_equal_to_ctx() -> None:
@@ -106,18 +106,18 @@ def test_protocol_accepts_tokens_equal_to_ctx() -> None:
 
 def test_protocol_refuses_unknown_dtype() -> None:
     with pytest.raises(ValidationError, match="dtype"):
-        EvalProtocol.model_validate({**_PROTOCOL, "dtype": "int4"})
+        _ = EvalProtocol.model_validate({**_PROTOCOL, "dtype": "int4"})
 
 
 def test_protocol_refuses_a_missing_key() -> None:
     fields = {k: v for k, v in _PROTOCOL.items() if k != "seed"}
     with pytest.raises(ValidationError, match="seed"):
-        EvalProtocol.model_validate(fields)
+        _ = EvalProtocol.model_validate(fields)
 
 
 def test_protocol_refuses_an_extra_key() -> None:
     with pytest.raises(ValidationError, match="Extra inputs"):
-        EvalProtocol.model_validate({**_PROTOCOL, "warmup": 3})
+        _ = EvalProtocol.model_validate({**_PROTOCOL, "warmup": 3})
 
 
 def test_protocol_is_frozen() -> None:
@@ -136,7 +136,7 @@ def test_protocol_exact_windows_defaults_to_off() -> None:
 )
 def test_model_ref_refuses_anything_but_a_lowercase_40_hex_sha(revision: str) -> None:
     with pytest.raises(ValidationError, match="40-hex commit SHA"):
-        ModelRef(repo_id="org/m", revision=revision)
+        _ = ModelRef(repo_id="org/m", revision=revision)
 
 
 def test_model_ref_accepts_a_full_sha() -> None:
@@ -145,7 +145,7 @@ def test_model_ref_accepts_a_full_sha() -> None:
 
 def test_corpus_ref_refuses_unknown_corpus_name() -> None:
     with pytest.raises(ValidationError, match="name"):
-        CorpusRef.model_validate(
+        _ = CorpusRef.model_validate(
             {"repo_id": "o/c", "revision": SHA, "name": "imdb", "split": "test"}
         )
 
@@ -157,7 +157,7 @@ def test_corpus_ref_config_defaults_to_none() -> None:
 
 def test_corpus_ref_requires_a_split() -> None:
     with pytest.raises(ValidationError, match="split"):
-        CorpusRef.model_validate({"repo_id": "o/c", "revision": SHA, "name": CorpusName.C4})
+        _ = CorpusRef.model_validate({"repo_id": "o/c", "revision": SHA, "name": CorpusName.C4})
 
 
 def test_quant_spec_calibration_defaults_to_unknown() -> None:
@@ -167,7 +167,7 @@ def test_quant_spec_calibration_defaults_to_unknown() -> None:
 def test_run_config_refuses_no_quants() -> None:
     base = make_config(("a",))
     with pytest.raises(ValidationError, match="at least one quant"):
-        RunConfig(
+        _ = RunConfig(
             name="x",
             reference=base.reference,
             quants=(),
@@ -179,7 +179,7 @@ def test_run_config_refuses_no_quants() -> None:
 def test_run_config_refuses_no_corpora() -> None:
     base = make_config(("a",))
     with pytest.raises(ValidationError, match="at least one corpus"):
-        RunConfig(
+        _ = RunConfig(
             name="x",
             reference=base.reference,
             quants=base.quants,
@@ -190,14 +190,14 @@ def test_run_config_refuses_no_corpora() -> None:
 
 def test_run_config_refuses_duplicate_quant_names() -> None:
     with pytest.raises(ValidationError, match="quant names must be unique"):
-        make_config(("a", "a"))
+        _ = make_config(("a", "a"))
 
 
 def test_run_config_refuses_too_few_windows_for_the_bootstrap() -> None:
     base = make_config(("a",))
     protocol = EvalProtocol.model_validate({**_PROTOCOL, "tokens": 8 * 29})
     with pytest.raises(ValidationError, match="29 windows per corpus"):
-        RunConfig(
+        _ = RunConfig(
             name="x",
             reference=base.reference,
             quants=base.quants,
@@ -222,7 +222,7 @@ def test_run_config_accepts_exactly_thirty_windows() -> None:
 def test_run_config_refuses_an_extra_key() -> None:
     base = make_config(("a",))
     with pytest.raises(ValidationError, match="Extra inputs"):
-        RunConfig.model_validate(
+        _ = RunConfig.model_validate(
             {**base.model_dump(), "notes": "hi"},
         )
 
@@ -236,7 +236,7 @@ def test_dtype_values_are_the_config_strings() -> None:
 )
 def test_interval_refuses_unordered_bounds(estimate: float, low: float, high: float) -> None:
     with pytest.raises(ValidationError, match="interval not ordered"):
-        Interval(estimate=estimate, low=low, high=high)
+        _ = Interval(estimate=estimate, low=low, high=high)
 
 
 @pytest.mark.parametrize("value", [0.1, 0.0])
@@ -246,12 +246,12 @@ def test_interval_accepts_a_degenerate_point(value: float) -> None:
 
 def test_interval_refuses_a_nan_bound() -> None:
     with pytest.raises(ValidationError, match="interval not ordered"):
-        Interval(estimate=0.1, low=float("nan"), high=0.2)
+        _ = Interval(estimate=0.1, low=float("nan"), high=0.2)
 
 
 def test_exact_check_requires_all_fields() -> None:
     with pytest.raises(ValidationError, match="topk_kl"):
-        ExactCheck.model_validate({"windows": 2, "full_kl": 0.1})
+        _ = ExactCheck.model_validate({"windows": 2, "full_kl": 0.1})
 
 
 def test_corpus_score_exact_defaults_to_none() -> None:
@@ -265,13 +265,13 @@ def test_results_accept_a_consistent_run() -> None:
 @pytest.mark.parametrize("version", [0, 3, 5, -1])
 def test_results_refuse_a_wrong_schema_version(version: int) -> None:
     with pytest.raises(ValidationError, match=f"schema_version {version}, expected 4"):
-        _results(schema_version=version)
+        _ = _results(schema_version=version)
 
 
 def test_results_refuse_a_missing_key() -> None:
     config = make_config(("a",))
     with pytest.raises(ValidationError, match="caveats"):
-        Results.model_validate(
+        _ = Results.model_validate(
             {
                 "schema_version": 4,
                 "reference_params": 1,
@@ -285,30 +285,30 @@ def test_results_refuse_a_missing_key() -> None:
 
 def test_results_refuse_an_extra_key() -> None:
     with pytest.raises(ValidationError, match="Extra inputs"):
-        _results(note="x")
+        _ = _results(note="x")
 
 
 def test_results_refuse_quants_in_another_order() -> None:
     quants = tuple(reversed(_results().quants))
     with pytest.raises(ValidationError, match="do not follow the config's quants"):
-        _results(quants=quants)
+        _ = _results(quants=quants)
 
 
 def test_results_refuse_a_missing_quant() -> None:
     with pytest.raises(ValidationError, match="do not follow the config's quants"):
-        _results(quants=_results().quants[:1])
+        _ = _results(quants=_results().quants[:1])
 
 
 def test_results_refuse_floors_for_the_wrong_corpus() -> None:
     with pytest.raises(ValidationError, match="floors cover"):
-        _results(floors={CorpusName.C4: _interval()})
+        _ = _results(floors={CorpusName.C4: _interval()})
 
 
 def test_results_refuse_scores_missing_a_corpus() -> None:
     first, second = _results().quants
     bare = QuantResult(quant=second.quant, size_bytes=5, scores={}, calibration_overlap=())
     with pytest.raises(ValidationError, match="b: scores cover"):
-        _results(quants=(first, bare))
+        _ = _results(quants=(first, bare))
 
 
 def test_results_round_trip_through_json() -> None:
@@ -319,7 +319,7 @@ def test_results_round_trip_through_json() -> None:
 def test_results_round_trip_rejects_a_tampered_version() -> None:
     payload = _results().model_dump_json().replace('"schema_version":4', '"schema_version":3')
     with pytest.raises(ValidationError, match="schema_version 3, expected 4"):
-        Results.model_validate_json(payload)
+        _ = Results.model_validate_json(payload)
 
 
 def test_results_are_frozen() -> None:

@@ -13,7 +13,7 @@ def _import_graph() -> dict[str, set[str]]:
 
 def test_no_import_cycle_between_modules() -> None:
     try:
-        tuple(graphlib.TopologicalSorter(_import_graph()).static_order())
+        _ = tuple(graphlib.TopologicalSorter(_import_graph()).static_order())
     except graphlib.CycleError as err:
         cycle = " -> ".join(map(str, cast(list[str], err.args[1])))
         raise AssertionError(f"import cycle: {cycle}") from err
@@ -22,7 +22,7 @@ def test_no_import_cycle_between_modules() -> None:
 def test_cycle_detector_sees_a_planted_cycle() -> None:
     sorter = graphlib.TopologicalSorter({"a": {"b"}, "b": {"a"}})
     try:
-        tuple(sorter.static_order())
+        _ = tuple(sorter.static_order())
     except graphlib.CycleError:
         return
     raise AssertionError("TopologicalSorter missed a planted cycle")

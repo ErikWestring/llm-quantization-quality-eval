@@ -213,5 +213,5 @@ def test_run_and_write_prefetches_every_snapshot_for_a_hub_backed_context(
     config = make_config(("q-small",))
     context = RunContext(HfModel(Dtype.FP32, "cpu"), FakeCorpus(), tmp_path / "cache", ENV)
     with pytest.raises(ConfigError, match="stop after prefetch"):
-        run_and_write(config, context, tmp_path / "out")
+        _ = run_and_write(config, context, tmp_path / "out")
     assert seen == [[config.reference, *(q.model for q in config.quants)]]

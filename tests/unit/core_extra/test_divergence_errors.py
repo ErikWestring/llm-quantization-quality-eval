@@ -19,12 +19,12 @@ from llm_quantization_quality_eval.core.scoring.divergence import (
 
 def test_position_needs_at_least_one_cached_token() -> None:
     with pytest.raises(ValueError, match="at least one cached token"):
-        TokenPosition((), (), 0.0)
+        _ = TokenPosition((), (), 0.0)
 
 
 def test_position_refuses_length_mismatch() -> None:
     with pytest.raises(ValueError, match="2 teacher probs for 1 student"):
-        TokenPosition((0.5, 0.2), (-1.0,), -1.0)
+        _ = TokenPosition((0.5, 0.2), (-1.0,), -1.0)
 
 
 @pytest.mark.parametrize(
@@ -32,12 +32,12 @@ def test_position_refuses_length_mismatch() -> None:
 )
 def test_position_refuses_non_subdistributions(probs: tuple[float, ...]) -> None:
     with pytest.raises(ValueError, match="not a sub-distribution"):
-        TokenPosition(probs, (-1.0,) * len(probs), 0.0)
+        _ = TokenPosition(probs, (-1.0,) * len(probs), 0.0)
 
 
 def test_position_refuses_student_max_below_cached_logprob() -> None:
     with pytest.raises(ValueError, match="below a cached one"):
-        TokenPosition((0.5,), (-0.5,), -1.0)
+        _ = TokenPosition((0.5,), (-0.5,), -1.0)
 
 
 def test_position_accepts_a_sum_within_float_slack() -> None:
@@ -50,23 +50,23 @@ def test_position_captured_mass_is_the_sum() -> None:
 
 def test_meter_refuses_no_docs() -> None:
     with pytest.raises(ValueError, match="no token positions"):
-        meter([], low_mass_min=0.1)
+        _ = meter([], low_mass_min=0.1)
 
 
 def test_meter_refuses_only_empty_docs() -> None:
     with pytest.raises(ValueError, match="no token positions"):
-        meter([[], []], low_mass_min=0.1)
+        _ = meter([[], []], low_mass_min=0.1)
 
 
 def test_topk_kl_refuses_position_count_mismatch() -> None:
     teacher = topk_of(torch.log_softmax(torch.randn(4, 6), -1), 2)
     with pytest.raises(ValueError, match="4 positions, student 3"):
-        topk_kl(teacher, torch.log_softmax(torch.randn(3, 6), -1))
+        _ = topk_kl(teacher, torch.log_softmax(torch.randn(3, 6), -1))
 
 
 def test_topk_of_refuses_top_k_larger_than_vocab() -> None:
     with pytest.raises(RuntimeError, match="out of range"):
-        topk_of(torch.log_softmax(torch.randn(2, 4), -1), 5)
+        _ = topk_of(torch.log_softmax(torch.randn(2, 4), -1), 5)
 
 
 def test_topk_of_empty_positions_gives_empty_cache() -> None:
@@ -78,34 +78,34 @@ def test_topk_of_empty_positions_gives_empty_cache() -> None:
 def test_chunked_refuses_when_chunks_cover_too_few_positions() -> None:
     lp = torch.log_softmax(torch.randn(4, 6), -1)
     with pytest.raises(ValueError, match="student chunks 2"):
-        chunked_topk_kl(topk_of(lp, 2), [lp[:2]])
+        _ = chunked_topk_kl(topk_of(lp, 2), [lp[:2]])
 
 
 def test_chunked_refuses_when_chunks_cover_too_many_positions() -> None:
     lp = torch.log_softmax(torch.randn(4, 6), -1)
     with pytest.raises(ValueError, match="positions"):
-        chunked_topk_kl(topk_of(lp[:2], 2), [lp[:2], lp[2:]])
+        _ = chunked_topk_kl(topk_of(lp[:2], 2), [lp[:2], lp[2:]])
 
 
 def test_chunked_with_no_chunks_for_a_nonempty_cache_is_refused() -> None:
     lp = torch.log_softmax(torch.randn(2, 6), -1)
     with pytest.raises(ValueError, match="student chunks 0"):
-        chunked_topk_kl(topk_of(lp, 2), [])
+        _ = chunked_topk_kl(topk_of(lp, 2), [])
 
 
 def test_token_nll_refuses_target_count_mismatch() -> None:
     with pytest.raises(ValueError, match="3 positions, 2 targets"):
-        token_nll(torch.zeros(3, 4), torch.zeros(2, dtype=torch.long))
+        _ = token_nll(torch.zeros(3, 4), torch.zeros(2, dtype=torch.long))
 
 
 def test_token_nll_refuses_out_of_vocab_target() -> None:
     with pytest.raises(RuntimeError, match="out of bounds"):
-        token_nll(torch.zeros(1, 4), torch.tensor([4]))
+        _ = token_nll(torch.zeros(1, 4), torch.tensor([4]))
 
 
 def test_full_kl_refuses_shape_mismatch() -> None:
     with pytest.raises(ValueError, match="differ"):
-        full_kl(torch.zeros(2, 4), torch.zeros(2, 5))
+        _ = full_kl(torch.zeros(2, 4), torch.zeros(2, 5))
 
 
 def test_full_kl_of_uniform_against_uniform_is_zero() -> None:

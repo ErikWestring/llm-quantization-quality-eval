@@ -25,10 +25,10 @@ repo_id = "org/text"
 def _repo(root: Path, table: str | None) -> Context:
     _ = subprocess.run(["git", "init", "-q", str(root)], check=True)
     (root / "configs").mkdir()
-    (root / "configs" / "run.toml").write_text(_CONFIG, encoding="utf-8")
+    _ = (root / "configs" / "run.toml").write_text(_CONFIG, encoding="utf-8")
     if table is not None:
         (root / "docs").mkdir()
-        (root / LICENCE_DOC).write_text(table, encoding="utf-8")
+        _ = (root / LICENCE_DOC).write_text(table, encoding="utf-8")
     _ = subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     return Context(root, Allow())
 

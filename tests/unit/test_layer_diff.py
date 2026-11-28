@@ -189,7 +189,7 @@ def test_reference_module_missing_from_quantized_raises(
 ) -> None:
     model = _Toy()
     deeper = copy.deepcopy(model)
-    deeper.layers.append(_Layer())
+    _ = deeper.layers.append(_Layer())
     with pytest.raises(ValueError, match="never reached reference modules"):
         _ = measure(deeper, model, _PROMPTS)
 

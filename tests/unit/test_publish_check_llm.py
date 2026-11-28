@@ -62,7 +62,7 @@ def test_probe_picks_the_first_served_model() -> None:
     assert probe_model(_client(transport), "") == "m1"
     assert probe_model(_client(transport), "m2") == "m2"
     with pytest.raises(PublishCheckError, match="not served"):
-        probe_model(_client(transport), "m3")
+        _ = probe_model(_client(transport), "m3")
 
 
 def test_probe_fails_loudly_when_the_server_is_down() -> None:
@@ -70,7 +70,7 @@ def test_probe_fails_loudly_when_the_server_is_down() -> None:
         raise httpx.ConnectError("connection refused", request=request)
 
     with pytest.raises(PublishCheckError, match="not usable"):
-        probe_model(_client(httpx.MockTransport(refuse)), "")
+        _ = probe_model(_client(httpx.MockTransport(refuse)), "")
 
 
 def test_invented_quotes_are_dropped_and_real_ones_kept() -> None:
@@ -166,7 +166,7 @@ def test_parallel_calls_never_exceed_the_cap() -> None:
         return _completion(_reply([]))
 
     parts = [Part(f"p{i}", "doc", _TEXT) for i in range(3 * MAX_PARALLEL)]
-    review_parts(_client(httpx.MockTransport(handle)), "m", "demo", parts)
+    _ = review_parts(_client(httpx.MockTransport(handle)), "m", "demo", parts)
     assert 1 < state["peak"] <= MAX_PARALLEL
 
 
@@ -186,7 +186,7 @@ def test_rank_orders_by_severity_then_visibility_and_locates_the_line() -> None:
 
 def test_report_path_inside_the_repo_is_refused(tmp_path: Path) -> None:
     with pytest.raises(PublishCheckError, match="inside the repository"):
-        _check_out(tmp_path, tmp_path / "report.md")
+        _ = _check_out(tmp_path, tmp_path / "report.md")
 
 
 def test_chunk_keeps_every_line_and_respects_the_cap() -> None:
@@ -201,9 +201,9 @@ def test_parts_start_with_the_readme_front_screen(tmp_path: Path) -> None:
              "src/pkg/mod.py": '"""Scores one file."""\n\ndef run() -> None:\n    """Run it."""\n'}  # fmt: skip
     for name, body in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_text(body, encoding="utf-8")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
+        _ = (tmp_path / name).write_text(body, encoding="utf-8")
+    _ = subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    _ = subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
     parts, notes = collect_parts(Context(tmp_path, Allow()))
     labels = [p.label for p in parts]
     assert labels[0] == "README.md first screen"

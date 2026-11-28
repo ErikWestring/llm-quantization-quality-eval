@@ -183,7 +183,7 @@ _PROMPTS = st.lists(
 def test_token_digest_is_a_64_char_hex_string(prompts: list[list[int]]) -> None:
     digest = tokens_digest(prompts)
     assert len(digest) == 64
-    int(digest, 16)
+    _ = int(digest, 16)
 
 
 @_FAST
