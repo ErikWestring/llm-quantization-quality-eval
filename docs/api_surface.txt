@@ -144,23 +144,24 @@ llm_quantization_quality_eval.core.platform.errors.class SuiteFailed(PipelineErr
 llm_quantization_quality_eval.core.ports.class CorpusPort(Protocol)
 llm_quantization_quality_eval.core.ports.class LoadedModel
 llm_quantization_quality_eval.core.ports.class ModelPort(Protocol)
-llm_quantization_quality_eval.core.results.class CorpusScore(_Frozen)
-llm_quantization_quality_eval.core.results.class ExactCheck(_Frozen)
-llm_quantization_quality_eval.core.results.class Interval(_Frozen)
-llm_quantization_quality_eval.core.results.class QuantResult(_Frozen)
+llm_quantization_quality_eval.core.results.class CorpusScore(Frozen)
+llm_quantization_quality_eval.core.results.class ExactCheck(Frozen)
+llm_quantization_quality_eval.core.results.class Interval(Frozen)
+llm_quantization_quality_eval.core.results.class QuantResult(Frozen)
 llm_quantization_quality_eval.core.results.RESULTS_SCHEMA_VERSION
-llm_quantization_quality_eval.core.results.class Results(_Frozen)
+llm_quantization_quality_eval.core.results.class Results(Frozen)
 llm_quantization_quality_eval.core.results.def results_json_schema() -> dict[str, object]
 llm_quantization_quality_eval.core.schema.class CorpusName(StrEnum)
 llm_quantization_quality_eval.core.schema.class CorpusRef(_Pinned)
 llm_quantization_quality_eval.core.schema.class Dtype(StrEnum)
-llm_quantization_quality_eval.core.schema.class EnvInfo(_Frozen)
-llm_quantization_quality_eval.core.schema.class EvalProtocol(_Frozen)
-llm_quantization_quality_eval.core.schema.class HardwareNeed(_Frozen)
+llm_quantization_quality_eval.core.schema.class EnvInfo(Frozen)
+llm_quantization_quality_eval.core.schema.class EvalProtocol(Frozen)
+llm_quantization_quality_eval.core.schema.class Frozen(BaseModel)
+llm_quantization_quality_eval.core.schema.class HardwareNeed(Frozen)
 llm_quantization_quality_eval.core.schema.class ModelRef(_Pinned)
-llm_quantization_quality_eval.core.schema.class QuantSpec(_Frozen)
+llm_quantization_quality_eval.core.schema.class QuantSpec(Frozen)
 llm_quantization_quality_eval.core.schema.REFERENCE_AA_ARM
-llm_quantization_quality_eval.core.schema.class RunConfig(_Frozen)
+llm_quantization_quality_eval.core.schema.class RunConfig(Frozen)
 llm_quantization_quality_eval.core.schema.def require_bootstrap_windows(corpus: CorpusName, n_windows: int) -> None
 llm_quantization_quality_eval.core.scoring.bootstrap_ci.CONFIDENCE
 llm_quantization_quality_eval.core.scoring.bootstrap_ci.MIN_SUBSETS

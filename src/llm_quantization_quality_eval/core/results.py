@@ -7,9 +7,9 @@ from pydantic import model_validator
 from llm_quantization_quality_eval.core.schema import (
     CorpusName,
     EnvInfo,
+    Frozen,
     QuantSpec,
     RunConfig,
-    _Frozen,  # pyright: ignore[reportPrivateUsage]
 )
 
 __all__ = [
@@ -25,7 +25,7 @@ __all__ = [
 RESULTS_SCHEMA_VERSION = 4
 
 
-class Interval(_Frozen):
+class Interval(Frozen):
     """A point estimate with its 95% bootstrap interval; low <= estimate <= high."""
 
     estimate: float
@@ -39,7 +39,7 @@ class Interval(_Frozen):
         return self
 
 
-class ExactCheck(_Frozen):
+class ExactCheck(Frozen):
     """Mean KL over the first `windows` windows, measured two ways against a full-vocabulary trace.
 
     `full_kl` is the exact KL over every token; `topk_kl` is the run's top-k + tail estimate on the same
@@ -50,7 +50,7 @@ class ExactCheck(_Frozen):
     topk_kl: float
 
 
-class CorpusScore(_Frozen):
+class CorpusScore(Frozen):
     mean_kl: Interval
     median_kl: float
     p99_kl: float
@@ -62,14 +62,14 @@ class CorpusScore(_Frozen):
     exact: ExactCheck | None = None
 
 
-class QuantResult(_Frozen):
+class QuantResult(Frozen):
     quant: QuantSpec
     size_bytes: int | None  # text weights on file; None when no checkpoint exists (the CPU demo)
     scores: dict[CorpusName, CorpusScore]
     calibration_overlap: tuple[CorpusName, ...]
 
 
-class Results(_Frozen):
+class Results(Frozen):
     schema_version: int
     reference_params: int  # weights in the reference; the divisor of every quant's bits per weight
     config: RunConfig

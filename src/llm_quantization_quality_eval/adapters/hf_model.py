@@ -203,12 +203,8 @@ def _place(module: torch.nn.Module, table_names: list[str], device: str) -> None
     for sub in module.modules():
         if id(sub) in parked:
             continue
-        for param in sub._parameters.values():  # pyright: ignore[reportPrivateUsage]
-            if param is not None:
-                param.data = param.data.to(device)
-        for key, buffer in sub._buffers.items():  # pyright: ignore[reportPrivateUsage]
-            if buffer is not None:
-                sub._buffers[key] = buffer.to(device)  # pyright: ignore[reportPrivateUsage]
+        for tensor in (*sub.parameters(recurse=False), *sub.buffers(recurse=False)):
+            tensor.data = tensor.data.to(device)
 
 
 def _ids_to_cpu(

@@ -16,6 +16,7 @@ __all__ = [
     "Dtype",
     "EnvInfo",
     "EvalProtocol",
+    "Frozen",
     "HardwareNeed",
     "ModelRef",
     "QuantSpec",
@@ -40,7 +41,7 @@ def require_bootstrap_windows(corpus: "CorpusName", n_windows: int) -> None:
         )
 
 
-class _Frozen(BaseModel):
+class Frozen(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
 
 
@@ -56,7 +57,7 @@ class CorpusName(StrEnum):
     PYTHON = "python"
 
 
-class EvalProtocol(_Frozen):
+class EvalProtocol(Frozen):
     ctx: int
     stride: int
     tokens: int
@@ -93,7 +94,7 @@ def _require_sha(value: str) -> str:
     return value
 
 
-class _Pinned(_Frozen):
+class _Pinned(Frozen):
     """A Hub artifact addressed by repo and an exact commit; a branch or tag name is refused."""
 
     repo_id: str
@@ -115,7 +116,7 @@ class CorpusRef(_Pinned):
     split: str
 
 
-class QuantSpec(_Frozen):
+class QuantSpec(Frozen):
     name: str
     model: ModelRef
     calibration_set: str = UNKNOWN_CALIBRATION
@@ -132,14 +133,14 @@ class QuantSpec(_Frozen):
         return value
 
 
-class HardwareNeed(_Frozen):
+class HardwareNeed(Frozen):
     """Peak GPU memory and host RAM a recipe measured on a real run, for the preflight check."""
 
     vram_gib: PositiveFloat
     ram_gib: PositiveFloat
 
 
-class RunConfig(_Frozen):
+class RunConfig(Frozen):
     name: str
     reference: ModelRef
     quants: tuple[QuantSpec, ...]
@@ -181,7 +182,7 @@ class RunConfig(_Frozen):
         return self
 
 
-class EnvInfo(_Frozen):
+class EnvInfo(Frozen):
     """Where a result was measured; None means the probe does not apply (no git checkout, no GPU)."""
 
     git_sha: str | None

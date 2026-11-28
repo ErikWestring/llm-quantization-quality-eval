@@ -120,8 +120,10 @@ def test_flips_are_the_complement_of_agreement_with_token_pairs() -> None:
     assert flips["quant_p_bf16"] == pytest.approx([float(q[0])], rel=1e-5)
     assert flips["quant_p_top"] == pytest.approx([float(q[3])], rel=1e-5)
     assert flips["bf16_top5_id"] == [[0, 1, 2, 3, 4]] or flips["bf16_top5_id"] == [[0, 1, 3, 2, 4]]
-    assert flips["quant_top5_id"][0][:2] == [3, 1]  # pyright: ignore[reportIndexIssue]
-    assert flips["quant_top5_logprob"][0][0] == pytest.approx(float(student_lp[0, 3]))  # pyright: ignore[reportIndexIssue]
+    top5_id = cast(list[list[int]], flips["quant_top5_id"])
+    top5_logprob = cast(list[list[float]], flips["quant_top5_logprob"])
+    assert top5_id[0][:2] == [3, 1]
+    assert top5_logprob[0][0] == pytest.approx(float(student_lp[0, 3]))
 
 
 def test_flips_refuse_a_cache_under_top5() -> None:
