@@ -53,12 +53,15 @@ def _detect_column(row: Mapping[str, object]) -> str:
 
 def render_row(row: Mapping[str, object], column: str | None, template: ChatTemplate) -> str:
     """One row as text: a string as is, a list of chat turns through `template`."""
-    value = row[column] if column is not None else row[_detect_column(row)]
+    name = column if column is not None else _detect_column(row)
+    if name not in row:
+        raise ConfigError(f"prompt column {name!r} is missing from a row; it has {sorted(row)}")
+    value = row[name]
     if isinstance(value, str):
         return value
     if isinstance(value, Sequence) and value and all(isinstance(t, Mapping) for t in value):
         return template([_chat_message(turn) for turn in value])
-    raise ConfigError(f"column {column or _detect_column(row)!r} holds neither text nor chat turns")
+    raise ConfigError(f"column {name!r} holds neither text nor chat turns")
 
 
 def _sha1_of(path: Path) -> str:

@@ -17,7 +17,7 @@ def load_config(path: Path) -> RunConfig:
     """Parse and validate a run TOML; every failure is a ConfigError naming the file."""
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as err:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
         raise ConfigError(f"{path}: {err}") from err
     try:
         return RunConfig.model_validate(raw)
@@ -55,7 +55,7 @@ def load_suite(path: Path) -> list[RunConfig]:
     """Read a suite TOML (`configs = [...]`, paths relative to it) and validate every config."""
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as err:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
         raise ConfigError(f"{path}: {err}") from err
     names = raw.get("configs")
     if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):

@@ -136,3 +136,8 @@ def test_a_private_jsonl_is_read_through_the_json_builder(
     monkeypatch.setattr(prompt_corpus, "load_dataset", load)
     assert prompt_text(_private(path, sha), _template, max_chars=10) == "a"
     assert seen == ["json", str(path)]
+
+
+def test_a_chat_column_with_a_non_mapping_turn_is_refused_by_column_name() -> None:
+    with pytest.raises(ConfigError, match="column 'messages' holds neither text nor chat turns"):
+        _ = render_row({"messages": ["hello"]}, "messages", _template)

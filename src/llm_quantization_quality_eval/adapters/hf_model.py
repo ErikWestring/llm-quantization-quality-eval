@@ -256,7 +256,7 @@ class HfModel:
             for ref in refs:
                 try:
                     _ = snapshot_download(ref.repo_id, revision=ref.revision)
-                except (HfHubHTTPError, OSError) as err:
+                except (HfHubHTTPError, HTTPError, OSError) as err:
                     _LOG.warning("prefetch of %s@%s failed: %s", ref.repo_id, ref.revision, err)
 
         thread = threading.Thread(target=fetch, name="qeval-prefetch", daemon=True)

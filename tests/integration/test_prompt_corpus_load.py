@@ -106,7 +106,7 @@ revision = "{"e" * 40}"
 [protocol]
 ctx = 8
 stride = 8
-tokens = 64
+tokens = 256
 top_k = 4
 dtype = "fp32"
 seed = 1

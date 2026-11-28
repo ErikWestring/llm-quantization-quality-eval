@@ -17,7 +17,7 @@ def _suite_members(path: Path) -> list[str] | None:
     with path.open("rb") as handle:
         try:
             raw = tomllib.load(handle)
-        except tomllib.TOMLDecodeError as err:
+        except (UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
             raise ConfigError(f"{path}: not valid TOML: {err}") from err
     members = raw.get(_SUITE_KEY)
     if members is None:

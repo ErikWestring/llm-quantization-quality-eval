@@ -74,6 +74,8 @@ class _Err:
         self.tokens += ref.shape[0]
 
     def rel_l2(self) -> float:
+        if self.ref_sq == 0.0:
+            raise ValueError("the reference output is all zeros: relative error is undefined")
         return sqrt(self.err_sq / self.ref_sq)
 
     def mean_cos(self) -> float:
@@ -197,6 +199,8 @@ def measure_layer_diff(
 ) -> dict[str, dict[str, float]]:
     """Block name -> {LOCAL, PROPAGATED} total relative L2 and {LOCAL_COS, PROPAGATED_COS} mean
     token cosine of the quantized output against BF16."""
+    if not prompts:
+        raise ValueError("no probe prompts")
     local_err: dict[str, _Err] = {}
     free_err: dict[str, _Err] = {}
     twins = _twins(reference, quantized, _blocks)
@@ -229,6 +233,8 @@ def measure_linear_diff(
 
     A forward of its own: injecting the Linears inside a block would hide that block's local error.
     """
+    if not prompts:
+        raise ValueError("no probe prompts")
     local_err: dict[str, _Err] = {}
     # A packed build swaps nn.Linear for its own class: the twins are found by the reference's names.
     twins = _twins(reference, quantized, _linears)

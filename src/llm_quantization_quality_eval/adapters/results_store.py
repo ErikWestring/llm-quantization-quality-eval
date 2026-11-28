@@ -14,5 +14,5 @@ def load_results(path: Path) -> Results:
     """Read and validate a results.json; any failure is a SchemaMismatch naming the file."""
     try:
         return Results.model_validate_json(path.read_text(encoding="utf-8"))
-    except (OSError, ValidationError) as err:
+    except (OSError, UnicodeDecodeError, ValidationError) as err:
         raise SchemaMismatch(f"{path}: {err}") from err
