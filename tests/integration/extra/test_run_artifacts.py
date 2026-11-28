@@ -89,7 +89,7 @@ def test_run_jsonl_timestamps_are_utc_iso_and_non_decreasing(finished: tuple[Pat
 def test_run_jsonl_stage_events_come_from_the_stage_loggers(finished: tuple[Path, str]) -> None:
     run_dir, _ = finished
     loggers = [e["logger"].rsplit(".", 1)[-1] for e in events(run_dir)]
-    assert loggers == ["run_eval", "run_eval", "run_eval", "report"]
+    assert loggers == ["eval_stages", "eval_stages", "eval_stages", "report"]
 
 
 def test_a_rerun_overwrites_run_jsonl_instead_of_appending(rerun: Path, tmp_path: Path) -> None:
@@ -171,5 +171,5 @@ def test_results_floor_is_per_corpus_and_the_caveats_are_recorded(
     run_dir, _ = finished
     results = load_results(run_dir / "results.json")
     assert [c.value for c in results.floors] == ["wikitext2"]
-    assert results.schema_version == 4
+    assert results.schema_version == 5
     assert results.reference_params == 1000

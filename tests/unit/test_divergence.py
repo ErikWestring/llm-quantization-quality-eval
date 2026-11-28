@@ -5,6 +5,7 @@ import math
 import numpy as np
 import pytest
 import torch
+from scipy.special import rel_entr
 
 from llm_quantization_quality_eval.core.scoring.bootstrap_ci import MIN_SUBSETS
 from llm_quantization_quality_eval.core.scoring.divergence import (
@@ -22,6 +23,15 @@ from llm_quantization_quality_eval.core.scoring.divergence import (
 )
 
 LN2 = math.log(2.0)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_full_kl_matches_scipy_rel_entr(seed: int) -> None:
+    generator = torch.Generator().manual_seed(seed)
+    teacher = torch.log_softmax(torch.randn(40, 257, generator=generator).double() * 3, -1)
+    student = torch.log_softmax(torch.randn(40, 257, generator=generator).double() * 3, -1)
+    want = rel_entr(teacher.exp().numpy(), student.exp().numpy()).sum(axis=1)
+    np.testing.assert_allclose(full_kl(teacher, student).numpy(), want, rtol=1e-9, atol=1e-12)
 
 
 @pytest.mark.parametrize("positions", [0, 1, 64, 65, 200])

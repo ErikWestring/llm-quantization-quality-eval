@@ -12,10 +12,10 @@ from llm_quantization_quality_eval.adapters.teacher.teacher_cache import (
     gdn_kernel_path,
     load_shard,
 )
-from llm_quantization_quality_eval.app import layer_views, run_eval
+from llm_quantization_quality_eval.app import eval_stages, layer_views, run_eval
 from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.layer_swap import LayoutMismatch
-from llm_quantization_quality_eval.app.score_quant import score_windows
+from llm_quantization_quality_eval.app.score_quant import TopkTeacher, score_windows
 from llm_quantization_quality_eval.core.ports import LoadedModel
 from llm_quantization_quality_eval.core.schema import CorpusName, EvalProtocol
 from llm_quantization_quality_eval.core.scoring.divergence import topk_of
@@ -73,13 +73,13 @@ def test_gdn_kernel_path_names_the_kernels_that_import(monkeypatch: pytest.Monke
 def test_score_windows_refuses_a_teacher_with_the_wrong_prompt_count() -> None:
     windows = torch.randint(0, VOCAB, (3, CTX))
     loaded = FakeModels().load(make_config(("q-small",)).reference)
-    with pytest.raises(ValueError, match="2 cached prompts for 3 windows"):
-        _ = score_windows(FakeModels(), loaded, windows, [_teacher(), _teacher()])
+    with pytest.raises(ValueError, match="the teacher covers 2 windows, got 3"):
+        _ = score_windows(FakeModels(), loaded, windows, TopkTeacher([_teacher(), _teacher()]))
 
 
 def test_reference_cache_must_exist_before_a_quant_is_scored() -> None:
     with pytest.raises(RuntimeError, match="reference cache must exist"):
-        _ = run_eval._no_forward(torch.zeros(1))
+        _ = eval_stages.no_forward(torch.zeros(1))
 
 
 def _protocol(ctx: int, stride: int, tokens: int) -> EvalProtocol:

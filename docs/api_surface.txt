@@ -78,9 +78,22 @@ llm_quantization_quality_eval.app.demo.class DemoModels
 llm_quantization_quality_eval.app.demo.def run_demo(config: RunConfig, ctx: RunContext, out_dir: Path) -> Path
 llm_quantization_quality_eval.app.demo.def run_selfcheck(config: RunConfig, ctx: RunContext, out_dir: Path) -> None
 llm_quantization_quality_eval.app.demo.def with_demo_quant(config: RunConfig, ctx: RunContext) -> RunContext
+llm_quantization_quality_eval.app.eval_stages.AA_BATCH_SIZE
+llm_quantization_quality_eval.app.eval_stages.class Baseline
+llm_quantization_quality_eval.app.eval_stages.LayerMeasure
+llm_quantization_quality_eval.app.eval_stages.class Reference
+llm_quantization_quality_eval.app.eval_stages.Scores
+llm_quantization_quality_eval.app.eval_stages.Windows
+llm_quantization_quality_eval.app.eval_stages.def identity_of(config: RunConfig, corpus: CorpusRef, stack: str) -> TeacherIdentity
+llm_quantization_quality_eval.app.eval_stages.def no_forward(_ids: torch.Tensor) -> list[torch.Tensor]
+llm_quantization_quality_eval.app.eval_stages.def quant_stage(quant: QuantSpec, config: RunConfig, models: ModelPort, base: Baseline) -> tuple[int | None, Scores, dict[CorpusName, ExactCheck], LayerDiff | None]
+llm_quantization_quality_eval.app.eval_stages.def reference_stage(config: RunConfig, models: ModelPort, windows: Windows, cache_root: Path) -> tuple[Scores, dict[CorpusName, NDArray[np.float64]], _Traces, LoadedModel]
+llm_quantization_quality_eval.app.eval_stages.def stack_of(model: LoadedModel) -> str
+llm_quantization_quality_eval.app.exact_check.class FullTeacher
 llm_quantization_quality_eval.app.exact_check.class TraceSet
 llm_quantization_quality_eval.app.exact_check.def dump_reference_traces(models: ModelPort, reference: LoadedModel, windows: torch.Tensor, traces: TraceSet) -> None
 llm_quantization_quality_eval.app.exact_check.def exact_check(models: ModelPort, model: LoadedModel, windows: torch.Tensor, traces: TraceSet) -> ExactCheck
+llm_quantization_quality_eval.app.exact_check.def exact_of_scores(scores: WindowScores) -> ExactCheck | None
 llm_quantization_quality_eval.app.gpu_memory.def held_on_host(module: torch.nn.Module) -> Generator[None]
 llm_quantization_quality_eval.app.gpu_memory.def on_device(module: torch.nn.Module, device: torch.device) -> Generator[None]
 llm_quantization_quality_eval.app.gpu_memory.def parked_on_host(module: torch.nn.Module) -> Generator[None]
@@ -99,16 +112,17 @@ llm_quantization_quality_eval.app.plan.def render_plan(config: RunConfig) -> str
 llm_quantization_quality_eval.app.regenerate.def regenerate_report(run_dir: Path) -> Path
 llm_quantization_quality_eval.app.run_all.def run_all(configs: Sequence[RunConfig], ctx: RunContext, out_root: Path) -> Path
 llm_quantization_quality_eval.app.run_all.def run_suite(configs: Sequence[RunConfig], ctx: RunContext, out_root: Path, check_gated: Callable[[str], None]) -> Path
-llm_quantization_quality_eval.app.run_eval.AA_BATCH_SIZE
 llm_quantization_quality_eval.app.run_eval.class EvalRun
 llm_quantization_quality_eval.app.run_eval.FLOOR_RESOLUTION_NATS
-llm_quantization_quality_eval.app.run_eval.LayerMeasure
 llm_quantization_quality_eval.app.run_eval.def run_eval(config: RunConfig, ctx: RunContext) -> Results
 llm_quantization_quality_eval.app.run_eval.def run_eval_detailed(config: RunConfig, ctx: RunContext, measure: LayerMeasure | None = None) -> EvalRun
+llm_quantization_quality_eval.app.score_quant.class TopkTeacher
+llm_quantization_quality_eval.app.score_quant.class WindowKl
 llm_quantization_quality_eval.app.score_quant.class WindowScores
+llm_quantization_quality_eval.app.score_quant.class WindowTeacher(Protocol)
 llm_quantization_quality_eval.app.score_quant.def corpus_score(arm: WindowScores, reference: WindowScores, floor_kl: float, seed: int) -> CorpusScore
 llm_quantization_quality_eval.app.score_quant.def interval(ci: MeanCi) -> Interval
-llm_quantization_quality_eval.app.score_quant.def score_windows(models: ModelPort, model: LoadedModel, windows: torch.Tensor, teacher: Sequence[CachedPosition], batch_size: int = 1) -> WindowScores
+llm_quantization_quality_eval.app.score_quant.def score_windows(models: ModelPort, model: LoadedModel, windows: torch.Tensor, teacher: WindowTeacher, batch_size: int = 1) -> WindowScores
 llm_quantization_quality_eval.app.smoke.SMOKE_CTX
 llm_quantization_quality_eval.app.smoke.SMOKE_TOKENS
 llm_quantization_quality_eval.app.smoke.class SmokeReport
@@ -158,6 +172,7 @@ llm_quantization_quality_eval.core.schema.class EnvInfo(Frozen)
 llm_quantization_quality_eval.core.schema.class EvalProtocol(Frozen)
 llm_quantization_quality_eval.core.schema.class Frozen(BaseModel)
 llm_quantization_quality_eval.core.schema.class HardwareNeed(Frozen)
+llm_quantization_quality_eval.core.schema.class KlMethod(StrEnum)
 llm_quantization_quality_eval.core.schema.class ModelRef(_Pinned)
 llm_quantization_quality_eval.core.schema.class QuantSpec(Frozen)
 llm_quantization_quality_eval.core.schema.REFERENCE_AA_ARM

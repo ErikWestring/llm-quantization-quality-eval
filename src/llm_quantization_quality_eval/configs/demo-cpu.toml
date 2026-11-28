@@ -8,7 +8,7 @@ revision = "2fc06364715b967f1860aea9cf38778875588b17"
 ctx = 128
 stride = 128
 tokens = 4096
-top_k = 64
+top_k = 128
 dtype = "fp32"
 seed = 0
 

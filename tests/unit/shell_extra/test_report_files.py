@@ -64,7 +64,7 @@ def test_results_json_round_trips_to_equal_results(tmp_path: Path) -> None:
 def test_results_json_is_indented_json_with_the_schema_version(tmp_path: Path) -> None:
     _ = _write(tmp_path)
     raw = (tmp_path / "results.json").read_text(encoding="utf-8")
-    assert raw.startswith('{\n  "schema_version": 4,')
+    assert raw.startswith('{\n  "schema_version": 5,')
     assert json.loads(raw)["quants"][0]["quant"]["name"] == "q-a"
 
 

@@ -262,9 +262,9 @@ def test_results_accept_a_consistent_run() -> None:
     assert _results().schema_version == RESULTS_SCHEMA_VERSION
 
 
-@pytest.mark.parametrize("version", [0, 3, 5, -1])
+@pytest.mark.parametrize("version", [0, 3, 4, -1])
 def test_results_refuse_a_wrong_schema_version(version: int) -> None:
-    with pytest.raises(ValidationError, match=f"schema_version {version}, expected 4"):
+    with pytest.raises(ValidationError, match=f"schema_version {version}, expected 5"):
         _ = _results(schema_version=version)
 
 
@@ -273,7 +273,7 @@ def test_results_refuse_a_missing_key() -> None:
     with pytest.raises(ValidationError, match="caveats"):
         _ = Results.model_validate(
             {
-                "schema_version": 4,
+                "schema_version": 5,
                 "reference_params": 1,
                 "config": config,
                 "env": ENV,
@@ -317,8 +317,8 @@ def test_results_round_trip_through_json() -> None:
 
 
 def test_results_round_trip_rejects_a_tampered_version() -> None:
-    payload = _results().model_dump_json().replace('"schema_version":4', '"schema_version":3')
-    with pytest.raises(ValidationError, match="schema_version 3, expected 4"):
+    payload = _results().model_dump_json().replace('"schema_version":5', '"schema_version":3')
+    with pytest.raises(ValidationError, match="schema_version 3, expected 5"):
         _ = Results.model_validate_json(payload)
 
 
@@ -344,5 +344,5 @@ def test_results_json_schema_forbids_extra_properties() -> None:
     assert results_json_schema()["additionalProperties"] is False
 
 
-def test_schema_version_constant_is_four() -> None:
-    assert RESULTS_SCHEMA_VERSION == 4
+def test_schema_version_constant_is_five() -> None:
+    assert RESULTS_SCHEMA_VERSION == 5

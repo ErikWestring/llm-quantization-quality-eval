@@ -22,8 +22,9 @@ reference model again. The cache is never deleted by a run.
 How much to store. The common convention (llama.cpp `llama-perplexity --kl-divergence`) scores the
 whole Wikitext-2 test set against an FP16 reference and stores the full vocabulary of logits, 16-bit
 scaled. For a 248k-vocabulary model that file is tens of GiB. This tool scores 65,536 tokens per
-corpus (32 windows of 2,048) and stores the top 64 probabilities per position plus the remaining
-tail mass as one bucket. Full 248k-token logits would take about 32 GB per corpus at 65,536 positions in 16 bit. Numbers from the two are comparable in
+corpus (32 windows of 2,048) and stores the top 128 probabilities per position plus the remaining
+tail mass as one bucket. Full 248k-token logits would take about 32 GB per corpus at 65,536 positions in 16 bit
+(about 64 GB in the float32 that `kl_method = "full"` writes). Numbers from the two are comparable in
 kind but not in value, since llama.cpp results depend on its implementation details.
 
 Corpora are Wikitext-2, C4 and Python source in the configs; each config pins the model
@@ -31,8 +32,13 @@ and corpus revisions by full hash. Text is scored raw, not chat-formatted.
 
 ## Metrics
 
-- **KL divergence**, KL(reference || quant) per position, over the reference's cached top 64
-  probabilities plus the tail bucket. Reported as mean, median, p99, p99.9 and max.
+- **KL divergence**, KL(reference || quant) per position, over the reference's cached top 128
+  probabilities plus one bucket for all other tokens (`top_k = 128`, the default
+  `kl_method = "topk"`). This is a lower bound on the full-vocabulary KL that keeps the ranking of
+  the quants; every report says so in its caveats. `kl_method = "full"` computes the exact
+  full-vocabulary KL instead, at about 64 GB of scratch disk per corpus, and `exact_windows = N`
+  adds a measured exact-versus-top-k check on the first N windows; both are off by default.
+  Reported as mean, median, p99, p99.9 and max.
 - **Top-1 agreement**: the share of positions where both models pick the same next token.
 - **Delta token perplexity**: the quant's perplexity minus the reference's, a secondary number. It can be negative: a quant that is far from the reference in KL
   can still score a lower perplexity on raw text, for instance when an instruction-tuned reference
@@ -56,7 +62,7 @@ batch sizes share a kernel path, not that the measurement is exact.
 ```mermaid
 flowchart LR
     text["corpus text"] --> win["32 windows of 2,048 tokens"]
-    win --> ref["reference forward (batch 1)"] --> cache["cache: top-64 + tail per position"]
+    win --> ref["reference forward (batch 1)"] --> cache["cache: top-128 + tail per position"]
     win --> aa["reference forward (batch 2)"] --> floor["noise floor"]
     win --> q["quant forward"] --> kl["KL per position"]
     cache --> kl
@@ -82,7 +88,7 @@ invisible, which is why the top-k figure is a lower bound on the full-vocabulary
 
 ## Glossary
 
-- **Tail bucket**: the probability mass outside the reference's top 64 tokens, treated as one token.
+- **Tail bucket**: the probability mass outside the reference's top 128 tokens, treated as one token.
 - **A/A**: the reference compared with itself under a different batch size; it yields the noise floor.
 - **BCa**: bias-corrected and accelerated bootstrap, the confidence interval used on every mean.
 - **NMSE (dB)**: ||h_quant - h_ref||^2 / ||h_ref||^2 of a layer's output, shown as 10 log10 of that
@@ -109,11 +115,13 @@ The run reports are under `results/`; each `report.md` holds the tables for one 
 ## Limitations
 
 - KL measures drift from the reference, not task accuracy.
-- Only the top 64 probabilities plus a tail bucket are kept, so KL is a lower bound on the
-  full-vocabulary value, not equal to it. Setting `exact_windows = N` in the protocol keeps the
-  full-vocabulary reference for the first N windows of each corpus (about 2 GB per window for a
-  248k-token vocabulary in float32, freed when the run ends) and the report then prints top-k KL, exact KL
-  and the gap between them.
+- By default only the top 128 probabilities plus a tail bucket are kept, so KL is a lower bound on
+  the full-vocabulary value, not equal to it. Two ways to measure the rest: `kl_method = "full"`
+  scores every window against float32 full-vocabulary traces (about 2 GB per window, about 64 GB per
+  corpus, written one corpus at a time and freed before the next); `exact_windows = N` keeps the
+  full-vocabulary reference for the first N windows only and the report then prints top-k KL, exact KL
+  and the gap between them. `exact_windows` is ignored under `kl_method = "full"`.
+- Changing `top_k` changes the teacher cache key, so a cache built at another `top_k` is rebuilt.
 - 65,536 scored tokens per corpus; small differences between quants need the confidence intervals
   to be read, not only the means.
 - A quant calibrated on the scored text is flagged, since its score is optimistic.

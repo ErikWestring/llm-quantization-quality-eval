@@ -43,7 +43,7 @@ def test_smoke_gpu_serves_the_demo_quant_without_the_hub(
     monkeypatch.setattr("llm_quantization_quality_eval.cli.main.build_context", lambda *_: ctx)
     monkeypatch.setattr("llm_quantization_quality_eval.cli.main.check_repo_access", lambda _: None)
     toml = (
-        (_CONFIGS / "demo-cpu.toml").read_text(encoding="utf-8").replace("top_k = 64", "top_k = 8")
+        (_CONFIGS / "demo-cpu.toml").read_text(encoding="utf-8").replace("top_k = 128", "top_k = 8")
     )
     config_path = tmp_path / "demo.toml"
     _ = config_path.write_text(toml, encoding="utf-8")
