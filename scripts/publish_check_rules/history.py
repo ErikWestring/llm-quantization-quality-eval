@@ -15,7 +15,9 @@ from publish_check_rules.text import HISTORY_SUFFIXES, TEXT_RULES
 __all__ = ["checks"]
 
 _SHORT_SHA_LEN = 8
-_ALLOWED_REF = re.compile(r"^refs/(?:heads/main|tags/v[^/]+|remotes/[^/]+/(?:main|HEAD))$")
+_ALLOWED_REF = re.compile(
+    r"^refs/(?:heads/main|tags/v[^/]+|remotes/[^/]+/(?:main|HEAD|dependabot/.+))$"
+)
 
 
 def scan_blob_size(ctx: Context) -> Scan:

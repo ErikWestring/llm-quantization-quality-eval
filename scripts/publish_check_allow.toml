@@ -46,6 +46,16 @@ file = "README.md"
 reason = "the clone URL and badges carry the repository owner's account name"
 
 [[allow]]
+rule = "TEXT-NAME"
+file = ".github/CODEOWNERS"
+reason = "a CODEOWNERS rule must name the owner's account to request reviews"
+
+[[allow]]
+rule = "HIST-NAME"
+file = ".github/CODEOWNERS"
+reason = "a CODEOWNERS rule must name the owner's account to request reviews"
+
+[[allow]]
 rule = "TEXT-TIMESTAMP"
 file = "results/*/run.jsonl"
 reason = "the run log records one timestamp per event"

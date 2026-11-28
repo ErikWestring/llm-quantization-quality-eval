@@ -20,6 +20,8 @@ __all__ = [
 ]
 
 _GIT_TIMEOUT_S = 300
+# Dependabot opens GitHub-owned branches with GitHub as committer; they are not the repository's own history.
+_PUBLISHED_REFS = ("--exclude=refs/remotes/*/dependabot/*", "--all")
 
 
 @dataclass(frozen=True)
@@ -63,8 +65,8 @@ def git_text(root: Path, args: list[str]) -> str:
 
 
 def history_blobs(root: Path) -> list[BlobRef]:
-    """Every blob reachable from any ref, with one path each (rev-list + cat-file)."""
-    listing = git_bytes(root, ["rev-list", "--objects", "--all"])
+    """Every blob reachable from any ref but Dependabot's branches, with one path each (rev-list + cat-file)."""
+    listing = git_bytes(root, ["rev-list", "--objects", *_PUBLISHED_REFS])
     fmt = "--batch-check=%(objecttype) %(objectname) %(objectsize) %(rest)"
     checked = git_bytes(root, ["cat-file", fmt], stdin=listing)
     blobs: list[BlobRef] = []
@@ -96,9 +98,9 @@ def read_blobs(root: Path, shas: list[str]) -> dict[str, bytes]:
 
 
 def list_commits(root: Path) -> list[Commit]:
-    """All commits on all refs."""
+    """All commits on every ref except Dependabot's branches."""
     fmt = "%x1e%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%s%x1f%b"
-    raw = git_text(root, ["log", "--all", f"--format={fmt}"])
+    raw = git_text(root, ["log", *_PUBLISHED_REFS, f"--format={fmt}"])
     commits: list[Commit] = []
     for record in raw.split("\x1e")[1:]:
         fields = record.split("\x1f")
@@ -118,7 +120,7 @@ def history_paths(root: Path) -> dict[str, str]:
             "-c",
             "core.quotepath=false",
             "log",
-            "--all",
+            *_PUBLISHED_REFS,
             "--no-renames",
             "--name-only",
             "--format=%x1e%h",

@@ -201,6 +201,24 @@ def test_an_email_in_a_utf16_file_fires_in_tree_and_history(repo: Path, encoding
     assert {"TEXT-EMAIL", "HIST-EMAIL"} <= _fired(repo)
 
 
+def test_a_dependabot_branch_is_not_scanned_as_history(repo: Path) -> None:
+    """Dependabot's branches carry GitHub as committer and a support address in the message."""
+    _git(repo, "checkout", "-q", "-b", "bot")
+    _commit(
+        repo, {"bump.txt": "1\n"}, f"build: bump a dependency\n\nAsk {'support' + '@'}github.com"
+    )
+    sha = _git(repo, "rev-parse", "HEAD").strip()
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "branch", "-D", "bot")
+    _git(repo, "update-ref", "refs/remotes/origin/dependabot/uv/bump-1", sha)
+    assert _fired(repo) == set()
+
+
+def test_another_remote_branch_still_fires_hist_refs(repo: Path) -> None:
+    _git(repo, "update-ref", "refs/remotes/origin/feature/x", "HEAD")
+    assert "HIST-REFS" in _fired(repo)
+
+
 def test_noreply_email_is_allowed(repo: Path) -> None:
     _commit(repo, {"docs/who.md": f"Contact {_NOREPLY}\n"})
     assert "TEXT-EMAIL" not in _fired(repo)
