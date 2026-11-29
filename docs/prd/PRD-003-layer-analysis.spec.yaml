@@ -39,7 +39,7 @@ functional_requirements:
     text: "The report holds a table of the largest layer errors per quant, and a layer-swap table. The table of the largest errors is ordered by isolated error, largest first, and names each module (layer and weight type). (Goal 4 - Limits first)"
   - id: FR-6
     priority: SHOULD
-    text: "The run folder holds a line chart of per-layer error, one layer-by-weight-type heatmap per quant on a colour scale shared by those heatmaps, and one comparison heatmap (quant by weight type, the mean of the per-layer squared relative error over layers with gaps left out, in dB) on its own scale. (Goal 4 - Limits first)"
+    text: "The run folder holds a line chart of per-layer error, one layer-by-weight-type heatmap image with the quants side by side on one colour scale shared across them (a hybrid model gets a row of panels per layer family). (Goal 4 - Limits first)"
   - id: FR-7
     priority: SHOULD
     text: "A quant stored in a packed format (one whose layer tensors cannot be loaded into the reference's layers even when the layer count, order and weight types match) gets no layer-swap result, with a warning naming its repository and the first mismatch; its other layer views and headline results are still produced. (Goal 4 - Limits first)"
@@ -102,13 +102,13 @@ acceptance_criteria:
     parent_fr: FR-6
     given: "a run with two quants"
     when: "the run folder is listed"
-    then: "it holds the line chart, two per-quant heatmaps and one comparison heatmap"
+    then: "it holds layers.png (the line chart) and one heatmap.png with both quants side by side"
     verified_by: "tests/integration/test_report.py::test_write_produces_every_file_and_round_trips"
   - id: AC-6.2
     parent_fr: FR-6
     given: "two quants with different error ranges"
     when: "their images are generated"
-    then: "both per-quant heatmaps use the same colour scale limits"
+    then: "the quants in heatmap.png share one colour scale"
     verified_by: "tests/integration/test_report.py::test_nmse_db_floors_a_zero_error_instead_of_minus_infinity"
 success_metrics:
   - id: SM-1
