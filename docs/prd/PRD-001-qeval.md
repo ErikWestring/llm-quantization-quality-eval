@@ -1,5 +1,46 @@
 # Quality evaluation of quantized LLMs (PRD-001)
 
+## Purpose
+
+`qeval` measures how much quality a quantized LLM checkpoint lost against its BF16 reference, and whether that loss is larger than the measurement noise. It exists so that nobody picks a winner from a gap that could be noise. This PRD is the north star; PRD-002 (measurement), PRD-003 (layer analysis), PRD-004 (reporting and reproducibility) and PRD-005 (command line and operations) each refine one confined part of it, and each has this PRD as its parent.
+
+## Goals
+
+1. Honest numbers: every reported quality number carries its uncertainty, and the report says whether a loss is within the measured noise floor.
+2. Damage that perplexity hides: divergence from the reference distribution and top-1 agreement come first, perplexity second.
+3. Reproducible: pinned revisions and the recorded environment reproduce the same numbers, from stored results without a GPU and by rerunning on the same hardware.
+4. Limits first: the known weaknesses of the measurement sit next to the numbers they qualify.
+5. Misses kept: null and negative results stay in the table with their numbers.
+6. Works on the first try: a clean clone reaches a real result with one install and one command.
+
+## Users
+
+- A practitioner choosing between quantized checkpoints of one model.
+- A reader of the published results who wants to rerun a row from pinned inputs.
+- A maintainer who wants a no-GPU, no-download self-test before spending GPU time.
+
+## Non-goals
+
+- Quantizing the checkpoints under evaluation: the tool scores checkpoints that already exist. The only quantizer in the code is the toy round-to-nearest int4 (`adapters/quantize/rtn_int4.py`) that builds the CPU demo's stand-in model.
+- Serving, throughput or latency measurement.
+- Task-accuracy benchmarks such as multiple-choice suites.
+- Declaring a winner across checkpoints or model families: each checkpoint is scored against the reference only.
+
+## Success measures
+
+- Every result row of a published run carries an interval and a noise-floor multiple (SM-1 in the spec sidecar); a run with a row lacking an interval is not published.
+- The self-test and the demo run on a clean checkout with no GPU and exit zero (AC-6.1, AC-6.2).
+- Real runs exist for Qwen3.5-4B and Gemma 4 E4B under `results/`; those are the baseline SM-1 refers to.
+
+## Child PRDs
+
+| PRD | Confined topic |
+|---|---|
+| PRD-002 | the divergence, interval and noise-floor measurement |
+| PRD-003 | per-layer analysis of where a build loses quality |
+| PRD-004 | the report, stored results and reproducibility |
+| PRD-005 | the commands, configs, preflight checks and failure behaviour |
+
 ## Problem in context
 
 Quantized models are usually ranked by one number per checkpoint, and a small gap is read as a winner. Two things hide in that number: run-to-run noise that is as large as the gap, and damage to the output distribution that perplexity does not show. The reader needs the loss against the reference, with its uncertainty, in one place. The six goals (listed in `PRD-001-qeval.spec.yaml` under `product_goals`) are the outcomes the child PRDs serve; the mapping of each FR to its goal is carried in the child PRDs, not in this umbrella.

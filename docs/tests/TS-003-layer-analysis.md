@@ -60,3 +60,7 @@ Entry: the DS is written. Exit: every RTM row names a test that is green with no
 | AC-6.2 | integration/test_report.py::test_nmse_db_floors_a_zero_error_instead_of_minus_infinity | intent | the dB conversion of two relative errors is asserted (0.1 gives -20, 0.0 is floored to -200, never -inf) and both per-quant images are produced |
 | AC-7.1 | unit/test_layer_swap.py::test_a_build_with_another_layer_layout_is_refused_and_leaves_the_reference_intact | intent | the swap meter raises an error containing 'does not fit' and the reference weights are unchanged; the report side (`integration/test_report.py::test_layers_report_says_when_swap_kl_was_not_measured`) asserts the 'Layer-swap KL: not measured' line |
 | NFR-1 | integration/test_prd003_gaps.py::test_layer_analysis_reads_only_the_probe_windows_of_the_first_corpus | intent | layer analysis hands exactly 4 probe windows to the block-error meter although the corpus holds 40 |
+
+## Known gaps
+
+- No test makes scoring raise inside the layer swap, so the `finally` restore of the reference layer after a scoring error is untested (the refused-layout path is tested, AC-7.1; see ADR-0009).

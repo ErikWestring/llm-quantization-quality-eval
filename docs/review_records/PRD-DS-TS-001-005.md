@@ -13,9 +13,13 @@
 - DS-001 `_noise_label` is `noise_label`; DS-002 DSN-4 no longer claims there is no ADR for the cache; DS-003 names `FileReport._write_layers`.
 - TS-001: PRD-001 carries 15 ACs plus NFR-1; the `gpu` and `slow` markers are used by GPU-gated tests that CI deselects.
 
-## Open (checked by the reviewer, not yet folded)
-- DS-002 and DS-003 and DS-004 carry stale `:NNN` line cites; replace each by a function name. DS-002 line 70 cites `_no_forward`, which exists nowhere in `src/` or `tests/`.
+## Folded after the first commit
+- DS-002, DS-003 and DS-004 `:NNN` line cites replaced by function or symbol names; the `_no_forward` cite is now `no_forward` in `app/eval_stages.py`.
+- PRD-001 body gained Purpose, Goals, Users, Non-goals (the demo's toy RTN int4 quantizer is named), Success measures and a child-PRD table.
+- TS-002 and TS-003 gained Known gaps sections (checksum flip, GPU-only path, layer-swap scoring error).
+
+## Open
+- The spec sidecar `PRD-001-qeval.spec.yaml` still says "Quantizing models (never)" and "at most two GPUs"; the sidecar is not edited here, the body is the corrected statement.
 - DS-001 puts `judge_models.py` in C-4 while `TeacherIdentity` belongs with the cache (C-3); component ids skip C-5.
-- PRD-001 body has no goals, users, non-goals or success sections; they live in `PRD-001-qeval.spec.yaml`. The spec non-goal "never quantizes" contradicts the CPU demo's RTN int4 model, and its "at most two GPUs" constraint is stale (the 4090 only).
-- TS files mark almost every row as intent and flag no gap; each needs a Known gaps section (GPU-only paths, the branch-coverage gate).
+- TS-001, TS-004 and TS-005 have no Known gaps section yet.
 - Passes 1, 2 and 4 are not run.

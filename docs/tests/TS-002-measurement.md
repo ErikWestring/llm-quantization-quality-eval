@@ -74,3 +74,9 @@ Entry: the DS is written. Exit: every RTM row names a test that is green with no
 | AC-11.1 | unit/test_run_eval.py::test_nan_quant_outputs_are_refused_with_the_windows_named | intent | a NaN per-window score raises ValueError 'non-finite per-window' naming the windows |
 | AC-12.1 | unit/test_prd002_gaps.py::test_stored_score_holds_median_p99_p999_and_max_in_order; unit/test_stats.py::test_quantiles_match_torch_quantile | differential | the stored corpus score read back has median, p99, p99.9 and max with 0 < median <= p99 <= p99.9 <= max; the quantile function matches torch.quantile |
 | NFR-1 | unit/test_prd002_gaps.py::test_interval_width_is_stable_across_resampling_seeds | property | three seed pairs on the same 120 values at the default 10,000 resamples give interval widths within 5 % of their mean; the whole threshold is measured |
+
+## Known gaps
+
+- No test flips tensor bytes in a teacher shard against its `tensors_sha256` checksum; the only checksum test covers the older shard without one (`integration/extra/test_cache_behaviour.py`, see ADR-0007).
+- The real-checkpoint path (`e2e/test_real_checkpoint.py`) is `gpu` and `slow` marked, so CI deselects it; GPU numbers come from by-hand runs under `results/`.
+- ADR-0006: the chunked head is compared with the whole-window KL only on a tiny model pair, not at full vocabulary scale.
