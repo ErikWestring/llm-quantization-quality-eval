@@ -7,6 +7,8 @@
 - `top_k` default is 128.
 - `exact_windows` check of the top-k KL against the exact KL on a full-vocabulary cache.
 - Results schema version 5.
+- `stride` below `ctx` is refused: overlapping windows are not independent, so the bootstrap
+  interval would be too narrow.
 
 ## 1.0.0
 
