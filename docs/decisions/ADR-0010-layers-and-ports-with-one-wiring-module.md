@@ -12,7 +12,7 @@ We will use option B and enforce it with tools, not review.
 
 - `core` imports nothing outward and does no file I/O or environment reads (semgrep). `core/ports.py` defines `ModelPort` (`load`, `forward_logprobs`) and `CorpusPort` (`windows`) as `Protocol`s plus the `LoadedModel` dataclass.
 - `adapters` implement ports and do not import each other; `adapters.analysis` and `adapters.platform` are bases they may share. `app` holds the use cases (`run_eval`, `smoke`, `layer_swap`, `regenerate`, and so on); `cli` reaches adapters only through `app/wiring.py`.
-- `pyproject.toml` carries five import-linter contracts: the layer order, adapter independence, `adapters.analysis` as a base, `adapters.platform` as a base, and cli reaching adapters only through `app.wiring`. `nice -n 19 make check` runs them.
+- `pyproject.toml` carries five import-linter contracts: the layer order, adapter independence, `adapters.analysis` as a base, `adapters.platform` as a base, and cli reaching adapters only through `app.wiring`. `nice -n 19 make check` runs them. These contracts enforce the layer order and the wiring boundary, not the port pattern itself: that `app` receives models and corpora as ports and not as concrete adapters is kept by convention and by the CPU tests that pass fakes.
 - Models and corpora enter app code only as ports, so tests pass a tiny Llama or a fake and the same pipeline runs end to end on CPU.
 
 ## Consequences

@@ -63,5 +63,5 @@ Entry: the DS is written. Exit: every RTM row names a test that is green with no
 
 ## Known gaps
 
-- AC-6.2 is only partly covered: the named test checks the dB floor and that both images are produced, not that the two heatmaps share colour-scale limits. The shared scale is set in `adapters/report_plots.py` (`vmin`/`vmax` from percentiles) and no test asserts it.
+- AC-6.2 is not fully covered: the named test checks the dB floor and that both images are produced, not that the two heatmaps share colour-scale limits. The shared scale is set in `adapters/report_plots.py` (`vmin`/`vmax` from percentiles) and no test asserts it.
 - No test makes scoring raise inside the layer swap, so the `finally` restore of the reference layer after a scoring error is untested (the refused-layout path is tested, AC-7.1; see ADR-0009).

@@ -17,7 +17,7 @@ We will use option C in `adapters/platform/resources.py`. `check_room` reads the
 - A network error while sizing a snapshot refuses the run: it raises `ResourceShortfall` like a disk shortfall, so an unknown size is never read as enough room.
 
 ## Consequences
-- A doomed run stops in seconds, before it writes anything.
+- A run doomed by a known shortfall stops in seconds, before it writes anything. A recipe whose `HardwareNeed` was measured too low passes the check; nothing enforces re-measurement.
 - The need is a measured number from a real run, so recipes must be re-measured when a model or protocol changes.
 - Warnings can still end in an out-of-memory failure on a busy card; that is accepted for a shared machine.
 

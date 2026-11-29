@@ -13,6 +13,7 @@ We will use option B.
 - `adapters/per_window_store.py` writes `per_window.parquet`: every window's KL, top-1 agreement and NLL.
 - `core/schema.py` models are frozen with `extra="forbid"` (`ConfigDict(frozen=True, extra="forbid")`), and `results.json` is read back by `adapters/results_store.py` into the validated `Results` model. A file that fails validation raises `SchemaMismatch`; an old or foreign file is never half-read.
 - `app/regenerate.py` rebuilds the report and tables from the stored files alone, so the `report` command needs no model and no GPU.
+- `results.json` holds each score with its noise-floor multiple (`times_floor`), so a regenerated row shows the multiple without the per-window file; the per-window file feeds the interval and the tables.
 - The results carry the protocol (including `kl_method`, see ADR-0004), so a stored number states how it was made.
 
 ## Consequences

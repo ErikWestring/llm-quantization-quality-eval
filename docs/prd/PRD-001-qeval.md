@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`qeval` measures how much quality a quantized LLM checkpoint lost against its BF16 reference, and whether that loss is larger than the measurement noise. It exists so that nobody picks a winner from a gap that could be noise. This PRD is the north star; PRD-002 (measurement), PRD-003 (layer analysis), PRD-004 (reporting and reproducibility) and PRD-005 (command line and operations) each refine one confined part of it, and each has this PRD as its parent.
+`qeval` measures how much quality a quantized LLM checkpoint lost against its BF16 reference, and whether that loss is larger than the measurement noise. It exists so that nobody picks a winner from a gap that could be noise. This PRD states the purpose and goals of the whole tool; PRD-002 (measurement), PRD-003 (layer analysis), PRD-004 (reporting and reproducibility) and PRD-005 (command line and operations) each refine one confined part of it, and each has this PRD as its parent.
 
 ## Goals
 
@@ -21,14 +21,14 @@
 
 ## Non-goals
 
-- Quantizing the checkpoints under evaluation: the tool scores checkpoints that already exist. The only quantizer in the code is the toy round-to-nearest int4 (`adapters/quantize/rtn_int4.py`) that builds the CPU demo's stand-in model.
+- Quantizing the checkpoints under evaluation: the tool scores checkpoints that already exist. The only quantizer in the code is the toy round-to-nearest int4 that builds the CPU demo's stand-in model.
 - Serving, throughput or latency measurement.
 - Task-accuracy benchmarks such as multiple-choice suites.
 - Declaring a winner across checkpoints or model families: each checkpoint is scored against the reference only.
 
 ## Success measures
 
-- Every result row of a published run carries an interval and a noise-floor multiple (SM-1 in the spec sidecar); a run with a row lacking an interval is not published. The publication gate in the spec sidecar checks the interval only; the noise-floor multiple is a reported measure that the gate does not yet enforce.
+- Every result row of a published run carries an interval and a noise-floor multiple (SM-1 in the spec sidecar); a run with a row lacking an interval is not published. The publication gate in the spec sidecar checks the interval only; the noise-floor multiple is a reported measure that the gate does not enforce.
 - The self-test and the demo run on a clean checkout with no GPU and exit zero (AC-6.1, AC-6.2).
 - Real runs exist for Qwen3.5-4B and Gemma 4 E4B under `results/`; those are the baseline SM-1 refers to.
 

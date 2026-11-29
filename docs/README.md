@@ -19,3 +19,4 @@ why the metric, the labels and the scope are what they are.
 | [design/](design/) | One design per area, answering the requirements |
 | [tests/](tests/) | One test strategy per area: each acceptance criterion mapped to the test that asserts it |
 | [rtm.md](rtm.md) | Cross-document index from requirement to design to test |
+| [review_records/](review_records/ADR-0005-0012.md) | What each review pass found and what changed: [ADR-0005 to ADR-0012](review_records/ADR-0005-0012.md) and [PRD, DS and TS 001 to 005](review_records/PRD-DS-TS-001-005.md) |

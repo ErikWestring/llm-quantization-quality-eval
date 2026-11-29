@@ -9,7 +9,7 @@ A whole-model KL says a build lost quality, not where. The per-layer question is
 - C. The reference model with exactly one decoder layer replaced by the build's layer, scored by KL against the reference's own output (chosen).
 
 ## Decision
-We will use option C in `app/layer_swap.py`. `layer_swap_kl` copies decoder layer `index` of the build into the reference, scores `KL(teacher || reference with that layer)` on a window with the chunked head (ADR-0006), and restores the reference layer afterwards, also when scoring raises.
+We will use option C in `app/layer_swap.py`. `layer_swap_kl` copies decoder layer `index` of the build into the reference, scores `KL(teacher || reference with that layer)` on a window with the chunked head (ADR-0006), and restores the reference layer afterwards in a `finally`, so it is restored when scoring raises (that path is untested, see Confirmation). A failed restore would corrupt every later layer's KL in the run.
 
 - The build's layer is read back as the dense weights the build applies (packed or scaled weights are unpacked by `dense_layer_state` in `adapters/quantize/prefix_nmse.py`) and loaded with `strict=True`.
 - A layer that does not have the reference's tensors (a packed layout that cannot be read back) raises `LayoutMismatch`; nothing is estimated.
