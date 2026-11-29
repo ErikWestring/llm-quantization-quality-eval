@@ -19,7 +19,7 @@ We will use option C in `adapters/teacher/teacher_cache.py`. One safetensors fil
 ## Consequences
 - The reference is computed once per corpus and protocol; every build reads about 0.2 GB per recipe.
 - Changing the model commit, the corpus or the protocol invalidates the cache loudly, never quietly.
-- The backward-compatible load of checksum-less shards is the one permissive path; it is documented here so it is not mistaken for a gap.
+- The backward-compatible load of checksum-less shards is the one path where a damaged or foreign shard written before checksums could load without error. It is a known weakness, not a design goal: rebuilding such a shard adds the checksum.
 
 ## Confirmation
 - `tests/unit/test_teacher_cache.py` -- rebuild reuses a shard, a mismatch raises, a killed write leaves no shard, a cache built on other kernels, another top-k or other tokens is refused, a malformed shard becomes `CacheMismatch`.

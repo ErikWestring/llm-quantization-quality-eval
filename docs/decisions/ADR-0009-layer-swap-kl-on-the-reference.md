@@ -16,7 +16,7 @@ We will use option C in `app/layer_swap.py`. `layer_swap_kl` copies decoder laye
 - The donor layer is read on the device where its quantized kernels run (`on_device`), then returned to the host (`held_on_host`).
 
 ## Consequences
-- Each layer's cost is local to that layer and in the same unit as the headline KL, so the per-layer view and the total can be read together.
+- Each layer's cost is local to that layer and in the same unit as the headline KL, so the per-layer view can sit beside the total. It is a diagnostic, not a decomposition: errors interact across layers, so the per-layer costs are not expected to sum to the whole-model KL, and at the minimum of 30 windows each per-layer interval is wide.
 - A run costs one scoring pass per layer; this is why layer analysis is a separate view that can be switched off (`--no-layers`).
 - Builds whose layers cannot be read back are refused for the layer view instead of getting an approximate one.
 

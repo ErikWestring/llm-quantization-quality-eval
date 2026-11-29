@@ -14,7 +14,7 @@ We will use option C in `adapters/platform/resources.py`. `check_room` reads the
 - Refuse with `ResourceShortfall`: total card memory below the need, and free disk below the size of the snapshots still to download. Snapshots already in the Hugging Face cache are not counted (`try_to_load_from_cache`); remote sizes come from `HfApi`.
 - Warn only: free GPU memory below the need (a shared card frees up, and the run waits for it on out-of-memory) and available RAM below the measured peak.
 - A dry run reports every line and refuses nothing.
-- A network error while sizing a snapshot is treated as a size-check shortfall, not a pass.
+- A network error while sizing a snapshot refuses the run: it raises `ResourceShortfall` like a disk shortfall, so an unknown size is never read as enough room.
 
 ## Consequences
 - A doomed run stops in seconds, before it writes anything.

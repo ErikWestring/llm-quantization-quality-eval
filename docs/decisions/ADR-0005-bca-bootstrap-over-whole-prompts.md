@@ -14,7 +14,7 @@ We will use option C in `core/scoring/bootstrap_ci.py`. `bootstrap_mean_ci(sums,
 - Fewer than `MIN_SUBSETS = 30` subsets raises `TooFewSubsets`; there is no fallback interval.
 - Non-finite sums or weights and non-positive weights raise `ValueError`.
 - Constant data (spread within 1e-12 relative) returns a zero-width interval at the mean, because BCa is undefined there.
-- The seed is fixed per call (`np.random.default_rng(seed)`), so one input gives one interval.
+- The seed is fixed per call (`np.random.default_rng(seed)`), so one input gives one interval. Callers pass `config.protocol.seed` (`core/schema.py`, the recipe's protocol), so the same recipe gives the same interval. Whether the seed is also written into each result file is not checked here.
 
 ## Consequences
 - A run needs at least 30 windows; the smoke check sizes itself to 32 windows for that reason (`app/smoke.py`, `SMOKE_CTX = 64`, `SMOKE_TOKENS = 2048`).
