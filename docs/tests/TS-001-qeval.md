@@ -70,3 +70,7 @@ Entry: the DS is written. Exit: every RTM row names a test that is green under `
 | AC-6.2 | integration/test_cli_commands.py::test_demo_writes_a_report_with_layer_views | intent | exit 0, report.md and layers.md exist, and layers.md names the quant and has the swap-KL heading |
 | NFR-1 | integration/test_cli_commands.py::test_smoke_without_a_config_runs_the_self_test | intent | the self-test completes on CPU: exit 0 and 'smoke: ok' |
 | (cross-reference, owned by TS-002) PRD-002 AC-11.1 (failure mode, Sec 2) | unit/test_run_eval.py::test_nan_quant_outputs_are_refused_with_the_windows_named | intent | a NaN per-window score raises ValueError naming the windows; the failure note is in `unit/test_wiring.py::test_a_failed_run_leaves_failed_md_and_still_raises`. Row owned by TS-002 |
+
+## Known gaps
+
+- The CPU self-test and demo run on a tiny model on fake ports. Real GPU numbers (Qwen3.5-4B, Gemma 4 E4B under `results/`) come from by-hand runs; `e2e/test_real_checkpoint.py` is `gpu` and `slow` marked and CI deselects it, so no automated test reproduces a published row.

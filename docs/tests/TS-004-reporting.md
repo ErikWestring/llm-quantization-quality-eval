@@ -89,3 +89,8 @@ Entry: DS-004 is written. Exit: every RTM row names a test that is green in one 
 | AC-12.1 | unit/test_bootstrap_ci.py::test_unweighted_is_plain_mean_and_seed_is_deterministic | metamorphic | the same input and seed give an equal bootstrap interval twice |
 | AC-13.1 | integration/test_prd004_gaps.py::test_mean_kl_recomputed_from_the_per_window_file_matches_the_stored_value | metamorphic | for each of two quants on the corpus, the mean of the stored per-window KL equals the stored mean KL within a relative 1e-6 |
 | NFR-1 | integration/test_prd004_gaps.py::test_regeneration_of_a_two_quant_two_corpus_run_fits_the_time_budget | intent | regeneration of a two-quant, two-corpus run takes at most 30 s wall time |
+
+## Known gaps
+
+- NFR-1 asserts a 30 s wall-clock budget, so it depends on the machine; a heavily loaded host can fail it without a code change.
+- The reports are asserted on stored fixtures and a tiny-model run; the plots of published GPU runs are not compared pixel by pixel.

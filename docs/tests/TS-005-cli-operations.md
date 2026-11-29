@@ -93,3 +93,8 @@ Entry: the DS is written. Exit: every RTM row names a test that is green with no
 | AC-13.2 | integration/test_cli_operations.py::test_every_command_help_carries_an_example_that_names_it, integration/test_cli_operations.py::test_the_list_example_runs_and_exits_0 | intent | each help text has an `Example:` line naming its command; the list example exits 0 |
 | NFR-1 | integration/test_cli_commands.py::test_smoke_without_a_config_runs_the_self_test | intent | exit 0 and 'smoke: ok' on fake ports |
 | NFR-2 | integration/test_cli_commands.py::test_demo_writes_a_report_with_layer_views | intent | exit 0 and the report files on fake ports |
+
+## Known gaps
+
+- The commands are exercised on fake ports. A real download, a real card shortfall and a real out-of-memory exit are covered only by the by-hand GPU runs and the `gpu`-marked tests that CI deselects.
+- No test runs the room check against a full disk; it is tested through injected sizes (`unit/test_resources.py`, ADR-0011).

@@ -146,8 +146,8 @@ Layers run `core <- adapters <- app <- cli`; the layer rules and enforced contra
 |---|---|
 | C-1 RunConfigGate | `core/schema.py`, `adapters/config_loader.py`, `adapters/platform/preflight.py` |
 | C-2 ModelRunner | `core/ports.py`, `adapters/hf_model.py` |
-| C-3 TeacherCache | `adapters/teacher/teacher_cache.py`, `adapters/teacher/teacher_runner.py` |
-| C-4 DivergenceScorer | `core/scoring/divergence.py`, `core/scoring/bootstrap_ci.py`, `core/stats.py`, `core/scoring/judge_models.py`, `app/score_quant.py` |
+| C-3 TeacherCache | `adapters/teacher/teacher_cache.py`, `adapters/teacher/teacher_runner.py` (identity and key types in `core/scoring/judge_models.py`) |
+| C-4 DivergenceScorer | `core/scoring/divergence.py`, `core/scoring/bootstrap_ci.py`, `core/stats.py`, `app/score_quant.py` |
 | C-6 ResultStore | `core/results.py`, `adapters/results_store.py`, `adapters/per_window_store.py`, `adapters/report.py`, `app/regenerate.py` |
 | C-7 SelfTest | `app/smoke.py`, `app/demo.py` (the demo builds its tiny quantized model with `adapters/quantize/*`) |
 | Orchestration (no component) | `app/run_eval.py`, `app/run_all.py`, `app/wiring.py`, `app/context.py`, `app/logging_setup.py`, `cli/main.py` |
