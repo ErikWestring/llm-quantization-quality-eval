@@ -17,6 +17,8 @@ repositories; read the model or dataset card before reusing a checkpoint or corp
 | `RedHatAI/Qwen3.5-4B-FP8-dynamic` | quant | Apache-2.0 |
 | `RedHatAI/Qwen3.5-4B-quantized.w4a16` | quant | Apache-2.0 |
 | `Intel/Qwen3.5-4B-int4-AutoRound` | quant | none declared on the card; it derives from the Apache-2.0 reference |
+| `Intel/Qwen3.5-0.8B-int4-AutoRound` | quant (small config) | none declared on the card; it derives from the Apache-2.0 reference |
+| `kaitchup/Qwen3.5-0.8B-autoround-W4A16` | quant (small config) | Apache-2.0 |
 | `unsloth/gemma-4-E4B-it-unsloth-bnb-4bit` | quant | Apache-2.0 |
 
 ## Corpora

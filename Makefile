@@ -31,7 +31,7 @@ map-sync:
 # The everyday run (part of make check): unit tests only, -n 6 from pyproject. The integration and e2e
 # tests take more than 5 s each and run under test-full; the full suite holds the 99% coverage line.
 test:
-	$(RUN) pytest -m "not gpu and not slow and not integration and not e2e" -q --cov=llm_quantization_quality_eval --cov-fail-under=97
+	$(RUN) pytest -m "not gpu and not slow and not integration and not e2e" -q --cov=llm_quantization_quality_eval --cov-fail-under=99
 
 test-full:
 	$(RUN) pytest -m "not gpu and not slow" -q --cov=llm_quantization_quality_eval --cov-fail-under=99

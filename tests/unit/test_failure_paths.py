@@ -291,7 +291,6 @@ def test_selfcheck_names_a_missing_report(monkeypatch: pytest.MonkeyPatch, tmp_p
         run_selfcheck(_demo_config(), _ctx(tmp_path), tmp_path)
 
 
-@pytest.mark.integration
 def test_selfcheck_refuses_a_reference_that_does_not_repeat(tmp_path: Path) -> None:
     ctx = _ctx(tmp_path, _BrokenModels("batch-noise"))
     config = make_config(("q-small",))
@@ -301,7 +300,6 @@ def test_selfcheck_refuses_a_reference_that_does_not_repeat(tmp_path: Path) -> N
         run_selfcheck(config, ctx, tmp_path / "out")
 
 
-@pytest.mark.integration
 def test_selfcheck_refuses_a_quant_with_zero_kl(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

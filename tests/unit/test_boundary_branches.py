@@ -9,6 +9,7 @@ from typing import cast
 import numpy as np
 import pytest
 import torch
+from fakes import ENV, FakeCorpus, FakeModels, make_config
 
 from llm_quantization_quality_eval.adapters.config_loader import _quant_name
 from llm_quantization_quality_eval.adapters.platform import atomic_write
@@ -17,9 +18,12 @@ from llm_quantization_quality_eval.adapters.prompt_corpus import _chat_message
 from llm_quantization_quality_eval.adapters.teacher.full_trace import _require_trace_shape
 from llm_quantization_quality_eval.adapters.teacher.teacher_cache import _positions_of
 from llm_quantization_quality_eval.app import gpu_memory
+from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.eval_stages import _teacher
 from llm_quantization_quality_eval.app.exact_check import exact_of_scores
-from llm_quantization_quality_eval.app.score_quant import WindowScores
+from llm_quantization_quality_eval.app.run_all import _is_finished
+from llm_quantization_quality_eval.app.run_eval import run_eval
+from llm_quantization_quality_eval.app.score_quant import WindowScores, corpus_score
 from llm_quantization_quality_eval.core.platform.errors import ConfigError, ResourceShortfall
 from llm_quantization_quality_eval.core.schema import KlMethod, RunConfig
 from llm_quantization_quality_eval.core.scoring.judge_errors import CacheMismatch
@@ -135,6 +139,34 @@ def test_exact_check_is_absent_for_a_top_k_scoring() -> None:
         vocab=8,
     )
     assert exact_of_scores(scores) is None
+
+
+def _scores(vocab: int) -> WindowScores:
+    return WindowScores(
+        kl=np.zeros(40),
+        top1=np.ones(40),
+        nll=np.zeros(40),
+        token_kl=torch.zeros(80),
+        vocab=vocab,
+    )
+
+
+def test_corpus_score_refuses_a_quant_with_another_vocabulary() -> None:
+    with pytest.raises(ValueError, match="vocabulary is 12 tokens, the reference's 8"):
+        _ = corpus_score(_scores(12), _scores(8), floor_kl=1e-6, seed=0)
+
+
+# ---- a finished run folder: when run-all may skip it -------------------------------------------
+
+
+def test_a_run_folder_is_unfinished_without_layer_views_or_with_a_missing_output(
+    tmp_path: Path,
+) -> None:
+    config = make_config(("q-small",))
+    results = run_eval(config, RunContext(FakeModels(), FakeCorpus(), tmp_path / "cache", ENV))
+    _ = (tmp_path / "results.json").write_text(results.model_dump_json(), encoding="utf-8")
+    assert not _is_finished(config, tmp_path, layer_views=True)  # no layers csv
+    assert not _is_finished(config, tmp_path, layer_views=False)  # report files missing
 
 
 # ---- gpu_memory: host masters and tensor moves, on the CPU -------------------------------------
