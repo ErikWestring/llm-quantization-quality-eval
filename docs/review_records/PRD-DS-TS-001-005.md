@@ -2,10 +2,10 @@
 
 | Pass | Reviewer | Date | Result |
 |---|---|---|---|
-| 1 | labelled adversarial self-pass | - | not run on these sets in this round |
+| 1 | labelled adversarial self-pass against the code | 2026-11-29 | symbols, line cites, test names and AC counts checked; fixes under the two Folded headings below |
 | 2 | local debate | - | not run |
 | 3 | fresh sonnet review against the code | 2026-11-29 | front matter resolves, all 169 `file::function` test references exist, every DS symbol exists except the items below |
-| 4 | local review | - | not run |
+| 4 | local review (reviewlocal prd/ds/ts, 3 samples each, no tools) | 2026-11-29 | 15 documents reviewed; findings verified against source and folded (below); several reviewer claims were already answered in the text and were not folded |
 
 ## Folded from pass 3
 - `docs/rtm.md` and `docs/README.md` list ADR-0001 to ADR-0012; TS-005 counted 41 rows, total 122.
@@ -18,8 +18,16 @@
 - PRD-001 body gained Purpose, Goals, Users, Non-goals (the demo's toy RTN int4 quantizer is named), Success measures and a child-PRD table.
 - TS-002 and TS-003 gained Known gaps sections (checksum flip, GPU-only path, layer-swap scoring error).
 
+## Folded from pass 4
+- PRD-001: the publication gate checks the interval only; the noise-floor multiple is stated as reported, not enforced.
+- DS-002: cache-key list had five items against "four fields"; fixed. Frontmatter `spawns` of DS-001 to DS-005 now matches section 10.
+- DS-003: frontmatter said an out-of-memory error in the swap pass propagates; `app/layer_views.py` catches it per quant, section 6 was right, frontmatter corrected.
+- PRD-002 AC-9.1: the "pair" is quant versus reference, never two quants (FR-5).
+- TS-003: AC-6.2 coverage gap named (no test asserts the shared colour scale). TS-004: NFR-1 timing gate has no recorded baseline and is rerun, not skipped, on a loaded host.
+- Not folded: PRD-003 AC-1.2 versus AC-3.2 (the text already reconciles them); PRD-005 AC-3.4 traceback versus FR-10 (the AC states the deviation on purpose).
+
 ## Open
 - The spec sidecar `PRD-001-qeval.spec.yaml` still says "Quantizing models (never)" and "at most two GPUs"; the sidecar is not edited here, the body is the corrected statement.
 - DS-001 puts `judge_models.py` in C-4 while `TeacherIdentity` belongs with the cache (C-3); component ids skip C-5.
-- TS-001, TS-004 and TS-005 have no Known gaps section yet.
-- Passes 1, 2 and 4 are not run.
+- Pass 2 (debate) has covered the ADR set only (CDBT-2029); it is not run on the PRD, DS and TS set.
+- Pass 4 findings not listed above were minor wording and were not individually verified.
