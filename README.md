@@ -242,6 +242,8 @@ Every quant gets its own row against the BF16 reference, with a confidence inter
 | `qwen3.5-4b-wikitext` | the same checkpoints on one corpus | `ct`, `autoround` | 12 GiB GPU, 32 GB RAM | NMSE, swap KL |
 | `gemma-4-e4b` | an unsloth bnb 4-bit checkpoint | `bnb` | 12 GiB GPU, 48 GB RAM | NMSE, swap KL |
 
+The RAM figure is the recommended machine RAM, with headroom over the measured peak host RSS of about 19 GiB (Qwen) and 35 GiB (Gemma); see [docs/recipes.md](docs/recipes.md).
+
 <p align="center"><img src="docs/assets/tradeoff.png" alt="Checkpoint size against mean KL to the BF16 reference on wikitext2, with 95% CIs, the noise floor and the BF16 size, for Qwen3.5-4B and Gemma-4-E4B-it" width="100%"></p>
 
 What each checkpoint saves on disk next to how far its output moved. Every point is scored against
