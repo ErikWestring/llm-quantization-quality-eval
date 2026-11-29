@@ -195,7 +195,9 @@ split = "train"
 A row can be plain text (`text`, `prompt`, `instruction`, `question` or `content`), an OpenAI-style
 chat (`messages`, turns with `role` and `content`) or a ShareGPT chat (`conversations`, turns with
 `from` and `value`). Chats are rendered with the reference model's own chat template, so the KL is
-measured on the text the model really sees. A private file may be `.jsonl`, `.json`, `.txt`, `.csv`
+measured on the text the model really sees. As with the built-in corpora, the rows are joined into
+one stream and cut into fixed windows, so a window can start mid-row and a chat's own start tokens
+can fall inside a window; every arm sees the same windows. A private file may be `.jsonl`, `.json`, `.txt`, `.csv`
 or `.parquet`.
 
 A private file is pinned like a Hub commit: `revision` is its sha1, and a run stops with the real
