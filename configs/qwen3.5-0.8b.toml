@@ -1,0 +1,54 @@
+name = "qwen3.5-0.8b"
+
+[reference]
+repo_id = "Qwen/Qwen3.5-0.8B"
+revision = "2fc06364715b967f1860aea9cf38778875588b17"
+
+[protocol]
+ctx = 2048
+stride = 2048
+tokens = 65536
+top_k = 128
+dtype = "bf16"
+seed = 0
+exact_windows = 16
+
+# Measured peaks of a full run on an RTX 4090 (docs/recipes.md); the preflight checks them.
+[hardware]
+vram_gib = 6.0
+ram_gib = 10.0
+
+[[quants]]
+name = "autoround-int4"
+[quants.model]
+repo_id = "Intel/Qwen3.5-0.8B-int4-AutoRound"
+revision = "5027a5784f16e6a4f3fe50b9aba89d1ad4dea1d0"
+
+[[quants]]
+name = "autoround-w4a16"
+[quants.model]
+repo_id = "kaitchup/Qwen3.5-0.8B-autoround-W4A16"
+revision = "7ba10c996343b8be756b19e30307b3fa219518f1"
+
+# No fp16-format 4-bit build: the one published for this model is an fp16 checkpoint and scores NaN under the bf16 protocol
+# dtype, and one protocol loads every model in one dtype.
+
+[[corpora]]
+name = "wikitext2"
+repo_id = "Salesforce/wikitext"
+revision = "b08601e04326c79dfdd32d625aee71d232d685c3"
+config = "wikitext-2-raw-v1"
+split = "test"
+
+[[corpora]]
+name = "c4"
+repo_id = "allenai/c4"
+revision = "1588ec454efa1a09f29cd18ddd04fe05fc8653a2"
+config = "en"
+split = "validation"
+
+[[corpora]]
+name = "python"
+repo_id = "codeparrot/codeparrot-clean-valid"
+revision = "4db92d2ec0c1b4c41eeb439cfae16854511d9dcd"
+split = "train"
