@@ -53,7 +53,7 @@ decisions:
       - {name: "multiple of a measured A/A noise floor", wins_if: "the gap between checkpoints can be as small as the numerical difference a different batch composition produces"}
       - {name: "fixed threshold", wins_if: "one hardware and kernel stack is guaranteed"}
     chosen: "multiple of a measured A/A noise floor"
-    trade_offs: "one extra reference scoring per corpus at a second batch size; a fixed threshold loses because it travels badly between machines. The measured floor is one batch-composition contrast (batch size 1 against 2) per corpus, not a general run-to-run noise bound and not a bit-reproducibility bound (AC-3.3); its own uncertainty is not propagated into the divisor of any floor multiple (the point estimate of `bootstrap_mean_ci`, the mean of the per-window divergence, is used, `app/run_eval.py`), but the within-noise label does use the floor's bootstrap upper bound (`adapters/report.py::_noise_label` compares the score's lower bound with `floor.high`), a deliberately conservative threshold (the upper bound is larger than the point estimate, so more scores are labelled within noise); reverse if a fixed threshold is shown to transfer across the supported hardware (no such comparison exists)"
+    trade_offs: "one extra reference scoring per corpus at a second batch size; a fixed threshold loses because it travels badly between machines. The measured floor is one batch-composition contrast (batch size 1 against 2) per corpus, not a general run-to-run noise bound and not a bit-reproducibility bound (AC-3.3); its own uncertainty is not propagated into the divisor of any floor multiple (the point estimate of `bootstrap_mean_ci`, the mean of the per-window divergence, is used, `app/run_eval.py`), but the within-noise label does use the floor's bootstrap upper bound (`adapters/report.py::noise_label` compares the score's lower bound with `floor.high`), a deliberately conservative threshold (the upper bound is larger than the point estimate, so more scores are labelled within noise); reverse if a fixed threshold is shown to transfer across the supported hardware (no such comparison exists)"
   - id: DSN-3
     question: "whether checkpoints are compared with one another"
     reversibility: type-1
@@ -109,7 +109,7 @@ Component ids (C-1 to C-7) are stable references used by the other documents; th
 |---|---|
 | AC-1.1 | mean divergence, top-1 agreement and perplexity change, each with a bootstrap interval (C-4); KL is the comparison basis, perplexity a secondary column, Sec 3, DSN-1 |
 | AC-1.2 | configuration gate before any load, Sec 4 and Sec 6 |
-| AC-2.1 | the within-noise label is the lower bound of the divergence interval against the upper bound of the floor interval, in the report renderer (C-6, `adapters/report.py::_noise_label`), DSN-2 |
+| AC-2.1 | the within-noise label is the lower bound of the divergence interval against the upper bound of the floor interval, in the report renderer (C-6, `adapters/report.py::noise_label`), DSN-2 |
 | AC-2.2 | noise floor measured per corpus, divergence shown as its multiple, DSN-2 |
 | AC-2.3 | each checkpoint has its own row against the reference; no comparison or ranking between checkpoints is computed or printed, DSN-3 |
 | AC-3.1 | revisions and environment stored in the results file, Sec 4 |
@@ -233,7 +233,7 @@ Closes by: code = a code change, test = a verifying test, decision = a design de
 
 Checkpoint production (the tool never quantizes); the model hubs' formats; the user's machine configuration.
 
-## 10. Spawned: ADR-0001, ADR-0002, ADR-0003, ADR-0004
+## 10. Spawned: ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0010
 
 DS-002 (measurement), DS-003 (layer analysis), DS-004 (reporting) and DS-005 (CLI and operations) refine parts of this design, and those parts are specified there. This document is the umbrella. Sec 2 gives the design answer per AC at the level of component and decision, and DS-002..005 carry the mechanism detail. Where they differ, the child document that describes the code governs.
 

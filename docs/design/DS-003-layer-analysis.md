@@ -109,7 +109,7 @@ DSN-3 image scale: Pick one scale across all quants. heatmap.png (dB) is one ima
 |---|---|---|---|---|
 | layer_swap_kl | layer tensors differ | load_state_dict(strict=True) raising RuntimeError, converted by `_swap_in` to LayoutMismatch | warning, empty swap result; the layers already scored are discarded with it; the quant's headline results and block-error tables are still written | that quant's swap result |
 | layer_swap_kl | build has a different decoder layer count | not handled: `_swap_in` converts only RuntimeError, so an IndexError from the layer lookup is not caught by `_swap_kl` (app/layer_views.py); inferred from reading, no test | the run fails (FAILED.md) after the headline report is written; all layer views lost | all layer views |
-| layer_diffs | out of memory | torch.OutOfMemoryError in the swap pass is caught per quant (swap column "not measured"); any other layer-view failure is caught in `_write_layer_views` | the run degrades: the headline report stands and layers.md names the error. Two ~16 GiB models (Gemma 4 E4B reference plus build) do not fit a 24 GiB card, so there the layer views are skipped; they need a larger GPU | per-layer views only |
+| layer_diffs | out of memory | torch.OutOfMemoryError in the swap pass is caught per quant (swap column "not measured"); any other layer-view failure is caught in `FileReport._write_layers` (`adapters/report.py`) | the run degrades: the headline report stands and layers.md names the error. Two ~16 GiB models (Gemma 4 E4B reference plus build) do not fit a 24 GiB card, so there the layer views are skipped; they need a larger GPU | per-layer views only |
 
 The all-or-nothing loss is accepted; reverse if layer runs become long: write layers.md incrementally per quant or guard the swap per quant after the block errors.
 
@@ -144,4 +144,4 @@ sequenceDiagram
 Headline numbers, quantization, mixed-precision recommendations. Surface owned by this design: the per_linear measurements, the top-N error table, the swap table, the heatmaps (layers.png and one heatmap per quant, adapters/report.py) and the --layers/--no-layers flag.
 
 
-## 10. Spawned: none
+## 10. Spawned: ADR-0009

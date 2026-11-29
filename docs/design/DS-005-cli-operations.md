@@ -225,4 +225,4 @@ sequenceDiagram
 
 Measurement, layer analysis, report content. FAILED.md and INDEX.md are produced by DS-004 code; this DS only triggers them on the failure path.
 
-## 10. Spawned: none
+## 10. Spawned: ADR-0008, ADR-0011

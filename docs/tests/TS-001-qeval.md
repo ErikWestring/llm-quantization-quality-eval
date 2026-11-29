@@ -8,7 +8,7 @@ verifies: PRD-001
 This file (`docs/tests/TS-001-qeval.md`) is the TS-001; there is no other TS-001 file.
 
 ## 1. Scope
-In: every acceptance criterion and NFR of the parent PRD (PRD-001 carries 16 ACs and NFR-1 in its spec; the AC ids in Sec 8 are PRD-001's own), through the public entry points (`qeval run`, `run-all`, `report`, `smoke`, `demo`) and the stored files. Not: the model libraries, the dataset libraries and the plotting library. Mocks only at the model port and the corpus port; no test mocks the clock; everything else is real.
+In: every acceptance criterion and NFR of the parent PRD (PRD-001 carries 15 ACs and NFR-1 in its spec; the AC ids in Sec 8 are PRD-001's own), through the public entry points (`qeval run`, `run-all`, `report`, `smoke`, `demo`) and the stored files. Not: the model libraries, the dataset libraries and the plotting library. Mocks only at the model port and the corpus port; no test mocks the clock; everything else is real.
 
 ## 2. Risk analysis
 | Failure mode | Tier | Why it matters |
@@ -40,7 +40,7 @@ Tier 4 target: each RTM row names the positive or negative case it asserts, and 
 | unit | local and CI, no network | factories, seeded |
 | integration | local and CI, tmp_path | fake ports, seeded |
 | e2e | local and CI, CPU | a tiny model built in memory |
-| gpu run | an RTX 4090, by hand | pinned public checkpoints; the `gpu` and `slow` markers are declared and no test uses them |
+| gpu run | an RTX 4090, by hand | pinned public checkpoints; the `gpu` and `slow` markers are used only by GPU-gated tests (`tests/e2e/test_real_checkpoint.py`, `tests/unit/test_gpu_check.py`, `tests/unit/test_gpu_memory.py`) that CI deselects |
 
 | NFR | Test kind |
 |---|---|

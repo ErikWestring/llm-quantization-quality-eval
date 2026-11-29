@@ -151,7 +151,7 @@ The C-6 arrow is a decision, not a data pass-through. C-6 decides whether to reu
 DSN-1 how to put an interval on a mean: Pick BCa bootstrap because it corrects bias and skew without assuming symmetry.
 DSN-2 how to avoid a zero noise floor: Pick a clamp at 1e-7 nats (FLOOR_RESOLUTION_NATS) because kernels can agree exactly.
 DSN-3 whether quants are compared with one another: Pick no, because every quant is measured against the reference only;
-DSN-4 when a stored reference is reused: Pick all identity fields matching because a wrong reuse corrupts every score. -> ADR-0002 records the noise-floor decision; the reuse contract is DSN-4 alone, with no ADR of its own.
+DSN-4 when a stored reference is reused: Pick all identity fields matching because a wrong reuse corrupts every score. -> ADR-0002 records the noise-floor decision; the reuse contract is DSN-4, and ADR-0007 records the self-validating cache that enforces it.
 DSN-5 how much of the vocabulary KL covers: ADR-0004 amends this note. The default is the top-128 plus one tail bucket estimator (`KlMethod.TOPK`, `top_k = 128`) described below, a lower bound on the full-vocabulary KL. `KlMethod.FULL` is the exact switch: per corpus, the reference's float32 log-prob traces go to disk (about 64 to 69 GB for 32 windows), every quant is scored against them with `full_kl`, then the traces are dropped before the next corpus; the A/A floor is measured the same way. Every top-k report says in its caveats that its KL is a lower bound, and `exact_windows` measures the gap. Original rationale of the top-k estimator: Pick KL(reference || quant) over the teacher's cached top-k plus one lumped tail bin (`topk_kl`), because storing the full next-token distribution costs hundreds of KB per position. By the log-sum inequality this is a lower bound on the full-vocabulary KL, short by tail mass times the KL between the conditional tail distributions ( the same top-k plus tail estimator and its bias are stated in arXiv 2607.28026 and 2503.16870; arXiv 2505.12988 and 2606.19558 use top-k KL for quantization for the same storage reason; the direction reference || quant follows arXiv 2407.09141). The exact path is opt-in: with `protocol.exact_windows = N` the first N windows of each corpus also keep the reference's whole float32 log-prob matrix on disk (`FullTraceStore`, adapters/teacher/full_trace.py; ~1 GB per 1024-token window at a 262k vocabulary, refused up front when the disk is short, dropped when the run ends), and each quant is scored on those windows both ways (app/exact_check.py). The report prints top-k KL, exact KL and their gap per quant and corpus (`ExactCheck` in results.json), so the lower-bound claim is measured rather than argued. The layer-swap probe is the other exact full-vocabulary path (`full_kl`, app/layer_swap.py), and `full_kl` is the reference `topk_kl` is tested against.
 
 ## 6. Failure modes
@@ -201,6 +201,6 @@ sequenceDiagram
 
 Model loading and corpus tokenization (ports), the report layout, layer analysis.
 
-## 10. Spawned: ADR-0002
+## 10. Spawned: ADR-0002, ADR-0005, ADR-0006, ADR-0007 (ADR-0001 and ADR-0004 are cited, not spawned here)
 
 DSN-2 records the decision it spawns: measure an A/A noise floor in every run and label each quant within or above it.
