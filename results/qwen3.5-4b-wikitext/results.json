@@ -39,6 +39,7 @@
         "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
         "name": "wikitext2",
         "config": "wikitext-2-raw-v1",
+        "column": null,
         "split": "test"
       }
     ],
@@ -46,7 +47,7 @@
       "ctx": 2048,
       "stride": 2048,
       "tokens": 65536,
-      "top_k": 64,
+      "top_k": 128,
       "dtype": "bf16",
       "seed": 0,
       "exact_windows": 16,
@@ -58,7 +59,7 @@
     }
   },
   "env": {
-    "git_sha": "61651bcbd632bd93d9c90d2daf660ae97674b45e",
+    "git_sha": "1a93ce24af353a0ec3aed42ec61f13d64f2ef42a",
     "git_dirty": true,
     "python": "3.12.13",
     "torch": "2.14.0",
@@ -69,9 +70,9 @@
   },
   "floors": {
     "wikitext2": {
-      "estimate": 0.0010475942702701272,
-      "low": 0.0008115922414346454,
-      "high": 0.0016067973832324719
+      "estimate": 0.0010638603402131715,
+      "low": 0.0008274946768302067,
+      "high": 0.001623760321343246
     }
   },
   "quants": [
@@ -88,29 +89,29 @@
       "scores": {
         "wikitext2": {
           "mean_kl": {
-            "estimate": 0.008568289967190047,
-            "low": 0.0075171124620447005,
-            "high": 0.01105281600313225
+            "estimate": 0.008804116249258066,
+            "low": 0.00774968055975578,
+            "high": 0.011295915355053063
           },
-          "median_kl": 0.0037042760331329047,
-          "p99_kl": 0.051311977137393334,
-          "p999_kl": 0.5176128131725581,
-          "max_kl": 13.310257126709276,
+          "median_kl": 0.003911523745477116,
+          "p99_kl": 0.0526894893841096,
+          "p999_kl": 0.5311048689592375,
+          "max_kl": 13.31257154705268,
           "same_top_p": {
-            "estimate": 0.9685820713238886,
-            "low": 0.9669027845627747,
-            "high": 0.9697575720566682
+            "estimate": 0.9806118710307767,
+            "low": 0.9792226428920371,
+            "high": 0.9816805080605764
           },
           "delta_ppl": {
             "estimate": 0.040220776751104026,
             "low": 0.017566094797503595,
             "high": 0.06402132480743639
           },
-          "times_floor": 8.179015684173866,
+          "times_floor": 8.275631599815007,
           "exact": {
             "windows": 16,
-            "full_kl": 0.00883443976902427,
-            "topk_kl": 0.00815938751561946
+            "full_kl": 0.008834439767906885,
+            "topk_kl": 0.008378566834505854
           }
         }
       },
@@ -129,29 +130,29 @@
       "scores": {
         "wikitext2": {
           "mean_kl": {
-            "estimate": 0.05533041883273909,
-            "low": 0.051679048854112106,
-            "high": 0.06115421329711038
+            "estimate": 0.057327981296269474,
+            "low": 0.053673640375561174,
+            "high": 0.06313912677867103
           },
-          "median_kl": 0.025732589325004607,
-          "p99_kl": 0.45949825348868223,
-          "p999_kl": 2.544247164440393,
-          "max_kl": 22.159873876629508,
+          "median_kl": 0.02719521105906174,
+          "p99_kl": 0.4662971508162739,
+          "p999_kl": 2.5972601499475516,
+          "max_kl": 22.164616461915802,
           "same_top_p": {
-            "estimate": 0.9041432584269663,
-            "low": 0.9011052760136786,
-            "high": 0.9073186370297996
+            "estimate": 0.9183561309233024,
+            "low": 0.9155624084025403,
+            "high": 0.9213635808500245
           },
           "delta_ppl": {
             "estimate": 0.3855404768105011,
             "low": 0.3383269174851815,
             "high": 0.4366993769567511
           },
-          "times_floor": 52.816648967039384,
+          "times_floor": 53.886754801652216,
           "exact": {
             "windows": 16,
             "full_kl": 0.05945350044573181,
-            "topk_kl": 0.05376947190161647
+            "topk_kl": 0.055605902033562006
           }
         }
       },
@@ -170,29 +171,29 @@
       "scores": {
         "wikitext2": {
           "mean_kl": {
-            "estimate": 0.04465228203255001,
-            "low": 0.040767932796521064,
-            "high": 0.050740129999733055
+            "estimate": 0.046109565443731765,
+            "low": 0.04219313617276939,
+            "high": 0.05219345992190111
           },
-          "median_kl": 0.01904303854570053,
-          "p99_kl": 0.3701442986657728,
-          "p999_kl": 2.798473140413938,
-          "max_kl": 18.127542357928963,
+          "median_kl": 0.020134036678456264,
+          "p99_kl": 0.37628309829842954,
+          "p999_kl": 2.8898214036159295,
+          "max_kl": 18.146437398527848,
           "same_top_p": {
-            "estimate": 0.917776013678554,
-            "low": 0.9149755672558275,
-            "high": 0.9205086712261846
+            "estimate": 0.9315614313629702,
+            "low": 0.928778504370815,
+            "high": 0.934294088910601
           },
           "delta_ppl": {
             "estimate": 0.37409283502748103,
             "low": 0.31562665421132685,
             "high": 0.43197285079303605
           },
-          "times_floor": 42.62364094549334,
+          "times_floor": 43.34174675079301,
           "exact": {
             "windows": 16,
             "full_kl": 0.0470098355097485,
-            "topk_kl": 0.042877925780788945
+            "topk_kl": 0.04421335931095574
           }
         }
       },
@@ -200,6 +201,7 @@
     }
   ],
   "caveats": [
-    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0."
+    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0.",
+    "KL is the fast top-128 estimate (the reference's 128 most likely tokens plus one lumped tail bucket), a lower bound on the full-vocabulary KL. Set kl_method = \"full\" for the exact value."
   ]
 }

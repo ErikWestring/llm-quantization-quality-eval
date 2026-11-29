@@ -12,7 +12,7 @@ fp8-dynamic,layer,layers.9,9,,-28.16,,-20.12,,,0.000653747
 fp8-dynamic,layer,layers.10,10,,-28.20,,-20.16,,,0.000651509
 fp8-dynamic,layer,layers.11,11,,-23.68,,-18.28,,,0.000920948
 fp8-dynamic,layer,layers.12,12,,-28.06,,-18.62,,,0.000597602
-fp8-dynamic,layer,layers.13,13,,-28.08,,-18.83,,,0.000580926
+fp8-dynamic,layer,layers.13,13,,-28.08,,-18.83,,,0.000580925
 fp8-dynamic,layer,layers.14,14,,-28.10,,-19.33,,,0.000566952
 fp8-dynamic,layer,layers.15,15,,-23.61,,-17.55,,,0.000701899
 fp8-dynamic,layer,layers.16,16,,-28.15,,-18.62,,,0.000557976
@@ -28,9 +28,9 @@ fp8-dynamic,layer,layers.25,25,,-28.55,,-21.51,,,0.000477224
 fp8-dynamic,layer,layers.26,26,,-29.55,,-21.19,,,0.000476713
 fp8-dynamic,layer,layers.27,27,,-25.91,,-20.11,,,0.000557671
 fp8-dynamic,layer,layers.28,28,,-28.70,,-21.06,,,0.000452216
-fp8-dynamic,layer,layers.29,29,,-29.31,,-21.33,,,0.000444927
-fp8-dynamic,layer,layers.30,30,,-29.72,,-20.33,,,0.000451119
-fp8-dynamic,layer,layers.31,31,,-28.46,,-22.48,,,0.00076354
+fp8-dynamic,layer,layers.29,29,,-29.31,,-21.33,,,0.000444926
+fp8-dynamic,layer,layers.30,30,,-29.72,,-20.33,,,0.000451118
+fp8-dynamic,layer,layers.31,31,,-28.46,,-22.48,,,0.000763539
 fp8-dynamic,module,model.language_model.layers.0.linear_attn,0,0,-200.00,0,-200.00,1,1,
 fp8-dynamic,module,model.language_model.layers.0.mlp,0,0.0442363,-27.08,0.0442363,-27.08,0.999058,0.999058,
 fp8-dynamic,module,model.language_model.layers.1.linear_attn,1,0,-200.00,0.0223127,-33.03,1,0.999782,

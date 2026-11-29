@@ -1,10 +1,10 @@
 # Per-layer error against the reference
 
-NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds the build the reference's own input at every module, so it isolates that module's own error; *propagated* runs the build freely, so errors from earlier layers pile up. A layer's NMSE averages its modules. *Swap KL* is the KL when only that layer comes from the build.
+NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds the build the reference's own input at every module, so it isolates that module's own error; *propagated* runs the build freely, so errors from earlier layers pile up. A layer's NMSE is the mean of its modules' per-module NMSE, not a block-output NMSE. *Swap KL* is the KL when only that layer comes from the build.
 
 ## fp8-dynamic
 
-| layer | local NMSE (dB) | propagated NMSE (dB) | swap KL |
+| layer | mean per-module local NMSE (dB) | mean per-module propagated NMSE (dB) | swap KL |
 | --- | --- | --- | --- |
 | 0 | -30.1 | -30.1 | 1.240e-03 |
 | 1 | -29.2 | -27.3 | 1.697e-03 |
@@ -71,7 +71,7 @@ NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds
 
 ## gptq-w4a16
 
-| layer | local NMSE (dB) | propagated NMSE (dB) | swap KL |
+| layer | mean per-module local NMSE (dB) | mean per-module propagated NMSE (dB) | swap KL |
 | --- | --- | --- | --- |
 | 0 | -20.1 | -20.1 | 6.001e-03 |
 | 1 | -18.8 | -17.3 | 9.202e-03 |
@@ -138,7 +138,7 @@ NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds
 
 ## autoround-int4
 
-| layer | local NMSE (dB) | propagated NMSE (dB) | swap KL |
+| layer | mean per-module local NMSE (dB) | mean per-module propagated NMSE (dB) | swap KL |
 | --- | --- | --- | --- |
 | 0 | -19.5 | -17.5 | 1.028e-02 |
 | 1 | -18.1 | -15.9 | 9.687e-03 |

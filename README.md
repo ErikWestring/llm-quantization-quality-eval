@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
-| **Tell a real gap from noise** | nothing extra | a noise floor of 0.0010, measured as BF16 against itself, and each quant as a multiple of it |
+| **Tell a real gap from noise** | nothing extra | a noise floor of 0.0011, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
 | **Let others repeat the run** | a config with pinned revisions | `results.json`, an environment record and a report that rebuilds without a GPU |
 
@@ -34,22 +34,22 @@ every number below:
   BF16 model's, averaged over every scored token. 0 means identical.
 - **Top-1 agreement**: how often both models pick the same most likely next token.
 - **Noise floor**: the KL of the BF16 model against itself at another batch size. A quant within it
-  cannot be told apart from the reference; "8.2x" means 8.2 times that floor.
+  cannot be told apart from the reference; "8.3x" means 8.3 times that floor.
 - **95% CI**: the range the mean falls in when the text is resampled (a BCa bootstrap over windows).
   Each corpus has 32 windows of 2,048 tokens, so the interval rests on 32 resampled units.
 
-**Qwen3.5-4B on wikitext2**, from `results/qwen3.5-4b/report.md` (noise floor 0.0010, bits/weight
-column left out). GPTQ moves the model 52.8x more than noise does:
+**Qwen3.5-4B on wikitext2**, from `results/qwen3.5-4b/report.md` (noise floor 0.0011, bits/weight
+column left out). GPTQ moves the model 53.9x more than noise does:
 
 | quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] | top-k gap |
 | --- | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 6.86 | 0.0086 [0.0075, 0.0111] | 8.2x | above noise | 0.969 [0.967, 0.970] | 7.6% |
-| gptq-w4a16 | 4.52 | 0.0553 [0.0517, 0.0612] | 52.8x | above noise | 0.904 [0.901, 0.907] | 9.6% |
-| autoround-int4 | 3.65 | 0.0447 [0.0408, 0.0507] | 42.6x | above noise | 0.918 [0.915, 0.921] | 8.8% |
+| fp8-dynamic | 6.86 | 0.0088 [0.0077, 0.0113] | 8.3x | above noise | 0.969 [0.967, 0.970] | 5.2% |
+| gptq-w4a16 | 4.52 | 0.0573 [0.0537, 0.0631] | 53.9x | above noise | 0.905 [0.902, 0.908] | 6.5% |
+| autoround-int4 | 3.65 | 0.0461 [0.0422, 0.0522] | 43.3x | above noise | 0.918 [0.915, 0.921] | 6.0% |
 
 "top-k gap" is how much lower the headline top-128 KL is than the full-vocabulary KL, as a share of
 the full value, on the first 16 of the 32 windows. Across all 12 quant and corpus rows of the three
-recipes it is 1.4% to 13.5%, and the order of the quants by KL is the same either way.
+recipes it is 0.9% to 9.2%, and the order of the quants by KL is the same either way.
 
 ## Quickstart
 
@@ -82,7 +82,7 @@ different order:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
-| Mean KL to BF16 | **0.1912** | 0.1818 to 0.2016 | How far the output distribution moved; 0 means identical, up to float32 rounding (about 1e-7) |
+| Mean KL to BF16 | **0.2044** | 0.1948 to 0.2150 | How far the output distribution moved; 0 means identical, up to float32 rounding (about 1e-7) |
 | Same top-1 token | **71.6%** | 69.7% to 73.3% | How often both models pick the same next token |
 | Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
 
@@ -102,17 +102,17 @@ The headline table above shows the first three items; the rest come from the sam
 `results/qwen3.5-4b/report.md`:
 
 - **Drift**: KL divergence (mean, median, p99, p99.9, max) and top-1 agreement.
-- **Noise floor**: the BF16 model compared with itself under different batch sizes (0.0010 on
+- **Noise floor**: the BF16 model compared with itself under different batch sizes (0.0011 on
   wikitext2 here), so every mean is also shown as a multiple of it and labelled "above noise" or
   "within noise".
 - **Confidence intervals**: a 95% bootstrap interval on every mean, never a bare number.
 - **Per-layer damage**: for FP8, the attention blocks of layers 15 and 11 have the largest local
   error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap.png`
   shows all layers.
-- **KL method**: the default `kl_method = "topk"` keeps the reference's top 128 tokens plus one bucket for the rest, a lower bound on the full KL that keeps the quant order. `kl_method = "full"` is the exact full-vocabulary KL (about 64 GB of scratch disk per corpus). The numbers in this README were measured with top 64 and are being regenerated at 128.
-- **Exact-versus-top-k check**: the top-k cache keeps only the top probabilities per position (64
-  in the shipped results, 128 by default now), so KL is a lower bound. On the first 16 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.059454 against
-  0.053769 from the top 64 (a 9.6% gap), and the report prints both.
+- **KL method**: the default `kl_method = "topk"` keeps the reference's top 128 tokens plus one bucket for the rest, a lower bound on the full KL that keeps the quant order. `kl_method = "full"` is the exact full-vocabulary KL (about 64 GB of scratch disk per corpus). Every number in this README was measured with top 128.
+- **Exact-versus-top-k check**: the top-k cache keeps only the top 128 probabilities per position, so
+  KL is a lower bound. On the first 16 windows of wikitext2 the full-vocabulary KL for GPTQ is
+  0.059454 against 0.055606 from the top 128 (a 6.5% gap), and the report prints both.
 - **Perplexity change**, as a secondary number.
 
 ![Per-layer error, Qwen3.5-4B](results/qwen3.5-4b/layers.png)
@@ -257,13 +257,13 @@ applies before it is swapped in.
 Two Gemma numbers look odd and are not errors in the table. Its noise floor (0.010 on
 wikitext2, 0.011 on c4 and 0.005 on python, from 32 windows with wide intervals) is several times
 the Qwen floor (0.001), so only a KL well above 0.010 counts as a real difference for this model. Its delta token perplexity is negative (-50 on wikitext2) although
-the KL is 0.43 and top-1 agreement is 0.76. Gemma-4-E4B-it is an instruction-tuned model scored on
+the KL is 0.43 and top-1 agreement is 0.77. Gemma-4-E4B-it is an instruction-tuned model scored on
 raw text, and a perplexity gain with a large KL means the quant spreads probability differently,
 not that it is better. The KL is the number to read; the perplexity change is a secondary figure.
 The cause of the higher floor has not been isolated.
 
-The headline KL is a lower bound: it covers the reference's top probabilities (64 in the shipped
-results, 128 by default now) plus a tail bucket.
+The headline KL is a lower bound: it covers the reference's top 128 probabilities plus a tail
+bucket.
 Configs with `exact_windows` also run a full-vocabulary check on the first windows, and the report's
 "Exact KL check" section prints both numbers and the gap.
 
@@ -282,8 +282,7 @@ flowchart LR
     lay --> rep
 ```
 
-For each text window the BF16 model's top next-token probabilities (64 in the shipped results, 128
-by default now) and the leftover probability mass are stored. Each quant is run on the same windows and compared with them. Confidence intervals
+For each text window the BF16 model's top 128 next-token probabilities and the leftover probability mass are stored. Each quant is run on the same windows and compared with them. Confidence intervals
 resample whole windows. See [docs/method_evaluation.md](docs/method_evaluation.md) for the
 protocol and [docs/architecture.md](docs/architecture.md) for the code layout. The
 [documentation index](docs/README.md) lists the requirement, design and test documents behind both.

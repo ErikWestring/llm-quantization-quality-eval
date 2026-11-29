@@ -23,6 +23,7 @@
         "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
         "name": "wikitext2",
         "config": "wikitext-2-raw-v1",
+        "column": null,
         "split": "test"
       }
     ],
@@ -30,16 +31,17 @@
       "ctx": 128,
       "stride": 128,
       "tokens": 4096,
-      "top_k": 64,
+      "top_k": 128,
       "dtype": "fp32",
       "seed": 0,
       "exact_windows": 0,
       "kl_method": "topk"
-    }
+    },
+    "hardware": null
   },
   "env": {
-    "git_sha": "8ff9be59fde3cefd56346286b72595b181ab217e",
-    "git_dirty": false,
+    "git_sha": "1a93ce24af353a0ec3aed42ec61f13d64f2ef42a",
+    "git_dirty": true,
     "python": "3.12.13",
     "torch": "2.14.0",
     "transformers": "5.17.0",
@@ -49,9 +51,9 @@
   },
   "floors": {
     "wikitext2": {
-      "estimate": 4.519598645365042e-08,
-      "low": 3.9313662153906504e-08,
-      "high": 5.4328778162970084e-08
+      "estimate": 1.0669815288373368e-9,
+      "low": 9.73807828392691e-10,
+      "high": 1.1920372560141398e-9
     }
   },
   "quants": [
@@ -68,14 +70,14 @@
       "scores": {
         "wikitext2": {
           "mean_kl": {
-            "estimate": 0.1912052797201695,
-            "low": 0.1817850506024746,
-            "high": 0.2015947674398879
+            "estimate": 0.20440444571894317,
+            "low": 0.19475913756270355,
+            "high": 0.21498213436868896
           },
-          "median_kl": 0.13254873926169192,
-          "p99_kl": 1.219782478759358,
-          "p999_kl": 2.9511893573464154,
-          "max_kl": 5.709010828590466,
+          "median_kl": 0.14370543667286886,
+          "p99_kl": 1.2674077782552056,
+          "p999_kl": 2.963740945019856,
+          "max_kl": 5.752026789616166,
           "same_top_p": {
             "estimate": 0.7160433070866141,
             "low": 0.6968503937007874,
@@ -86,7 +88,7 @@
             "low": 11.684365053233506,
             "high": 14.735057660750172
           },
-          "times_floor": 1912052.7972016952,
+          "times_floor": 2044044.4571894319,
           "exact": null
         }
       },
@@ -94,6 +96,7 @@
     }
   ],
   "caveats": [
-    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0."
+    "Noise floor: the reference scored at batch size 1 and 2 (same weights and tokens, different kernels). Resolution 1e-07 nats: a deterministic re-run scores 0.",
+    "KL is the fast top-128 estimate (the reference's 128 most likely tokens plus one lumped tail bucket), a lower bound on the full-vocabulary KL. Set kl_method = \"full\" for the exact value."
   ]
 }

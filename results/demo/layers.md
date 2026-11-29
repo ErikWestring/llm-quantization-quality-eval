@@ -1,10 +1,10 @@
 # Per-layer error against the reference
 
-NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds the build the reference's own input at every module, so it isolates that module's own error; *propagated* runs the build freely, so errors from earlier layers pile up. A layer's NMSE averages its modules. *Swap KL* is the KL when only that layer comes from the build.
+NMSE = ||h_quant - h_ref||^2 / ||h_ref||^2 in dB, lower is better. *Local* feeds the build the reference's own input at every module, so it isolates that module's own error; *propagated* runs the build freely, so errors from earlier layers pile up. A layer's NMSE is the mean of its modules' per-module NMSE, not a block-output NMSE. *Swap KL* is the KL when only that layer comes from the build.
 
 ## rtn-int4
 
-| layer | local NMSE (dB) | propagated NMSE (dB) | swap KL |
+| layer | mean per-module local NMSE (dB) | mean per-module propagated NMSE (dB) | swap KL |
 | --- | --- | --- | --- |
 | 0 | -14.3 | -10.8 | 3.605e-02 |
 | 1 | -14.5 | -8.8 | 8.150e-03 |
