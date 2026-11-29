@@ -31,6 +31,6 @@
 - Not folded: PRD-001 reproducibility wording (FR-3 already limits it to the 1e-7 nats resolution on the same hardware); TS-004 AC-13.1 (the PRD row already says only the mean KL is recomputed); a claimed foreign DS-001 (the debate had no evidence; DS-001 is the qeval design).
 
 ## Open
-- The spec sidecar `PRD-001-qeval.spec.yaml` still says "Quantizing models (never)" and "at most two GPUs"; the sidecar is not edited here, the body is the corrected statement.
+- The PRD-001 spec sidecar now carries the body's wording: the toy quantizer is named in the non-goal and the constraint is one GPU for a real run (corrected on 2026-11-29 on the goal's order to align the documents exactly).
 - DS-001 puts `judge_models.py` in C-4 while `TeacherIdentity` belongs with the cache (C-3); component ids skip C-5.
 - Pass 4 findings not listed above were minor wording and were not individually verified.

@@ -19,14 +19,14 @@ users_and_use_cases:
   - "As a reader of the published results, I want to rerun one row from pinned inputs and obtain the same numbers, so that I can trust the table."
   - "As a maintainer, I want a self-test that runs without a GPU or a download, so that I know the tool works before I spend GPU time."
 non_goals:
-  - "Quantizing models: the tool scores checkpoints that already exist (never)."
+  - "Quantizing the checkpoints under evaluation: the tool scores checkpoints that already exist. The only quantizer in the code is the toy round-to-nearest int4 that builds the CPU demo's stand-in model."
   - "Serving, throughput or latency measurement (never)."
   - "Task-accuracy benchmarks such as multiple-choice suites."
   - "Declaring a winner across model families (never)."
 constraints:
   - "Only public checkpoints and public datasets are used, each pinned by revision."
   - "The reference model is the BF16 checkpoint of the same model as the quantized ones."
-  - "The tool is built and run on one machine with at most two GPUs."
+  - "A real run uses one GPU, the device torch reports as current; the self-test and the demo need none."
 functional_requirements:
   - id: FR-1
     priority: MUST
