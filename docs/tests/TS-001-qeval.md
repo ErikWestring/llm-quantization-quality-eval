@@ -5,7 +5,7 @@ owner: maintainers
 verifies: PRD-001
 ---
 # Test strategy: Quality evaluation of quantized LLMs (umbrella) (TS-001)
-This file is the TS-001. `docs/test-strategy/TS-001.md` is the only test strategy; there is no other TS-001 file.
+This file (`docs/tests/TS-001-qeval.md`) is the TS-001; there is no other TS-001 file.
 
 ## 1. Scope
 In: every acceptance criterion and NFR of the parent PRD (PRD-001 carries 16 ACs and NFR-1 in its spec; the AC ids in Sec 8 are PRD-001's own), through the public entry points (`qeval run`, `run-all`, `report`, `smoke`, `demo`) and the stored files. Not: the model libraries, the dataset libraries and the plotting library. Mocks only at the model port and the corpus port; no test mocks the clock; everything else is real.

@@ -69,7 +69,7 @@ decisions:
       - {name: "top-k plus tail mass on disk", wins_if: "many checkpoints are scored against one reference and vocabularies are large"}
       - {name: "full logits in memory", wins_if: "one checkpoint is scored once and memory is ample"}
     chosen: "top-k plus tail mass on disk"
-    trade_offs: "the tail beyond k is merged into one bucket floored at 1e-6, so KL is an approximation of the full value (k is `protocol.top_k`, 64 in the GPU configs): merging the tail into one bucket coarsens the distribution, so by the data-processing inequality the computed KL is a lower bound of the full-vocabulary KL (up to the 1e-6 floor), and it is tight when the tail mass is small; no numeric tail-mass threshold is defined; full logits lose on disk and memory size; reverse if a comparison against full logits shows the approximation too loose (no such comparison is implemented in the pipeline, so this reversal condition cannot be tested; `TAIL_FLOOR = 1e-6` in `core/scoring/divergence.py` is the bucket floor)"
+    trade_offs: "the tail beyond k is merged into one bucket floored at 1e-6, so KL is an approximation of the full value (k is `protocol.top_k`, 128 in the GPU configs): merging the tail into one bucket coarsens the distribution, so by the data-processing inequality the computed KL is a lower bound of the full-vocabulary KL (up to the 1e-6 floor), and it is tight when the tail mass is small; no numeric tail-mass threshold is defined; full logits lose on disk and memory size; reverse if a comparison against full logits shows the approximation too loose (no such comparison is implemented in the pipeline, so this reversal condition cannot be tested; `TAIL_FLOOR = 1e-6` in `core/scoring/divergence.py` is the bucket floor)"
   - id: DSN-5
     question: "what the report is rendered from"
     reversibility: type-2
@@ -91,7 +91,7 @@ nfr_mechanisms:
 dependencies: []
 observability_hooks: []
 testing_hooks: []
-spawns: [ADR-0001, ADR-0002, ADR-0003]
+spawns: [ADR-0001, ADR-0002, ADR-0003, ADR-0004]
 verified_by: [TS-001]
 ---
 # Evaluator design (DS-001)
@@ -227,13 +227,13 @@ Closes by: code = a code change, test = a verifying test, decision = a design de
 | Finite-valued dtype mismatch is undetected (no dtype assertion in `ModelPort.load`) | maintainers | no | open | code |
 | DSN-4 reversal condition testable: `exact_windows` scores the first windows with full logits and the report prints top-k KL, exact KL and the gap | maintainers | no | closed | decision |
 | AC-3.3 and NFR-1 are checked by review | maintainers | no | TS-001 | test |
-| ADR-0001, ADR-0002 and ADR-0003 spec files may say `implements: PRD-002` while this DS (PRD-001) spawns them | maintainers | no | open | doc |
+| ADR-0001, ADR-0002, ADR-0003 and ADR-0004 spec files may say `implements: PRD-002` while this DS (PRD-001) spawns them | maintainers | no | open | doc |
 
 ## 9. Boundaries -- NOT touched
 
 Checkpoint production (the tool never quantizes); the model hubs' formats; the user's machine configuration.
 
-## 10. Spawned: ADR-0001, ADR-0002, ADR-0003
+## 10. Spawned: ADR-0001, ADR-0002, ADR-0003, ADR-0004
 
 DS-002 (measurement), DS-003 (layer analysis), DS-004 (reporting) and DS-005 (CLI and operations) refine parts of this design, and those parts are specified there. This document is the umbrella. Sec 2 gives the design answer per AC at the level of component and decision, and DS-002..005 carry the mechanism detail. Where they differ, the child document that describes the code governs.
 

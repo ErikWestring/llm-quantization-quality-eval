@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `kl_method` option: `topk` (the default) or `full` for the exact full-vocabulary KL
+  (`kl_method = "full"`).
+- `top_k` default is 128.
+- `exact_windows` check of the top-k KL against the exact KL on a full-vocabulary cache.
+- Results schema version 5.
+
 ## 1.0.0
 
 - First public release.

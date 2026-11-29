@@ -77,7 +77,7 @@ The recording is made by [docs/demo.sh](docs/demo.sh). The demo quantizes Qwen3.
 on the fly with a crude round-to-nearest scheme and scores it. That is a deliberate stress example,
 not a typical int4 result: real checkpoints (GPTQ, AutoRound) lose far less, as the table above
 shows. `results/demo/report.md`, made on an RTX 4090, prints this row for `rtn-int4`. A CPU run
-lands within a fraction of a percent of that mean KL, because CPU and GPU kernels round in a
+gives a slightly different mean KL, because CPU and GPU kernels round in a
 different order:
 
 | Measure | Result | 95% interval | What it tells you |
@@ -110,8 +110,8 @@ The headline table above shows the first three items; the rest come from the sam
   error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap.png`
   shows all layers.
 - **KL method**: the default `kl_method = "topk"` keeps the reference's top 128 tokens plus one bucket for the rest, a lower bound on the full KL that keeps the quant order. `kl_method = "full"` is the exact full-vocabulary KL (about 64 GB of scratch disk per corpus). The numbers in this README were measured with top 64 and are being regenerated at 128.
-- **Exact-versus-top-k check**: the cache keeps 64 probabilities per position, so KL is a lower
-  bound. On the first 16 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.059454 against
+- **Exact-versus-top-k check**: the top-k cache keeps only the top probabilities per position (64
+  in the shipped results, 128 by default now), so KL is a lower bound. On the first 16 windows of wikitext2 the full-vocabulary KL for GPTQ is 0.059454 against
   0.053769 from the top 64 (a 9.6% gap), and the report prints both.
 - **Perplexity change**, as a secondary number.
 
@@ -141,7 +141,7 @@ One folder per config, for example [`results/qwen3.5-4b/`](results/qwen3.5-4b/):
 | `kl_<corpus>.png` | KL per quant against the noise floor |
 | `layers.png`, `heatmap.png` | per-layer local error, and one error map of all quants with GDN and full-attention layers apart; the per-layer swap KL is in `layers.md` |
 
-`run-all` also writes `results/INDEX.md` next to the run folders: one line per run that holds a report.
+`run-all` also writes `results/INDEX.md` (generated, not committed) next to the run folders: one line per run that holds a report.
 
 ## Using it on your own models
 
@@ -254,15 +254,16 @@ Gemma's `layers.md` has the same per-module error and layer-swap KL for all 42 l
 bnb 4-bit layers keep their weights packed, so each one is read back as the dense weight it
 applies before it is swapped in.
 
-Two Gemma numbers look odd and are not errors in the table. Its noise floor (about 0.010 on
-wikitext2) is roughly ten times the Qwen floor (0.001), so only a KL well above 0.010 counts as a
-real difference for this model. Its delta token perplexity is negative (-50 on wikitext2) although
+Two Gemma numbers look odd and are not errors in the table. Its noise floor (0.010 on
+wikitext2, 0.011 on c4 and 0.005 on python, from 32 windows with wide intervals) is several times
+the Qwen floor (0.001), so only a KL well above 0.010 counts as a real difference for this model. Its delta token perplexity is negative (-50 on wikitext2) although
 the KL is 0.43 and top-1 agreement is 0.76. Gemma-4-E4B-it is an instruction-tuned model scored on
 raw text, and a perplexity gain with a large KL means the quant spreads probability differently,
 not that it is better. The KL is the number to read; the perplexity change is a secondary figure.
 The cause of the higher floor has not been isolated.
 
-The headline KL is a lower bound: it covers the reference's top 64 probabilities plus a tail bucket.
+The headline KL is a lower bound: it covers the reference's top probabilities (64 in the shipped
+results, 128 by default now) plus a tail bucket.
 Configs with `exact_windows` also run a full-vocabulary check on the first windows, and the report's
 "Exact KL check" section prints both numbers and the gap.
 
@@ -281,8 +282,8 @@ flowchart LR
     lay --> rep
 ```
 
-For each text window the BF16 model's top 64 next-token probabilities and the leftover probability
-mass are stored. Each quant is run on the same windows and compared with them. Confidence intervals
+For each text window the BF16 model's top next-token probabilities (64 in the shipped results, 128
+by default now) and the leftover probability mass are stored. Each quant is run on the same windows and compared with them. Confidence intervals
 resample whole windows. See [docs/method_evaluation.md](docs/method_evaluation.md) for the
 protocol and [docs/architecture.md](docs/architecture.md) for the code layout. The
 [documentation index](docs/README.md) lists the requirement, design and test documents behind both.
@@ -296,8 +297,8 @@ Tests run on CPU with fake model and corpus ports, so the suite needs no GPU and
 - `tests/contract`, `tests/parity`, `tests/property`: port contracts, the numpy and torch KL
   implementations agreeing, and Hypothesis properties of the estimators.
 
-`make check` runs them with a 99 percent line coverage floor, so the coverage badge is
-a static claim that the gate enforces. Per-suite test counts are in [docs/quality.md](docs/quality.md).
+`make check` runs the unit tests with a 97 percent line coverage floor; `make test-full` adds the
+integration and e2e tests and holds the 99 percent floor the coverage badge claims. Per-suite test counts are in [docs/quality.md](docs/quality.md).
 
 ## Limitations
 
@@ -306,6 +307,8 @@ a static claim that the gate enforces. Per-suite test counts are in [docs/qualit
 - There is no held-out corpus. A quant whose config sets `calibration_set` to a scored corpus is
   flagged in the table; the default is unknown, and no shipped config sets it.
 - KL measures drift from the reference, not task accuracy.
+- Each result is one run. The confidence intervals cover resampling of the text windows only, not
+  run-to-run variation from batch size, kernels or seed.
 
 ## Development
 

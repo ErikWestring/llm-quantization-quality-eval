@@ -34,7 +34,7 @@ Each checkpoint format needs one extra. Install only what your recipe loads:
 | `qwen3.5-4b-wikitext` | Qwen3.5-4B | as above, wikitext2 only | `ct`, `autoround` | one GPU, 12 GiB; 32 GB RAM |
 | `gemma-4-e4b` | Gemma-4-E4B-it | Unsloth bnb 4-bit | `bnb` | one GPU, 12 GiB; 48 GB RAM |
 
-The hardware column is measured, not estimated: on an RTX 4090 the process peak was 11.5 GiB of
+The VRAM figures are measured; the RAM column is the recommended machine RAM, with headroom over the measured peaks of about 19 GiB (Qwen) and 35 GiB (Gemma). On an RTX 4090 the process peak was 11.5 GiB of
 VRAM for both Qwen recipes and 11.3 GiB for Gemma, and peak host RSS was about 19 GiB for Qwen and
 35 GiB for Gemma, most of it the reference held in host memory for the per-layer pass.
 `--no-layers` lowers the host RAM need.
