@@ -1,0 +1,13 @@
+adr_id: ADR-0010
+status: accepted
+deciders: [maintainers]
+reversibility: type-1
+implements: PRD-001
+downstream_targets: [DS-001]
+supersedes: null
+superseded_by: null
+related: []
+resolves: []
+amends: []
+decided_by: []
+tags: [architecture]

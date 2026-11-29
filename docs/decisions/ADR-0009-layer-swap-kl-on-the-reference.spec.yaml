@@ -1,0 +1,13 @@
+adr_id: ADR-0009
+status: accepted
+deciders: [maintainers]
+reversibility: type-2
+implements: PRD-003
+downstream_targets: [DS-003]
+supersedes: null
+superseded_by: null
+related: [ADR-0004, ADR-0006]
+resolves: []
+amends: []
+decided_by: []
+tags: [layer-analysis]
