@@ -158,9 +158,20 @@ def layers_csv(diffs: dict[str, LayerDiff]) -> str:
     for quant, diff in diffs.items():
         for r in _layer_rows(diff):
             writer.writerow(
-                [quant, "layer", f"layers.{r.layer}", r.layer, "", f"{r.local_nmse_db:.2f}", "",
-                 f"{r.propagated_nmse_db:.2f}", "", "", _cell(r.swap_kl, ".6g")]
-            )  # fmt: skip
+                [
+                    quant,
+                    "layer",
+                    f"layers.{r.layer}",
+                    r.layer,
+                    "",
+                    f"{r.local_nmse_db:.2f}",
+                    "",
+                    f"{r.propagated_nmse_db:.2f}",
+                    "",
+                    "",
+                    _cell(r.swap_kl, ".6g"),
+                ]
+            )
         for name, stats in diff.per_module.items():
             writer.writerow(_module_row(quant, "module", name, stats))
         for name, stats in diff.per_linear.items():

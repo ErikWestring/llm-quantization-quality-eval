@@ -289,9 +289,14 @@ class TeacherCacheBuilder:
     ) -> tuple[CacheKey, dict[str, str]]:
         # the token ids pin what corpus_version may not: truncation length and tokenizer drift
         tokens_sha256 = tokens_digest(self._shards[shard])
-        identity = {"model": teacher.model, "corpus_version": teacher.corpus_version,
-                    "tokenizer_hash": teacher.tokenizer_hash, "model_hash": teacher.model_hash,
-                    "top_k": str(self._top_k), "tokens_sha256": tokens_sha256}  # fmt: skip
+        identity = {
+            "model": teacher.model,
+            "corpus_version": teacher.corpus_version,
+            "tokenizer_hash": teacher.tokenizer_hash,
+            "model_hash": teacher.model_hash,
+            "top_k": str(self._top_k),
+            "tokens_sha256": tokens_sha256,
+        }
         key = CacheKey(hashlib.sha256(repr(sorted(identity.items())).encode()).hexdigest()[:16])
         return key, identity
 

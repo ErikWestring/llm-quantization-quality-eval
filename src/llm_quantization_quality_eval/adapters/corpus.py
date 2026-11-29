@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
-from typing import Final
+from typing import Final, cast
 
 import torch
 from datasets import load_dataset
@@ -107,7 +107,7 @@ def _read_rows(corpus: CorpusRef, column: str, max_chars: int) -> str:
 def _chat_template(tokenizer: PreTrainedTokenizerBase) -> ChatTemplate:
     """Render chat turns with the model's own template; one without a template gets plain role lines."""
     if tokenizer.chat_template:
-        return lambda turns: tokenizer.apply_chat_template(turns, tokenize=False)  # pyright: ignore[reportReturnType]
+        return lambda turns: cast(str, tokenizer.apply_chat_template(turns, tokenize=False))
     return lambda turns: "\n".join(f"{t['role']}: {t['content']}" for t in turns)
 
 

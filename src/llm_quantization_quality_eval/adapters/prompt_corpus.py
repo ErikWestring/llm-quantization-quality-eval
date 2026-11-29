@@ -22,8 +22,20 @@ PROMPT_CORPORA: Final = frozenset({CorpusName.PROMPTS, CorpusName.PRIVATE_PROMPT
 _ROW_SEPARATOR: Final = "\n\n"
 _TEXT_COLUMNS: Final = ("text", "prompt", "instruction", "question", "content")
 _CHAT_COLUMNS: Final = ("messages", "conversations")
-_SHAREGPT_ROLES: Final = {"human": "user", "user": "user", "gpt": "assistant", "assistant": "assistant", "system": "system"}  # fmt: skip
-_BUILDERS: Final = {".jsonl": "json", ".json": "json", ".txt": "text", ".parquet": "parquet", ".csv": "csv"}  # fmt: skip
+_SHAREGPT_ROLES: Final = {
+    "human": "user",
+    "user": "user",
+    "gpt": "assistant",
+    "assistant": "assistant",
+    "system": "system",
+}
+_BUILDERS: Final = {
+    ".jsonl": "json",
+    ".json": "json",
+    ".txt": "text",
+    ".parquet": "parquet",
+    ".csv": "csv",
+}
 _READ_CHUNK_B: Final = 1 << 20
 
 ChatTemplate = Callable[[list[dict[str, str]]], str]
@@ -39,7 +51,9 @@ def _chat_message(turn: object) -> dict[str, str]:
     if "from" in turn and "value" in turn:
         role = _SHAREGPT_ROLES.get(turn["from"])
         if role is None:
-            raise ConfigError(f"unknown ShareGPT speaker {turn['from']!r}: expected human, gpt or system")  # fmt: skip
+            raise ConfigError(
+                f"unknown ShareGPT speaker {turn['from']!r}: expected human, gpt or system"
+            )
         return {"role": role, "content": turn["value"]}
     raise ConfigError(f"a chat turn needs role/content or from/value, got keys {sorted(turn)}")
 
@@ -81,15 +95,21 @@ def verify_private_file(corpus: CorpusRef) -> Path:
         raise ConfigError(f"{path.suffix!r} is not a prompt file type: use {sorted(_BUILDERS)}")
     actual = _sha1_of(path)
     if actual != corpus.revision:
-        raise ConfigError(f"{path.name} has sha1 {actual}, not the pinned {corpus.revision}; set revision to it if the change is intended")  # fmt: skip
+        raise ConfigError(
+            f"{path.name} has sha1 {actual}, not the pinned {corpus.revision}; set revision to it if the change is intended"
+        )
     return path
 
 
 def _open_rows(corpus: CorpusRef) -> Iterable[Mapping[str, object]]:
     if corpus.name is CorpusName.PRIVATE_PROMPTS:
         path = verify_private_file(corpus)
-        return load_dataset(_BUILDERS[path.suffix], data_files=str(path), split="train", streaming=True)  # fmt: skip
-    return load_dataset(corpus.repo_id, corpus.config, revision=corpus.revision, split=corpus.split, streaming=True)  # fmt: skip
+        return load_dataset(
+            _BUILDERS[path.suffix], data_files=str(path), split="train", streaming=True
+        )
+    return load_dataset(
+        corpus.repo_id, corpus.config, revision=corpus.revision, split=corpus.split, streaming=True
+    )
 
 
 def prompt_text(corpus: CorpusRef, template: ChatTemplate, max_chars: int) -> str:

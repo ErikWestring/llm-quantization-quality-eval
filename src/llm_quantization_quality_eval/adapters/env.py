@@ -3,7 +3,7 @@
 import logging
 import platform
 import shutil
-import subprocess  # nosec B404 - fixed argv, no shell
+import subprocess
 from importlib.metadata import version
 from pathlib import Path
 
