@@ -10,6 +10,7 @@ from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.scoring.bootstrap_ci import MIN_SUBSETS
 
 __all__ = [
+    "DEMO_INT4_REPO",
     "REFERENCE_AA_ARM",
     "CorpusName",
     "CorpusRef",
@@ -28,6 +29,8 @@ __all__ = [
 _SHA_RE = re.compile(r"[0-9a-f]{40}")
 _RUN_NAME_RE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
 UNKNOWN_CALIBRATION = "unknown"
+# The demo's int4 quant is built in-process from the reference: no Hub repo stands behind this id.
+DEMO_INT4_REPO = "local/rtn-int4"
 REFERENCE_AA_ARM = "reference-aa"  # the A/A repeat of the reference in per_window.parquet
 
 

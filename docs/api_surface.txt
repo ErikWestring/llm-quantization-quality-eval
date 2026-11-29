@@ -78,7 +78,6 @@ llm_quantization_quality_eval.adapters.teacher.teacher_runner.def cache_bytes(po
 llm_quantization_quality_eval.adapters.teacher.teacher_runner.def require_host_storage(root: Path, needed_bytes: int) -> None
 llm_quantization_quality_eval.app.catalog.def describe_configs(directory: Path) -> list[str]
 llm_quantization_quality_eval.app.context.class RunContext
-llm_quantization_quality_eval.app.demo.DEMO_INT4_REPO
 llm_quantization_quality_eval.app.demo.class DemoModels
 llm_quantization_quality_eval.app.demo.def run_demo(config: RunConfig, ctx: RunContext, out_dir: Path) -> Path
 llm_quantization_quality_eval.app.demo.def run_selfcheck(config: RunConfig, ctx: RunContext, out_dir: Path) -> None
@@ -172,6 +171,7 @@ llm_quantization_quality_eval.core.results.class Results(Frozen)
 llm_quantization_quality_eval.core.results.def results_json_schema() -> dict[str, object]
 llm_quantization_quality_eval.core.schema.class CorpusName(StrEnum)
 llm_quantization_quality_eval.core.schema.class CorpusRef(_Pinned)
+llm_quantization_quality_eval.core.schema.DEMO_INT4_REPO
 llm_quantization_quality_eval.core.schema.class Dtype(StrEnum)
 llm_quantization_quality_eval.core.schema.class EnvInfo(Frozen)
 llm_quantization_quality_eval.core.schema.class EvalProtocol(Frozen)

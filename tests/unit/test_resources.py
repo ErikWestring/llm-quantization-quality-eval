@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 import httpx
 import pytest
-from fakes import make_config
+from fakes import SHA, make_config
 from huggingface_hub.errors import HfHubHTTPError
 
 from llm_quantization_quality_eval.adapters.platform import resources
@@ -20,7 +20,12 @@ from llm_quantization_quality_eval.adapters.platform.resources import (
 )
 from llm_quantization_quality_eval.app import wiring
 from llm_quantization_quality_eval.core.platform.errors import ResourceShortfall
-from llm_quantization_quality_eval.core.schema import HardwareNeed, ModelRef
+from llm_quantization_quality_eval.core.schema import (
+    DEMO_INT4_REPO,
+    HardwareNeed,
+    ModelRef,
+    QuantSpec,
+)
 
 _REF = ModelRef(repo_id="org/model", revision="a" * 40)
 _NEED = HardwareNeed(vram_gib=12.0, ram_gib=20.0)
@@ -208,3 +213,20 @@ def test_wiring_logs_the_short_lines_and_returns_every_text(
         f"{config.name}: disk: full",
         f"{config.name}: ram: tight",
     ]
+
+
+def test_the_demo_quant_is_not_sized_on_the_hub(monkeypatch: pytest.MonkeyPatch) -> None:
+    demo = QuantSpec(name="rtn-int4", model=ModelRef(repo_id=DEMO_INT4_REPO, revision=SHA))
+    config = make_config(("q-small",)).model_copy(update={"quants": (demo,)})
+    sized: list[list[str]] = []
+
+    def room(
+        _need: HardwareNeed | None, refs: list[ModelRef], _device: str, *, refuse: bool
+    ) -> list[RoomLine]:
+        sized.append([ref.repo_id for ref in refs])
+        return []
+
+    monkeypatch.setattr(wiring, "check_gpu", lambda: None)
+    monkeypatch.setattr(wiring, "check_room", room)
+    _ = wiring.check_resources(config, dry_run=True)
+    assert sized == [[config.reference.repo_id]]

@@ -10,12 +10,11 @@ from typer.main import get_group
 from typer.testing import CliRunner
 
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO
 from llm_quantization_quality_eval.app.run_all import run_all
 from llm_quantization_quality_eval.cli import main as cli
 from llm_quantization_quality_eval.core.platform.errors import GatedModel
 from llm_quantization_quality_eval.core.ports import LoadedModel
-from llm_quantization_quality_eval.core.schema import ModelRef, QuantSpec, RunConfig
+from llm_quantization_quality_eval.core.schema import DEMO_INT4_REPO, ModelRef, QuantSpec, RunConfig
 
 _RUNNER = CliRunner()
 

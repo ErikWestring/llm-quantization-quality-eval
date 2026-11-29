@@ -12,12 +12,11 @@ from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.layer_views import run_report
 from llm_quantization_quality_eval.core.platform.errors import ConfigError, SmokeFailed
 from llm_quantization_quality_eval.core.ports import LoadedModel, ModelPort
-from llm_quantization_quality_eval.core.schema import ModelRef, RunConfig
+from llm_quantization_quality_eval.core.schema import DEMO_INT4_REPO, ModelRef, RunConfig
 
-__all__ = ["DEMO_INT4_REPO", "DemoModels", "run_demo", "run_selfcheck", "with_demo_quant"]
+__all__ = ["DemoModels", "run_demo", "run_selfcheck", "with_demo_quant"]
 
 _LOG = logging.getLogger(__name__)
-DEMO_INT4_REPO = "local/rtn-int4"
 # A deterministic fp32 reference re-run scores at the measurement resolution; anything above this
 # is a pipeline fault, not noise.
 _SELFCHECK_FLOOR_NATS = 1e-5

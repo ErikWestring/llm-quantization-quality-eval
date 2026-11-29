@@ -18,7 +18,7 @@ from llm_quantization_quality_eval.app import run_all as run_all_module
 from llm_quantization_quality_eval.app import smoke as smoke_module
 from llm_quantization_quality_eval.app import wiring as wiring_module
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO, run_demo, run_selfcheck
+from llm_quantization_quality_eval.app.demo import run_demo, run_selfcheck
 from llm_quantization_quality_eval.app.logging_setup import configure_logging
 from llm_quantization_quality_eval.app.run_all import run_all
 from llm_quantization_quality_eval.app.run_eval import run_eval
@@ -27,6 +27,7 @@ from llm_quantization_quality_eval.core.platform.errors import ConfigError, Smok
 from llm_quantization_quality_eval.core.ports import LoadedModel
 from llm_quantization_quality_eval.core.results import Interval, Results
 from llm_quantization_quality_eval.core.schema import (
+    DEMO_INT4_REPO,
     CorpusName,
     ModelRef,
     QuantSpec,

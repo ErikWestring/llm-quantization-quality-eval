@@ -8,12 +8,11 @@ import torch
 from pydantic import BaseModel
 
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO
 from llm_quantization_quality_eval.app.run_eval import run_eval
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.ports import CorpusPort, ModelPort
 from llm_quantization_quality_eval.core.results import Results
-from llm_quantization_quality_eval.core.schema import RunConfig
+from llm_quantization_quality_eval.core.schema import DEMO_INT4_REPO, RunConfig
 
 __all__ = ["SMOKE_CTX", "SMOKE_TOKENS", "SmokeReport", "check_repos", "smoke", "smoke_comparison"]
 

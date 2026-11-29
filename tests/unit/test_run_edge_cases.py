@@ -11,10 +11,10 @@ from typer.testing import CliRunner
 
 from llm_quantization_quality_eval.adapters.env import capture_env
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO
 from llm_quantization_quality_eval.app.run_all import run_all
 from llm_quantization_quality_eval.cli.main import app
 from llm_quantization_quality_eval.core.schema import (
+    DEMO_INT4_REPO,
     REFERENCE_AA_ARM,
     ModelRef,
     QuantSpec,

@@ -168,7 +168,6 @@ app.score_quant: Score one model on one corpus against the cached reference, and
   -> core.stats
 app.smoke: smoke: a few seconds' check that a config can run, before spending an hour on it.
   -> app.context
-  -> app.demo
   -> app.run_eval
   -> core.platform.errors
   -> core.ports

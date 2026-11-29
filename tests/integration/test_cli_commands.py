@@ -9,10 +9,9 @@ from typer.testing import CliRunner
 from llm_quantization_quality_eval.adapters.per_window_store import read_per_window
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO
 from llm_quantization_quality_eval.cli import main as cli
 from llm_quantization_quality_eval.core.platform.errors import GatedModel, SmokeFailed
-from llm_quantization_quality_eval.core.schema import ModelRef, QuantSpec, RunConfig
+from llm_quantization_quality_eval.core.schema import DEMO_INT4_REPO, ModelRef, QuantSpec, RunConfig
 
 _RUNNER = CliRunner()
 

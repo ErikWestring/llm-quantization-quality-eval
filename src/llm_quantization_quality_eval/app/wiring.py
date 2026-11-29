@@ -19,7 +19,7 @@ from llm_quantization_quality_eval.app.layer_views import run_report
 from llm_quantization_quality_eval.app.logging_setup import run_event_log
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.results import Results
-from llm_quantization_quality_eval.core.schema import RunConfig
+from llm_quantization_quality_eval.core.schema import DEMO_INT4_REPO, RunConfig
 
 __all__ = [
     "build_context",
@@ -105,7 +105,11 @@ def check_resources(config: RunConfig, dry_run: bool = False) -> list[str]:
     it; a shortfall the run can outlast (a busy card, RAM in use) is logged as a warning. Returns
     one line per resource."""
     device = "cpu" if check_gpu() is None else "cuda"
-    refs = [config.reference, *(q.model for q in config.quants)]
+    # the demo int4 quant is built in-process from the reference: it has no Hub repo to size
+    refs = [
+        config.reference,
+        *(q.model for q in config.quants if q.model.repo_id != DEMO_INT4_REPO),
+    ]
     lines = check_room(config.hardware, refs, device, refuse=not dry_run)
     for line in lines:
         if line.short or line.fatal:

@@ -17,10 +17,11 @@ from llm_quantization_quality_eval.adapters import corpus, prompt_corpus
 from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
-from llm_quantization_quality_eval.app.demo import DEMO_INT4_REPO, with_demo_quant
+from llm_quantization_quality_eval.app.demo import with_demo_quant
 from llm_quantization_quality_eval.app.wiring import run_and_write
 from llm_quantization_quality_eval.core.results import Results
 from llm_quantization_quality_eval.core.schema import (
+    DEMO_INT4_REPO,
     CorpusName,
     CorpusRef,
     EvalProtocol,

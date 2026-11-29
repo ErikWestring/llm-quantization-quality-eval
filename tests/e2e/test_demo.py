@@ -8,13 +8,17 @@ from fakes import ENV, SHA, FakeCorpus, FakeModels, TinyLlamaModels, make_config
 from llm_quantization_quality_eval.adapters.results_store import load_results
 from llm_quantization_quality_eval.app.context import RunContext
 from llm_quantization_quality_eval.app.demo import (
-    DEMO_INT4_REPO,
     run_demo,
     run_selfcheck,
     with_demo_quant,
 )
 from llm_quantization_quality_eval.app.wiring import run_and_write
-from llm_quantization_quality_eval.core.schema import CorpusName, ModelRef, QuantSpec
+from llm_quantization_quality_eval.core.schema import (
+    DEMO_INT4_REPO,
+    CorpusName,
+    ModelRef,
+    QuantSpec,
+)
 
 
 @pytest.mark.e2e
