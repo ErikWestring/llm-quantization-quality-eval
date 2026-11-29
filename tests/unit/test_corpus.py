@@ -2,10 +2,12 @@
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 import torch
 from datasets.exceptions import DatasetNotFoundError
+from transformers import PreTrainedTokenizerBase
 
 from llm_quantization_quality_eval.adapters import corpus
 from llm_quantization_quality_eval.adapters.corpus import PINNED_CORPORA, HfCorpus, cut_windows
@@ -20,6 +22,10 @@ from llm_quantization_quality_eval.core.schema import (
 
 _PROTOCOL = EvalProtocol(ctx=8, stride=8, tokens=8 * 40, top_k=4, dtype=Dtype.FP32, seed=1)
 _TOKENIZER = ModelRef(repo_id="org/ref", revision="e" * 40)
+
+
+def _as_tokenizer(fake: object) -> PreTrainedTokenizerBase:
+    return cast(PreTrainedTokenizerBase, fake)
 
 
 def test_cut_windows_steps_by_stride_and_drops_the_partial_tail() -> None:
@@ -168,10 +174,10 @@ _TURNS = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "y
 
 
 def test_a_tokenizer_without_a_chat_template_renders_plain_role_lines() -> None:
-    render = corpus._chat_template(_NoTemplateTokenizer())  # pyright: ignore[reportArgumentType]
+    render = corpus._chat_template(_as_tokenizer(_NoTemplateTokenizer()))
     assert render(_TURNS) == "user: hi\nassistant: yo"
 
 
 def test_a_tokenizer_with_a_chat_template_renders_through_it() -> None:
-    render = corpus._chat_template(_TemplatedTokenizer())  # pyright: ignore[reportArgumentType]
+    render = corpus._chat_template(_as_tokenizer(_TemplatedTokenizer()))
     assert render(_TURNS) == "hi|yo"

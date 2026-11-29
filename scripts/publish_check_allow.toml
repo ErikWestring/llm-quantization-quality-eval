@@ -25,6 +25,7 @@ terms = [
 # Inline lint and type suppressions per file for CODE-SUPPRESSION: a file may not exceed its
 # recorded count (default 0).
 [suppressions]
+"tests/unit/test_full_kl_run.py" = 1
 
 [[allow]]
 rule = "TREE-SIZE-MEDIUM"

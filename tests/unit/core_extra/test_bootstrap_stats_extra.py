@@ -137,7 +137,7 @@ def test_ci_refuses_non_positive_weights(bad: float) -> None:
 def test_ci_refuses_nan_weights() -> None:
     weights = np.ones(40)
     weights[0] = math.nan
-    with pytest.raises(ValueError, match="weight must be positive"):
+    with pytest.raises(ValueError, match="must be finite"):
         _ = bootstrap_mean_ci(_values(40), weights)
 
 

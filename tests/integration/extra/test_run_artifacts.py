@@ -21,6 +21,11 @@ _STAGE_PATTERNS = (
 )
 
 
+def _stage_events(run_dir: Path) -> list[dict[str, str]]:
+    """The stage events; vram lines appear only when an earlier test left CUDA initialised in this worker."""
+    return [e for e in events(run_dir) if not e["logger"].endswith(".gpu_memory")]
+
+
 @pytest.fixture(scope="module")
 def finished(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     """One CLI run over the fake ports, shared by the read-only tests of this module."""
@@ -69,7 +74,7 @@ def test_no_temp_or_partial_files_remain(finished: tuple[Path, str]) -> None:
 
 def test_run_jsonl_has_one_event_per_stage_in_order(finished: tuple[Path, str]) -> None:
     run_dir, _ = finished
-    messages = [e["message"] for e in events(run_dir)]
+    messages = [e["message"] for e in _stage_events(run_dir)]
     assert len(messages) == len(_STAGE_PATTERNS)
     for message, pattern in zip(messages, _STAGE_PATTERNS, strict=True):
         assert re.fullmatch(pattern, message), message
@@ -89,7 +94,7 @@ def test_run_jsonl_timestamps_are_utc_iso_and_non_decreasing(finished: tuple[Pat
 
 def test_run_jsonl_stage_events_come_from_the_stage_loggers(finished: tuple[Path, str]) -> None:
     run_dir, _ = finished
-    loggers = [e["logger"].rsplit(".", 1)[-1] for e in events(run_dir)]
+    loggers = [e["logger"].rsplit(".", 1)[-1] for e in _stage_events(run_dir)]
     assert loggers == ["eval_stages", "eval_stages", "eval_stages", "report"]
 
 
@@ -97,7 +102,7 @@ def test_run_jsonl_stage_events_come_from_the_stage_loggers(finished: tuple[Path
 def test_a_rerun_overwrites_run_jsonl_instead_of_appending(rerun: Path, tmp_path: Path) -> None:
     assert invoke(rerun, tmp_path / "out", tmp_path / "cache").exit_code == 0
     assert invoke(rerun, tmp_path / "out", tmp_path / "cache").exit_code == 0
-    assert len(events(tmp_path / "out" / RUN_NAME)) == len(_STAGE_PATTERNS)
+    assert len(_stage_events(tmp_path / "out" / RUN_NAME)) == len(_STAGE_PATTERNS)
 
 
 def test_console_prints_the_report_path_then_one_headline_per_quant(
