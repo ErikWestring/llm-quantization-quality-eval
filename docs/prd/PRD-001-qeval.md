@@ -28,7 +28,7 @@
 
 ## Success measures
 
-- Every result row of a published run carries an interval and a noise-floor multiple (SM-1 in the spec sidecar); a run with a row lacking an interval is not published.
+- Every result row of a published run carries an interval and a noise-floor multiple (SM-1 in the spec sidecar); a run with a row lacking an interval is not published. The publication gate in the spec sidecar checks the interval only; the noise-floor multiple is a reported measure that the gate does not yet enforce.
 - The self-test and the demo run on a clean checkout with no GPU and exit zero (AC-6.1, AC-6.2).
 - Real runs exist for Qwen3.5-4B and Gemma 4 E4B under `results/`; those are the baseline SM-1 refers to.
 
