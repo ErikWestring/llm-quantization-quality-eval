@@ -45,7 +45,7 @@ column left out). GPTQ moves the model 53.9x more than noise does:
 | --- | --- | --- | --- | --- | --- | --- |
 | fp8-dynamic | 6.86 | 0.0088 [0.0077, 0.0113] | 8.3x | above noise | 0.969 [0.967, 0.970] | 5.2% |
 | gptq-w4a16 | 4.52 | 0.0573 [0.0537, 0.0631] | 53.9x | above noise | 0.905 [0.902, 0.908] | 6.5% |
-| autoround-int4 | 3.65 | 0.0461 [0.0422, 0.0522] | 43.3x | above noise | 0.918 [0.915, 0.921] | 6.0% |
+| autoround-int4 | 3.65 | 0.0461 [0.0422, 0.0522] | 43.3x | above noise | 0.918 [0.915, 0.921] | 5.9% |
 
 "top-k gap" is how much lower the headline top-128 KL is than the full-vocabulary KL, as a share of
 the full value, on the first 16 of the 32 windows. Across all 12 quant and corpus rows of the three
