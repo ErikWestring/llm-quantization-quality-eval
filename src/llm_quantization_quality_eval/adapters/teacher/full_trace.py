@@ -5,8 +5,10 @@ One safetensors file per (cache key, corpus, window) holding the reference's flo
 tokens raises CacheMismatch instead of being scored against. Traces are large (a 262k-vocab model is
 ~1 GB per 1024-token window), so callers keep the window count small and `drop` them after scoring."""
 
+import hashlib
 import os
 import shutil
+import socket
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
@@ -38,6 +40,11 @@ def _require_trace_shape(path: Path, trace: torch.Tensor, positions: int) -> Non
         )
 
 
+def host_stamp() -> str:
+    """A short stamp of this machine's name: a pid means something only on the host that owns it."""
+    return hashlib.sha1(socket.gethostname().encode(), usedforsecurity=False).hexdigest()[:8]
+
+
 class FullTraceStore:
     """Writes, reads and drops the full-vocabulary traces under `<root>/full/<store id>/`.
 
@@ -45,7 +52,9 @@ class FullTraceStore:
     same reference and corpus never read or drop each other's files."""
 
     def __init__(self, root: Path) -> None:
-        self._root: Path = root / "full" / f"run-{os.getpid()}-{uuid.uuid4().hex[:12]}"
+        self._root: Path = (
+            root / "full" / f"run-{os.getpid()}-{uuid.uuid4().hex[:12]}-{host_stamp()}"
+        )
 
     def require_space(self, windows: int, positions: int, vocab_size: int) -> None:
         """Raise HostStorageInsufficient unless `windows` traces of [positions, vocab_size] fit on disk."""
@@ -54,10 +63,13 @@ class FullTraceStore:
         require_host_storage(self._root, windows * positions * vocab_size * _FLOAT32_BYTES)
 
     def _sweep_dead_runs(self) -> None:
-        """Free the traces of runs that were killed (their pid is gone) before they could drop them."""
+        """Free the traces of runs on this host that were killed (their pid is gone) before they
+        could drop them. A run stamped with another host, or an unstamped folder, is left alone:
+        its pid cannot be checked from here (shared cache, container)."""
+        host = host_stamp()
         for leftover in self._root.parent.glob("run-*"):
-            pid = leftover.name.split("-")[1]
-            if pid.isdigit() and not pid_alive(int(pid)):
+            _, pid, _, owner = [*leftover.name.split("-"), "", "", ""][:4]
+            if owner == host and pid.isdigit() and not pid_alive(int(pid)):
                 shutil.rmtree(leftover, ignore_errors=True)
 
     def _path(self, key: CacheKey, shard: ShardId, index: int) -> Path:
