@@ -92,5 +92,5 @@ Entry: DS-004 is written. Exit: every RTM row names a test that is green in one 
 
 ## Known gaps
 
-- NFR-1 asserts a 30 s wall-clock budget, so it depends on the machine; a heavily loaded host can fail it without a code change.
+- NFR-1 asserts a 30 s wall-clock budget, so it depends on the machine; a heavily loaded host can fail it without a code change. A failure on a loaded host is rerun on an idle one, never skipped or marked xfail. No measured baseline is recorded here, so the 30 s budget catches only a gross regression, not a gradual one.
 - The reports are asserted on stored fixtures and a tiny-model run; the plots of published GPU runs are not compared pixel by pixel.
