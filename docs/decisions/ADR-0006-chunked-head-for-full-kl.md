@@ -12,7 +12,7 @@ ADR-0004 keeps full-vocabulary KL available on a switch, and layer analysis (ADR
 We will use option C in `adapters/quantize/chunked_head.py`. `final_hidden` runs the model body (`model.model`) once per window and returns the hidden states of every position that predicts a next token. `chunked_full_kl` then applies the head, the softcap and `log_softmax` per chunk of `CHUNK_POSITIONS = 128` positions on the model's device, and sums `full_kl` from `core/scoring/divergence.py`. This is exact because each of those steps acts on every position independently, so the result does not depend on the chunk size.
 
 - A model without a `.model` decoder raises `TypeError`; there is no silent fallback.
-- 128 was chosen as the largest chunk that fits beside a 4B reference and a build on a 24 GB card (512 ran out of memory).
+- 128 was chosen as the largest chunk that fits beside a 4B reference and a build on a 24 GB card (512 ran out of memory). The measurement conditions (exact model, build and other processes on the card) are not recorded, so 128 is a tuned constant to re-measure on a different card or model.
 
 ## Consequences
 - Peak memory for the head is about 0.4 GB per side instead of 2 GB.

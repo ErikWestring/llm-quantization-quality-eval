@@ -4,7 +4,7 @@
 The pipeline touches Hugging Face models, safetensors, parquet, the GPU and the shell, but its scoring maths must be testable without any of them. Without a rule, adapters import each other and the CLI reaches into implementation details, and the tiny-model CPU tests stop being possible.
 
 ## Considered options
-- A. A flat package: quick, the maths ends up importing torch loaders and file code.
+- A. A flat package: fewer modules and no indirection, and the quickest to write; the cost is that the maths ends up importing torch loaders and file code, so it cannot be tested without them.
 - B. Layers `core <- adapters <- app <- cli` with ports in core and one composition module (chosen).
 
 ## Decision

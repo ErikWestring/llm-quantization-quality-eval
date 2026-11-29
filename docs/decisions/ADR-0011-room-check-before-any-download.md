@@ -4,7 +4,7 @@
 A recipe can need tens of gigabytes of snapshots and a card with enough memory. Finding out after an hour of downloading that the disk is full, or that the card is too small, wastes the hour and can leave a half-downloaded cache.
 
 ## Considered options
-- A. Let the run fail where it runs out: simple, late and costly.
+- A. Let the run fail where it runs out: no check code to maintain and no stale estimate to trust; the cost is that the failure comes late, after downloads and scoring time are spent.
 - B. Refuse on every shortfall: safe, but blocks runs that would finish (a shared card frees up; part of the RAM peak is reclaimable page cache).
 - C. Refuse on the shortfalls that make a run impossible, warn on the rest, all before any download (chosen).
 
