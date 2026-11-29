@@ -20,7 +20,7 @@ We will use option B. `EvalProtocol.kl_method` is `KlMethod.TOPK` by default, wi
 
 ## Consequences
 - Ranking runs are cheap: a recipe's cache is about 0.2 GB, and each model loads once.
-- Headline KL is a lower bound; the README's measured gap at k=64 was 1.4% to 13.5% with the same quant order, and the gap shrinks at k=128.
+- Headline KL is a lower bound; how far below the full value it sits is measured per run by `exact_windows` (the `ExactCheck`), not assumed. An earlier note quoted a 1.4% to 13.5% gap at k=64; no file in the repo holds those figures, so they are not repeated here.
 - Exact KL is one switch away at a known disk cost.
 - Published results before this change used k=64 and are regenerated at k=128 on the 4090 as a separate step.
 
