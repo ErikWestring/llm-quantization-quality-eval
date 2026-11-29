@@ -17,7 +17,7 @@ We will use option C in `adapters/platform/atomic_write.py`.
 - `drop_torn_tail` cuts a torn last line by atomic replace; only the file's single writer calls it, right before it appends.
 
 ## Consequences
-- A killed run leaves either complete files or `.partial` files that are swept; a resumed run never trusts a half file.
+- A killed run leaves either complete files or `.partial` files that are swept; a resumed run never trusts a half file. A hard kill (SIGKILL) inside `write_bytes_atomic` skips its cleanup and can leave an orphaned `<stem>.*.tmp` beside the target; no reader opens such a file, and nothing sweeps it.
 - The pid and age rules are heuristics with named constants; a writer slower than a day would lose its partial.
 - No lock files to leak.
 

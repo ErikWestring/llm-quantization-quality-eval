@@ -17,7 +17,7 @@ We will use option C in `adapters/quantize/chunked_head.py`. `final_hidden` runs
 ## Consequences
 - Peak memory for the head is about 0.4 GB per side instead of 2 GB.
 - The code assumes the Hugging Face `*ForCausalLM` / `*ForConditionalGeneration` layout; a model outside it fails with a named error.
-- The same function serves the full-KL run and the layer-swap measurement, so the two cannot disagree.
+- The same function serves the full-KL run and the layer-swap measurement, so the two share one code path; they can differ only by floating-point summation order.
 
 ## Confirmation
 - `tests/unit/test_full_kl_run.py` -- a full run scores every window exactly.

@@ -11,7 +11,7 @@ The BF16 reference is scored once and every quantized build is compared against 
 ## Decision
 We will use option C in `adapters/teacher/teacher_cache.py`. One safetensors file per shard lives under `<root>/<key>/` with tensors `<i>.ids`, `<i>.logprobs` and `<i>.tail` per prompt i: the teacher's top-k token ids, their log-probs and the tail mass. The file metadata holds the identity fields and a `tensors_sha256` checksum of the tensor bytes.
 
-- A shard whose identity differs from the request raises `CacheMismatch`; a missing cache raises `NoTeacherCache`. Nothing is reused on a mismatch.
+- A shard whose identity differs from the request (the `TeacherIdentity` fields model, corpus_version, tokenizer_hash and model_hash, plus `top_k` and the digest of the windowed token ids) raises `CacheMismatch`; a missing cache raises `NoTeacherCache`. Nothing is reused on a mismatch.
 - A shard whose bytes do not match its checksum is refused. Older shards without a checksum still load.
 - Shards are written through `partial_path` and swept with `sweep_dead_partials` (ADR-0008), so a killed build leaves no usable half shard.
 - `topk_kl` scores a student against a cached shard over the teacher's top-k plus one tail bucket, which is exact when teacher and student are the same distribution (ADR-0004).
@@ -19,7 +19,7 @@ We will use option C in `adapters/teacher/teacher_cache.py`. One safetensors fil
 ## Consequences
 - The reference is computed once per corpus and protocol; every build reads about 0.2 GB per recipe.
 - Changing the model commit, the corpus or the protocol invalidates the cache loudly, never quietly.
-- The backward-compatible load of checksum-less shards is the one path where a damaged or foreign shard written before checksums could load without error. It is a known weakness, not a design goal: rebuilding such a shard adds the checksum.
+- The backward-compatible load of checksum-less shards is the one path where a damaged shard written before checksums could load without error; identity is still compared, so a shard of another model, corpus or protocol is refused. It is a known weakness, not a design goal: rebuilding such a shard adds the checksum.
 
 ## Confirmation
 - `tests/unit/test_teacher_cache.py` -- rebuild reuses a shard, a mismatch raises, a killed write leaves no shard, a cache built on other kernels, another top-k or other tokens is refused, a malformed shard becomes `CacheMismatch`.
