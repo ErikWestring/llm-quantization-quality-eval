@@ -291,8 +291,8 @@ def test_plan_states_the_full_kl_method_and_its_disk_cost() -> None:
     assert "full-vocabulary on every window" not in render_plan(base)
 
 
-def test_plan_window_count_matches_the_windows_a_run_scores_when_stride_is_below_ctx() -> None:
+def test_plan_window_count_is_the_number_of_whole_windows() -> None:
     base = make_config(("q",))
-    proto = base.protocol.model_copy(update={"ctx": 8, "stride": 4, "tokens": 400})
-    # (400 - 8) // 4 + 1 = 99 windows are scored
-    assert "= 99 windows of 8" in render_plan(base.model_copy(update={"protocol": proto}))
+    proto = base.protocol.model_copy(update={"ctx": 8, "stride": 8, "tokens": 400})
+    # (400 - 8) // 8 + 1 = 50 windows are scored
+    assert "= 50 windows of 8" in render_plan(base.model_copy(update={"protocol": proto}))

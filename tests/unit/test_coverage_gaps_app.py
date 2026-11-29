@@ -97,22 +97,17 @@ def _caveats(ctx: int, stride: int, tokens: int, available: int) -> str:
     return " ".join(run_eval._caveats(config, windows))
 
 
-def test_caveats_name_the_short_corpus_with_overlapping_windows() -> None:
-    # 17 windows of 8 every 4 hold 72 distinct tokens, not 136: the old sum flagged nothing
-    assert "available on: wikitext2" in _caveats(8, 4, 100, 72)
-
-
-def test_caveats_flag_overlapping_windows() -> None:
-    assert "Windows overlap by 4 tokens" in _caveats(8, 4, 16, 16)
+def test_caveats_name_the_short_corpus() -> None:
+    # 9 windows of 8 hold 72 tokens, fewer than the 12 windows the protocol asked for
+    assert "available on: wikitext2" in _caveats(8, 8, 100, 72)
 
 
 def test_caveats_flag_a_corpus_shorter_than_asked() -> None:
     assert "Fewer tokens than the protocol asked for" in _caveats(8, 8, 100, 16)
 
 
-def test_caveats_are_quiet_for_disjoint_windows_with_enough_tokens() -> None:
+def test_caveats_are_quiet_with_enough_tokens() -> None:
     text = _caveats(8, 8, 16, 16)
-    assert "overlap" not in text
     assert "Fewer tokens" not in text
 
 

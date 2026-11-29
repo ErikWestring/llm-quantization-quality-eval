@@ -82,7 +82,7 @@ def _results() -> Results:
         reference=ref,
         quants=quants,
         corpora=(corpus,),
-        protocol=EvalProtocol(ctx=8, stride=4, tokens=160, top_k=4, dtype=Dtype.FP32, seed=1),
+        protocol=EvalProtocol(ctx=8, stride=8, tokens=320, top_k=4, dtype=Dtype.FP32, seed=1),
     )
     env = EnvInfo(
         git_sha=None,

@@ -116,7 +116,7 @@ PRD-002: report how far each quantized checkpoint moved from the reference, with
 
 The reference is the configured BF16 checkpoint that every quant is measured against (DS-001 DSN-1). Every quant is scored on the same windows as the reference. The per-window means go into a seeded bootstrap that gives each interval. A second scoring of the reference gives the noise floor.
 
-Windows are cut from the corpus by the protocol's `ctx` and `stride` (stride never exceeds ctx, core/schema.py). They overlap when stride is below ctx, which weakens the bootstrap's independence assumption. The interval is not corrected for this (no block bootstrap), so under overlap the stated 95% interval is narrower than the data support, and the report prints a caveat saying so (app/run_eval.py); the caveat is the only mitigation and nothing stops a consumer of the stored interval from ignoring it. The reference and the quants are scored on exactly the windows built once per corpus (`windows[ref.name]`, app/run_eval.py), so the two cannot end up with different window sets.
+Windows are cut from the corpus by the protocol's `ctx` and `stride`, and the protocol requires stride equal to ctx (core/schema.py), so windows never overlap and the bootstrap's independence assumption holds. The reference and the quants are scored on exactly the windows built once per corpus (`windows[ref.name]`, app/run_eval.py), so the two cannot end up with different window sets.
 
 The noise floor is the reference's cached log-probabilities (scored at batch size 1) against a second scoring of the same weights on the same windows and cached tokens at `AA_BATCH_SIZE`=2. Batch size is the only configured difference; it can change the kernel path the backend picks, so the floor is a batch-composition contrast, not a general noise bound (DS-001 DSN-2). A quant is labelled "within noise" when its divergence interval's lower bound is at or below the floor's upper bound (the raw bootstrap bound, not clamped; a touch counts as within noise), and "above noise" otherwise (adapters/report.py; PRD-002 OQ-1). This label is derived at report time and not stored, so a consumer of the stored results recomputes it from the interval and the floor. The "times the floor" multiple (abs(mean) divided by the clamped floor mean; `times_floor` applies `abs`, core/stats.py, so the multiple is unsigned) is a separate display figure. It can disagree with the label, because the label compares interval bounds and the multiple compares point estimates.
 
@@ -194,7 +194,7 @@ sequenceDiagram
 | Item | Owner | Blocking? | Resolve-by |
 |---|---|---|---|
 | PRD-002 OQ-1 floor boundary decided: touching the floor is not distinguishable | maintainers | no | done |
-| Overlapping windows weaken the independence assumption of the bootstrap | maintainers | no | caveat printed in the report |
+| Overlapping windows weaken the independence assumption of the bootstrap | maintainers | yes | the schema refuses a stride below ctx |
 | Float32 cache resolution (1e-7 nats) bounds the smallest floor | maintainers | no | done (clamp) |
 
 ## 9. Boundaries -- NOT touched

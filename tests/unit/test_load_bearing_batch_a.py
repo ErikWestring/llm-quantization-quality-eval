@@ -155,7 +155,7 @@ def test_a_revision_that_is_not_40_chars_is_refused(revision: str) -> None:
 def test_protocol_with_fewer_tokens_than_one_window_is_refused() -> None:
     protocol = make_config(("q-small",)).protocol
     with pytest.raises(ValueError, match="no full window"):
-        _ = EvalProtocol.model_validate({**dict(protocol), "ctx": 64, "tokens": 8})
+        _ = EvalProtocol.model_validate({**dict(protocol), "ctx": 64, "stride": 64, "tokens": 8})
 
 
 def test_run_config_round_trips_through_json() -> None:

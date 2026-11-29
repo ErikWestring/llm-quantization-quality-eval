@@ -11,7 +11,7 @@ from llm_quantization_quality_eval.adapters.prompt_corpus import PROMPT_CORPORA
 from llm_quantization_quality_eval.core.platform.errors import ConfigError
 from llm_quantization_quality_eval.core.schema import CorpusName, Dtype, EvalProtocol, ModelRef
 
-_PROTOCOL = EvalProtocol(ctx=8, stride=4, tokens=40, top_k=4, dtype=Dtype.FP32, seed=1)
+_PROTOCOL = EvalProtocol(ctx=8, stride=8, tokens=40, top_k=4, dtype=Dtype.FP32, seed=1)
 
 
 def test_every_corpus_is_pinned_to_a_full_sha() -> None:

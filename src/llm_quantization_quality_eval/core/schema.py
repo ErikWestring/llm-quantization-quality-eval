@@ -95,6 +95,11 @@ class EvalProtocol(Frozen):
             raise ValueError(
                 f"stride {self.stride} exceeds ctx {self.ctx}: windows would skip tokens"
             )
+        if self.stride < self.ctx:
+            raise ValueError(
+                f"stride {self.stride} is below ctx {self.ctx}: overlapping windows are not"
+                + " independent, so the bootstrap interval would be too narrow"
+            )
         if self.tokens < self.ctx:
             raise ValueError(f"tokens {self.tokens} is below ctx {self.ctx}: no full window")
         return self

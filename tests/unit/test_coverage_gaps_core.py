@@ -31,7 +31,7 @@ _VOCAB = 16
 
 def _protocol(exact_windows: int) -> EvalProtocol:
     return EvalProtocol(
-        ctx=8, stride=4, tokens=160, top_k=4, dtype=Dtype.FP32, seed=1, exact_windows=exact_windows
+        ctx=8, stride=8, tokens=160, top_k=4, dtype=Dtype.FP32, seed=1, exact_windows=exact_windows
     )
 
 

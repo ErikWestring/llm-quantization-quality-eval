@@ -101,7 +101,7 @@ revision = "<full 40-character commit hash>"
 
 [protocol]
 ctx = 2048          # window length in tokens
-stride = 2048       # equal to ctx means no overlap
+stride = 2048       # must equal ctx: overlapping windows are refused
 tokens = 65536      # tokens scored per corpus
 top_k = 128          # the KL is computed on the reference's top-k tokens plus a tail bucket
 dtype = "bf16"      # one dtype for every model in the recipe

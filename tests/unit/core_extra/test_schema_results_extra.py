@@ -95,6 +95,11 @@ def test_protocol_refuses_stride_above_ctx() -> None:
         _ = EvalProtocol.model_validate({**_PROTOCOL, "stride": 9})
 
 
+def test_protocol_refuses_overlapping_windows() -> None:
+    with pytest.raises(ValidationError, match="overlapping windows are not independent"):
+        _ = EvalProtocol.model_validate({**_PROTOCOL, "stride": 4})
+
+
 def test_protocol_refuses_tokens_below_ctx() -> None:
     with pytest.raises(ValidationError, match="no full window"):
         _ = EvalProtocol.model_validate({**_PROTOCOL, "tokens": 7})

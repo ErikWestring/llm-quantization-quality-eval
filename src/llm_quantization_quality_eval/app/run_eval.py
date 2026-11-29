@@ -71,11 +71,6 @@ def _caveats(config: RunConfig, windows: Windows) -> tuple[str, ...]:
             + " most likely tokens plus one lumped tail bucket), a lower bound on the full-vocabulary"
             + ' KL. Set kl_method = "full" for the exact value.'
         )
-    if config.protocol.stride < config.protocol.ctx:
-        notes.append(
-            f"Windows overlap by {config.protocol.ctx - config.protocol.stride} tokens; intervals"
-            + " treat windows as independent, so they are slightly narrow."
-        )
     short = [name.value for name, w in windows.items() if w.shape[0] < config.protocol.n_windows]
     if short:
         notes.append(

@@ -24,7 +24,7 @@ longer matches the code it measures.
 | property | 29 |
 | unit | 1051 |
 
-313 assertions check that a call raises a specific error.
+314 assertions check that a call raises a specific error.
 
 ## How to read this
 
@@ -33,4 +33,4 @@ quality: parity fixtures that pin numbers against an independent reference, prop
 state invariants over generated inputs, and failure-path tests that prove bad input is refused
 with a named error.
 
-<!-- source-digest: 650ea8b6b269e650e88d8d813611ff37925a06b01a7d1bd64b199923c69beed3 -->
+<!-- source-digest: 5f01d771506f371c5d51882c8d662923f809c2ceee18c60a58f7765901d8c657 -->
