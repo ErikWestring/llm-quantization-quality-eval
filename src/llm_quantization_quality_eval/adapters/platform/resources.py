@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
 import torch
 from huggingface_hub import HfApi, constants, try_to_load_from_cache
 from huggingface_hub.errors import HfHubHTTPError
@@ -55,7 +56,7 @@ def available_ram_bytes(meminfo: Path = _MEMINFO) -> int:
 def _missing_bytes(ref: ModelRef) -> int:
     try:
         info = HfApi().model_info(ref.repo_id, revision=ref.revision, files_metadata=True)
-    except HfHubHTTPError as error:
+    except (HfHubHTTPError, httpx.HTTPError) as error:
         raise ResourceShortfall(
             f"cannot read the file sizes of {ref.repo_id}@{ref.revision} from the Hub ({error})"
         ) from error

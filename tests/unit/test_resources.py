@@ -117,6 +117,18 @@ def test_download_without_sizes_or_hub_raises(monkeypatch: pytest.MonkeyPatch) -
         _ = download_bytes([_REF])
 
 
+def test_download_with_the_network_down_raises_a_shortfall(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Offline:
+        def model_info(self, repo_id: str, *, revision: str, files_metadata: bool) -> _Info:
+            raise httpx.ConnectError("name resolution failed")
+
+    monkeypatch.setattr(resources, "HfApi", _Offline)
+    with pytest.raises(ResourceShortfall, match="cannot read the file sizes of org/model"):
+        _ = download_bytes([_REF])
+
+
 def test_room_enough_gives_three_plain_lines(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
