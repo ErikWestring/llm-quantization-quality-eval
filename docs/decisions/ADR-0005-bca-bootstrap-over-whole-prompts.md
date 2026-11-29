@@ -4,8 +4,8 @@
 Every headline number is a mean over many tokens with a 95% interval. Tokens inside one prompt are not independent, so a token-level bootstrap gives intervals that are too narrow, and a narrow interval makes a "within noise" label (ADR-0002) too easy to lose. With few resampling units, any percentile interval is unreliable.
 
 ## Considered options
-- A. Percentile bootstrap over tokens: simple, wrongly narrow.
-- B. Normal-theory interval on the mean: assumes a symmetric distribution; per-prompt KL is right-skewed.
+- A. Percentile bootstrap over tokens: the simplest and cheapest; it treats tokens of one prompt as independent, so the interval is expected to be too narrow (this was not measured on the repo's data).
+- B. Normal-theory interval on the mean: needs no resampling and is the cheapest; it assumes a symmetric distribution, and per-prompt KL is expected to be right-skewed (not measured on the repo's data).
 - C. BCa bootstrap over whole prompts, refusing too few prompts (chosen).
 
 ## Decision
