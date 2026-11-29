@@ -21,6 +21,10 @@ We will use option C in `core/scoring/bootstrap_ci.py`. `bootstrap_mean_ci(sums,
 - Intervals are reproducible and honest about skew; the cost is 10 000 resamples per interval.
 - A run with too little data fails loudly instead of printing a number that looks precise.
 
+## Reversibility and revisit condition
+- Reversible: the interval method lives in `core/scoring/bootstrap_ci.py`; the stored per-window scores do not depend on it, so a different interval method is a re-computation from stored windows, not a re-score.
+- Revisit if a run must work with fewer than 30 windows, or if the intervals are shown to under-cover on the repo's own repeat runs.
+
 ## Confirmation
 - `tests/unit/test_bootstrap_ci.py` -- the 30-subset refusal, the weighted mean, seed determinism, the constant-data case, bad weights.
 - `tests/property/test_core_properties.py` -- the interval contains the estimate, is deterministic per seed, is permutation invariant, narrows with ten times the windows.

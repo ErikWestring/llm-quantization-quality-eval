@@ -20,6 +20,10 @@ We will use option C in `app/layer_swap.py`. `layer_swap_kl` copies decoder laye
 - A run costs one scoring pass per layer; this is why layer analysis is a separate view that can be switched off (`--no-layers`).
 - Builds whose layers cannot be read back are refused for the layer view instead of getting an approximate one.
 
+## Reversibility and revisit condition
+- Reversible: the layer view is a separate, switchable step (`--no-layers`); dropping it leaves the headline numbers unchanged.
+- Revisit if a build layout appears whose layers cannot be read back with the current swap, or if per-layer scores must add up to the whole-model score (they are a diagnostic and do not).
+
 ## Confirmation
 - `tests/unit/test_layer_swap.py` -- the swap, the reference restored after scoring, the reference left intact after a refused layout (`LayoutMismatch`).
 - `tests/unit/test_layer_diff.py` -- per-layer local error and cosine; the tables are covered in `tests/integration/test_prd003_gaps.py` and `tests/unit/shell_extra/test_layer_views_extra.py`.
