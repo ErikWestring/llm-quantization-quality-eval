@@ -38,6 +38,10 @@ and corpus revisions by full hash. Text is scored raw, not chat-formatted.
   the quants; every report says so in its caveats. `kl_method = "full"` computes the exact
   full-vocabulary KL instead, at about 64 GB of scratch disk per corpus, and `exact_windows = N`
   adds a measured exact-versus-top-k check on the first N windows; both are off by default.
+  The tail bucket is floored at `TAIL_FLOOR = 1e-6` on both sides (`core/scoring/divergence.py`):
+  a tail mass below that is float32 rounding of the cached sum, not probability, and a floor
+  of 1e-12 turned it into spurious KL. The floor adds a small bias to the top-k value, which the
+  full-vocabulary mode does not have, so `kl_method = "full"` is the unbiased reference.
   Reported as mean, median, p99, p99.9 and max.
 - **Top-1 agreement**: the share of positions where both models pick the same next token.
 - **Delta token perplexity**: the quant's perplexity minus the reference's, a secondary number. It can be negative: a quant that is far from the reference in KL
