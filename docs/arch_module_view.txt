@@ -12,6 +12,7 @@ adapters.config_loader: Read run and suite TOML files from disk; core validates 
   -> core.platform.errors
   -> core.schema
 adapters.corpus: Pinned evaluation corpora: stream a fixed text budget at an exact dataset commit, cut windows.
+  -> adapters.prompt_corpus
   -> core.platform.errors
   -> core.schema
 adapters.env: Environment capture: code revision, library versions, GPU and driver of one run.
@@ -23,6 +24,7 @@ adapters.hf_model: Hugging Face model adapter: pin by commit SHA, refuse gated r
 adapters.layer_tables: Per-layer tables: layers.md and layers.csv, built from the same LayerDiff.
   -> adapters.analysis.layer_diff
 adapters.per_window_store: per_window.parquet: every window's KL, top-1 agreement and NLL, so a report regenerates without a GPU.
+  -> adapters.platform.atomic_write
   -> core.platform.errors
 adapters.platform:
 adapters.platform.atomic_write: Crash-safe file write: a unique temp file in the target directory, then an atomic rename.
@@ -31,6 +33,9 @@ adapters.platform.gpu_check: Can this machine run a recipe on its GPU? Asked onc
 adapters.platform.preflight: Directory checks around a run: fail in a second before a model loads, and confirm the files after.
   -> core.platform.errors
 adapters.platform.resources: Does this machine have the room a recipe measured? Asked once, before any model is downloaded.
+  -> core.platform.errors
+  -> core.schema
+adapters.prompt_corpus: Prompt-set corpora: a Hub dataset of prompts or chats, or a private local file, as one text.
   -> core.platform.errors
   -> core.schema
 adapters.quantize:

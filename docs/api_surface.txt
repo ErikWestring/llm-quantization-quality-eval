@@ -43,6 +43,10 @@ llm_quantization_quality_eval.adapters.platform.resources.class RoomLine
 llm_quantization_quality_eval.adapters.platform.resources.def available_ram_bytes(meminfo: Path = _MEMINFO) -> int
 llm_quantization_quality_eval.adapters.platform.resources.def check_room(need: HardwareNeed | None, refs: Sequence[ModelRef], device: str, hub_cache: Path | None = None, refuse: bool = True) -> list[RoomLine]
 llm_quantization_quality_eval.adapters.platform.resources.def download_bytes(refs: Sequence[ModelRef]) -> int
+llm_quantization_quality_eval.adapters.prompt_corpus.PROMPT_CORPORA
+llm_quantization_quality_eval.adapters.prompt_corpus.def prompt_text(corpus: CorpusRef, template: ChatTemplate, max_chars: int) -> str
+llm_quantization_quality_eval.adapters.prompt_corpus.def render_row(row: Mapping[str, object], column: str | None, template: ChatTemplate) -> str
+llm_quantization_quality_eval.adapters.prompt_corpus.def verify_private_file(corpus: CorpusRef) -> Path
 llm_quantization_quality_eval.adapters.quantize.chunked_head.CHUNK_POSITIONS
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def chunked_full_kl(model: torch.nn.Module, teacher: torch.Tensor, student: torch.Tensor) -> torch.Tensor
 llm_quantization_quality_eval.adapters.quantize.chunked_head.def final_hidden(model: torch.nn.Module, window: torch.Tensor) -> torch.Tensor
