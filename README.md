@@ -298,8 +298,8 @@ Tests run on CPU with fake model and corpus ports, so the suite needs no GPU and
 - `tests/contract`, `tests/parity`, `tests/property`: port contracts, the numpy and torch KL
   implementations agreeing, and Hypothesis properties of the estimators.
 
-`make check` runs the unit tests with a 97 percent line coverage floor; `make test-full` adds the
-integration and e2e tests and holds the 99 percent floor the coverage badge claims. Per-suite test counts are in [docs/quality.md](docs/quality.md).
+`make check` runs the unit tests with a 99 percent line coverage floor, the one the coverage badge
+claims, and CI runs it; `make test-full` adds the integration and e2e tests under the same floor. Per-suite test counts are in [docs/quality.md](docs/quality.md).
 
 ## Limitations
 
