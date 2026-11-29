@@ -87,7 +87,7 @@ nfr_mechanisms:
 dependencies: []
 observability_hooks:
 testing_hooks: ["TS-004"]
-spawns: []
+spawns: [ADR-0012]
 verified_by: [TS-004]
 ---
 # Reporting design (DS-004)

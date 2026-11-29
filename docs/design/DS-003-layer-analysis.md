@@ -49,13 +49,13 @@ decisions:
     trade_offs: "a quiet quant looks pale next to a noisy one, which is the point; the comparison heatmap keeps its own scale"
 failure_modes:
   - {interface: layer_swap_kl, trigger: "layer tensors differ from the reference", detection: "load_state_dict(strict=True) inside the swap (no layout check before the block-error passes)", behaviour: "warning, empty swap result; block-error tables still written", blast_radius: "that quant's swap result"}
-  - {interface: layer_swap_kl (called through layer_diffs), trigger: "not enough GPU memory in the swap pass", detection: "torch.OutOfMemoryError propagates through layer_diffs (no handler, no size check before the allocation); FAILED.md is written by app/wiring.py", behaviour: "the run fails; the headline report is already on disk, but the block errors of every quant are lost because the layer writer runs only after layer_diffs returns (app/layer_views.py)", blast_radius: "all layer views of the run"}
+  - {interface: layer_swap_kl (called through layer_diffs), trigger: "not enough GPU memory in the swap pass", detection: "torch.OutOfMemoryError (and LayoutMismatch) is caught around layer_swap_kl in app/layer_views.py; no size check before the allocation", behaviour: "a warning is logged and that quant gets no swap numbers (swap column not measured); the block errors and the headline report stand", blast_radius: "the swap column of the quant that ran out of memory"}
 nfr_mechanisms:
   - {nfr_id: NFR-1, mechanism: "PROBE_WINDOWS = 4 windows from the first corpus; swap cost still grows linearly with layer count, and block errors cost three cache-free forwards per window (the reference recording each block's input and output, the quant fed those inputs for the local error, the quant run freely for the propagated error; adapters/analysis/layer_diff.py); no timing is recorded and no test or hook checks it, so the bound (PRD-003 NFR-1: at most 25 % of the whole run's time for a two-quant run, not of the headline report write) is a design bound only; PROBE_WINDOWS limits the cost and checks nothing"}
 dependencies: ["torch", "numpy", "matplotlib", "core.scoring.divergence.full_kl", "ModelPort.forward_logprobs", "adapters.quantize.prefix_nmse.decoder_layer_list"]
 observability_hooks: ["_LOG.info and _LOG.warning per layer and per skipped swap (app/layer_swap.py, `app/layer_views.py`)"]
 testing_hooks: ["--layers/--no-layers CLI flag (cli/main.py; the commands default it to on, the `--layers` option in cli/main.py) and ctx.layer_views (default off, app/context.py) toggle the whole step; PRD-003 OQ-1 says layer views are produced only on request, so the CLI default departs from it (accepted or to be fixed: open question (a) in the review log)"]
-spawns: []
+spawns: [ADR-0009]
 verified_by: [TS-003]
 ---
 # Layer analysis design (DS-003)

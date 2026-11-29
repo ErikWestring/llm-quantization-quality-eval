@@ -91,7 +91,7 @@ nfr_mechanisms:
 dependencies: []
 observability_hooks: []
 testing_hooks: []
-spawns: [ADR-0001, ADR-0002, ADR-0003, ADR-0004]
+spawns: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0010]
 verified_by: [TS-001]
 ---
 # Evaluator design (DS-001)

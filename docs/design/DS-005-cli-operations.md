@@ -102,7 +102,7 @@ nfr_mechanisms:
 dependencies: ["DS-004 report and index writers", "Hugging Face hub (check_repo_access)"]
 observability_hooks: ["--log-level and --log-file (cli/main.py, app/logging_setup.py)", "FAILED.md and INDEX.md"]
 testing_hooks: ["TS-005"]
-spawns: []
+spawns: [ADR-0008, ADR-0011]
 verified_by: [TS-005]
 ---
 # Command line design (DS-005)
