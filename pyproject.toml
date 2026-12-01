@@ -15,17 +15,17 @@ license = "MIT"
 license-files = ["LICENSE"]
 # Pins are the versions the project ran and validated against.
 dependencies = [
-    "torch==2.14.0",
-    "transformers==5.17.0",
+    "torch==2.15.0",
+    "transformers==5.24.1",
     "safetensors==0.8.0",
     "huggingface-hub==1.33.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "datasets==5.2.0",
     "numpy==2.5.5",
     "scipy==1.18.1",
     "matplotlib==3.11.2",
     "pydantic==2.14.4",
-    "typer==0.29.2",
+    "typer==0.29.3",
     "pyarrow==26.0.1",
     "accelerate==1.16.0",
     "nvidia-ml-py==13.615.71",
@@ -36,11 +36,11 @@ dev = [
     "ruff==0.17.6",
     "basedpyright==1.40.2",
     "scipy-stubs==1.18.1.1",
-    "pytest==9.0.3",
-    "hypothesis==6.170.16",
-    "import-linter==2.11",
+    "pytest==9.2.0",
+    "hypothesis==6.170.23",
+    "import-linter==2.17",
     "griffe==2.4.1",
-    "pyyaml==6.0.3",
+    "pyyaml==6.0.4",
     "types-pyyaml==6.0.12.20261122",
 ]
 # One extra per checkpoint format the shipped configs load; `recipes` is all of them.
@@ -48,14 +48,14 @@ ct = [
     "compressed-tensors==0.20.1",
 ]
 autoround = [
-    "auto-round==0.16.1",
+    "auto-round==0.17.0",
 ]
 bnb = [
     "bitsandbytes==0.50.2",
 ]
 recipes = [
     "compressed-tensors==0.20.1",
-    "auto-round==0.16.1",
+    "auto-round==0.17.0",
     "bitsandbytes==0.50.2",
 ]
 
