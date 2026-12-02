@@ -84,6 +84,36 @@ ref = "7dbdb365"
 reason = "73-character subject, one over the limit; the commit is on the protected main branch, whose history is never rewritten"
 
 [[allow]]
+rule = "COMMIT-SUBJECT-FORMAT"
+file = "commit"
+ref = "add7ca83"
+reason = "73-character subject, one over the limit; the commit is on the protected main branch, whose history is never rewritten"
+
+[[allow]]
+rule = "HIST-NAME"
+file = "results/gemma-4-e4b/run.jsonl"
+ref = "76fd3b91"
+reason = "an already published blob logged the author's home path; the tree copy is scrubbed and published history is never rewritten"
+
+[[allow]]
+rule = "HIST-PATH-HOME"
+file = "results/gemma-4-e4b/run.jsonl"
+ref = "76fd3b91"
+reason = "an already published blob logged the author's home path; the tree copy is scrubbed and published history is never rewritten"
+
+[[allow]]
+rule = "HIST-NAME"
+file = "results/qwen3.5-4b-wikitext/run.jsonl"
+ref = "61033caf"
+reason = "an already published blob logged the author's home path; the tree copy is scrubbed and published history is never rewritten"
+
+[[allow]]
+rule = "HIST-PATH-HOME"
+file = "results/qwen3.5-4b-wikitext/run.jsonl"
+ref = "61033caf"
+reason = "an already published blob logged the author's home path; the tree copy is scrubbed and published history is never rewritten"
+
+[[allow]]
 rule = "TREE-SIZE-MEDIUM"
 file = "docs/assets/banner.svg"
 reason = "README banner, a vector image kept as one file"

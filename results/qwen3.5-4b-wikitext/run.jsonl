@@ -36,5 +36,5 @@
 {"time": "2026-12-02T04:18:35.487390+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 4 of 4 done for 32 layers"}
 {"time": "2026-12-02T04:18:36.081705+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.gpu_memory", "message": "vram layers autoround-int4 swap-kl: resident at start 5.42 GiB, peak allocated 5.42 GiB, peak reserved 6.43 GiB, process peak 6.88 GiB, host RSS peak so far 18.71 GiB, host now anon 2.97, file 0.31, shmem 6.89 GiB"}
 {"time": "2026-12-02T04:18:36.081807+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_views", "message": "layer views measured for autoround-int4 on 4 probe windows"}
-{"time": "2026-12-02T04:18:37.446632+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to /home/erik/qeval_green/out2/qwen3.5-4b-wikitext/qwen3.5-4b-wikitext/report.md"}
-{"time": "2026-12-02T04:18:37.899346+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to /home/erik/qeval_green/out2/qwen3.5-4b-wikitext/qwen3.5-4b-wikitext/report.md"}
+{"time": "2026-12-02T04:18:37.446632+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to results/qwen3.5-4b-wikitext/report.md"}
+{"time": "2026-12-02T04:18:37.899346+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to results/qwen3.5-4b-wikitext/report.md"}

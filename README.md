@@ -82,9 +82,9 @@ different order:
 
 | Measure | Result | 95% interval | What it tells you |
 | :--- | ---: | :---: | :--- |
-| Mean KL to BF16 | **0.2044** | 0.1948 to 0.2150 | How far the output distribution moved; 0 means identical, up to float32 rounding (about 1e-7) |
-| Same top-1 token | **71.6%** | 69.7% to 73.3% | How often both models pick the same next token |
-| Change in token perplexity | +13.1 | +11.7 to +14.7 | Secondary: how much worse the quant predicts the text |
+| Mean KL to BF16 | **0.2041** | 0.1946 to 0.2148 | How far the output distribution moved; 0 means identical, up to float32 rounding (about 1e-7) |
+| Same top-1 token | **71.7%** | 69.9% to 73.3% | How often both models pick the same next token |
+| Change in token perplexity | +13.2 | +11.7 to +14.8 | Secondary: how much worse the quant predicts the text |
 
 The demo reports no size: the int4 rounding happens in memory and no checkpoint is written, so
 there is no file to measure. Bits/weight is the effective width, 8 x text-weight bytes / the reference's text-weight

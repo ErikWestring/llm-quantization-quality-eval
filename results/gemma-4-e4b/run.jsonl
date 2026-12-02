@@ -20,5 +20,5 @@
 {"time": "2026-12-02T04:55:16.720637+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_swap", "message": "layer swap: window 4 of 4 done for 42 layers"}
 {"time": "2026-12-02T04:55:17.842980+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.gpu_memory", "message": "vram layers unsloth-bnb-4bit swap-kl: resident at start 6.70 GiB, peak allocated 6.70 GiB, peak reserved 9.77 GiB, process peak 10.22 GiB, host RSS peak so far 25.72 GiB, host now anon 4.18, file 0.25, shmem 7.99 GiB"}
 {"time": "2026-12-02T04:55:17.843198+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.app.layer_views", "message": "layer views measured for unsloth-bnb-4bit on 4 probe windows"}
-{"time": "2026-12-02T04:55:19.814183+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to /home/erik/qeval_green/out2/gemma-4-e4b/gemma-4-e4b/report.md"}
-{"time": "2026-12-02T04:55:20.106284+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to /home/erik/qeval_green/out2/gemma-4-e4b/gemma-4-e4b/report.md"}
+{"time": "2026-12-02T04:55:19.814183+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to results/gemma-4-e4b/report.md"}
+{"time": "2026-12-02T04:55:20.106284+00:00", "level": "INFO", "logger": "llm_quantization_quality_eval.adapters.report", "message": "report written to results/gemma-4-e4b/report.md"}
