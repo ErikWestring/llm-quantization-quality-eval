@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Quantization numerics depend on these; bump by hand and re-run the eval.
+    ignore:
+      - dependency-name: torch
+      - dependency-name: transformers
+      - dependency-name: auto-round
     groups:
       uv-minor-patch:
         update-types: [minor, patch]
