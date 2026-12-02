@@ -43,7 +43,7 @@ def run_checks(ctx: Context, checks: list[Check]) -> list[tuple[Check, Scan, lis
     out = []
     for check in checks:
         scan = check.run(ctx)
-        kept = [h for h in scan.hits if not ctx.allow.permits(check.rule, h.path)]
+        kept = [h for h in scan.hits if not ctx.allow.permits(check.rule, h.path, h.ref)]
         out.append((check, scan, kept))
     return out
 

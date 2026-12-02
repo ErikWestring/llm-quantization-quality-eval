@@ -11,7 +11,7 @@ from pathlib import Path
 from publish_check_rules.context import Context
 from publish_check_rules.model import Check, Hit, PublishCheckError, Scan
 
-__all__ = ["checks", "has_admin_rights", "settings_problems"]
+__all__ = ["checks", "has_admin_rights", "ruleset_protection", "settings_problems"]
 
 _GH_TIMEOUT_S = 60
 _REMOTE = re.compile(r"github\.com[:/](?P<slug>[^/\s]+/[^/\s]+?)(?:\.git)?$")
@@ -60,7 +60,8 @@ def _allows_force(protection: dict[str, object]) -> bool:
     return isinstance(force, dict) and bool(force.get("enabled"))
 
 
-def _gh(root: Path, endpoint: str) -> dict[str, object] | None:
+def _run_gh(root: Path, endpoint: str) -> object | None:
+    """The parsed JSON of one `gh api` call; None when the endpoint answers 404."""
     try:
         done = subprocess.run(
             ["gh", "api", endpoint], capture_output=True, text=True, check=False,
@@ -73,11 +74,42 @@ def _gh(root: Path, endpoint: str) -> dict[str, object] | None:
     if done.returncode != 0:
         raise PublishCheckError(f"gh api {endpoint} failed: {done.stderr.strip()[:300]}")
     payload: object = json.loads(done.stdout)
-    if not isinstance(payload, dict):
+    return payload
+
+
+def _gh(root: Path, endpoint: str) -> dict[str, object] | None:
+    payload = _run_gh(root, endpoint)
+    if payload is not None and not isinstance(payload, dict):
         raise PublishCheckError(
             f"gh api {endpoint} returned {type(payload).__name__}, not an object"
         )
     return payload
+
+
+def _gh_rules(root: Path, endpoint: str) -> list[dict[str, object]]:
+    payload = _run_gh(root, endpoint)
+    if payload is None:
+        return []
+    if not isinstance(payload, list) or not all(isinstance(rule, dict) for rule in payload):
+        raise PublishCheckError(f"gh api {endpoint} did not return a list of rules")
+    return payload
+
+
+def ruleset_protection(rules: list[dict[str, object]]) -> dict[str, object] | None:
+    """The active branch rules, in the shape of classic branch protection; None without rules."""
+    if not rules:
+        return None
+    required: list[object] = []
+    for rule in rules:
+        params = rule.get("parameters")
+        if rule.get("type") == "required_status_checks" and isinstance(params, dict):
+            found = params.get("required_status_checks")
+            required = found if isinstance(found, list) else []
+    blocks_force = any(rule.get("type") == "non_fast_forward" for rule in rules)
+    return {
+        "required_status_checks": {"checks": required},
+        "allow_force_pushes": {"enabled": not blocks_force},
+    }
 
 
 def _slug(root: Path) -> str | None:
@@ -105,6 +137,10 @@ def scan_settings(ctx: Context) -> Scan:
         )
     branch = str(repo.get("default_branch", "main"))
     protection = _gh(ctx.root, f"repos/{slug}/branches/{branch}/protection")
+    if protection is None:
+        protection = ruleset_protection(
+            _gh_rules(ctx.root, f"repos/{slug}/rules/branches/{branch}")
+        )
     hits = tuple(Hit(slug, 0, "CFG-SETTINGS", p) for p in settings_problems(repo, protection))
     return Scan(1, hits, note="gh api ran")
 

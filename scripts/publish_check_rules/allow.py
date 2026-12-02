@@ -17,7 +17,14 @@ class AllowEntry:
     rule: str
     file: str
     reason: str
+    ref: str = ""
     used: bool = False
+
+    def covers(self, rule: str, path: str, ref: str) -> bool:
+        """True for the same rule, a matching path and, when `ref` is set, a commit/blob id prefix."""
+        if self.rule != rule or not fnmatchcase(path, self.file):
+            return False
+        return not self.ref or (bool(ref) and ref.startswith(self.ref))
 
 
 @dataclass
@@ -27,11 +34,11 @@ class Allow:
     suppression_baseline: dict[str, int] = field(default_factory=dict)
     source: str = "scripts/publish_check_allow.toml"
 
-    def permits(self, rule: str, path: str) -> bool:
-        """True when an entry covers (rule, path); marks the entry as used."""
+    def permits(self, rule: str, path: str, ref: str = "") -> bool:
+        """True when an entry covers (rule, path, ref); marks the entry as used."""
         hit = False
         for entry in self.entries:
-            if entry.rule == rule and fnmatchcase(path, entry.file):
+            if entry.covers(rule, path, ref):
                 entry.used = True
                 hit = True
         return hit
@@ -51,10 +58,12 @@ def _text(raw: dict[str, object], key: str, index: int) -> str:
 
 
 def _entry(raw: dict[str, object], index: int) -> AllowEntry:
+    ref = _text(raw, "ref", index) if "ref" in raw else ""
     return AllowEntry(
         rule=_text(raw, "rule", index),
         file=_text(raw, "file", index),
         reason=_text(raw, "reason", index),
+        ref=ref,
     )
 
 

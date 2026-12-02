@@ -78,6 +78,12 @@ file = "configs/qwen3.5-0.8b.toml"
 reason = "recipe read by the real-checkpoint e2e test, not a published result"
 
 [[allow]]
+rule = "COMMIT-SUBJECT-FORMAT"
+file = "commit"
+ref = "7dbdb365"
+reason = "73-character subject, one over the limit; the commit is on the protected main branch, whose history is never rewritten"
+
+[[allow]]
 rule = "TREE-SIZE-MEDIUM"
 file = "docs/assets/banner.svg"
 reason = "README banner, a vector image kept as one file"
