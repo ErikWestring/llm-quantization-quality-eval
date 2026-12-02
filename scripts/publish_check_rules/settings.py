@@ -11,7 +11,7 @@ from pathlib import Path
 from publish_check_rules.context import Context
 from publish_check_rules.model import Check, Hit, PublishCheckError, Scan
 
-__all__ = ["checks", "settings_problems"]
+__all__ = ["checks", "has_admin_rights", "settings_problems"]
 
 _GH_TIMEOUT_S = 60
 _REMOTE = re.compile(r"github\.com[:/](?P<slug>[^/\s]+/[^/\s]+?)(?:\.git)?$")
@@ -35,6 +35,15 @@ def settings_problems(repo: dict[str, object], protection: dict[str, object] | N
         (protection is None or not _allows_force(protection), "main allows force pushes"),
     ]
     return [problem for ok, problem in checks if not ok]
+
+
+def has_admin_rights(repo: dict[str, object]) -> bool:
+    """Whether the token behind `gh` may read branch protection and the security settings.
+
+    The Actions `GITHUB_TOKEN` never can, so CI skips this audit and a maintainer runs it locally.
+    """
+    permissions = repo.get("permissions")
+    return isinstance(permissions, dict) and permissions.get("admin") is True
 
 
 def _enabled(feature: object) -> bool:
@@ -89,6 +98,11 @@ def scan_settings(ctx: Context) -> Scan:
     repo = _gh(ctx.root, f"repos/{slug}")
     if repo is None or repo.get("private"):
         return Scan(0, note=f"{slug} is not public yet; settings are checked after the flip")
+    if not has_admin_rights(repo):
+        return Scan(
+            0,
+            note=f"token has no admin rights on {slug}; run `make publish-check` locally to audit settings",
+        )
     branch = str(repo.get("default_branch", "main"))
     protection = _gh(ctx.root, f"repos/{slug}/branches/{branch}/protection")
     hits = tuple(Hit(slug, 0, "CFG-SETTINGS", p) for p in settings_problems(repo, protection))

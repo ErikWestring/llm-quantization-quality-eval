@@ -1,6 +1,7 @@
 """The post-flip settings rule judges the API payloads; no network is used."""
 
-from publish_check_rules.settings import settings_problems
+import pytest
+from publish_check_rules.settings import has_admin_rights, settings_problems
 
 _ON = {"status": "enabled"}
 _GOOD_REPO: dict[str, object] = {
@@ -14,6 +15,19 @@ _GOOD_PROTECTION: dict[str, object] = {
     "required_status_checks": {"contexts": ["check"]},
     "allow_force_pushes": {"enabled": False},
 }
+
+
+@pytest.mark.parametrize(
+    ("repo", "expected"),
+    [
+        ({"permissions": {"admin": True}}, True),
+        ({"permissions": {"admin": False, "push": True}}, False),
+        ({"permissions": None}, False),
+        ({}, False),
+    ],
+)
+def test_only_an_admin_token_may_audit_settings(repo: dict[str, object], expected: bool) -> None:
+    assert has_admin_rights(repo) is expected
 
 
 def test_complete_settings_have_no_problems() -> None:
