@@ -1,11 +1,13 @@
 # Review record: PRD, DS and TS 001 to 005
 
-| Pass | Method | Date | Result |
-|---|---|---|---|
-| 1 | labelled adversarial self-pass against the code | 2026-11-29 | symbols, line cites, test names and AC counts checked; fixes under the two Folded headings below |
-| 2 | local debate (CDBT-2030, verdict B: accept after folding fixes) | 2026-11-29 | one real defect found and folded (below); the other points were already stated in the text |
-| 3 | fresh sonnet review against the code | 2026-11-29 | front matter resolves, all 169 `file::function` test references exist, every DS symbol exists except the items below |
-| 4 | local review (reviewlocal prd/ds/ts, 3 samples each, no tools) | 2026-11-29 | 15 documents reviewed; findings verified against source and folded (below); several review claims were already answered in the text and were not folded |
+All five passes ran on the same day.
+
+| Pass | Method | Result |
+|---|---|---|
+| 1 | labelled adversarial self-pass against the code | symbols, line cites, test names and AC counts checked; fixes under the two Folded headings below |
+| 2 | local debate (CDBT-2030, verdict B: accept after folding fixes) | one real defect found and folded (below); the other points were already stated in the text |
+| 3 | fresh sonnet review against the code | front matter resolves, all 169 `file::function` test references exist, every DS symbol exists except the items below |
+| 4 | local review (reviewlocal prd/ds/ts, 3 samples each, no tools) | 15 documents reviewed; findings verified against source and folded (below); several review claims were already answered in the text and were not folded |
 
 ## Folded from pass 3
 - `docs/rtm.md` and `docs/README.md` list ADR-0001 to ADR-0012; TS-005 counted 41 rows, total 122.
@@ -31,9 +33,9 @@
 - Not folded: PRD-001 reproducibility wording (FR-3 already limits it to the 1e-7 nats resolution on the same hardware); TS-004 AC-13.1 (the PRD row already says only the mean KL is recomputed); a claimed foreign DS-001 (the debate had no evidence; DS-001 is the qeval design).
 
 ## Open
-- The PRD-001 spec sidecar now carries the body's wording: the toy quantizer is named in the non-goal and the constraint is one GPU for a real run (corrected on 2026-11-29 on the goal's order to align the documents exactly).
+- The PRD-001 spec sidecar now carries the body's wording: the toy quantizer is named in the non-goal and the constraint is one GPU for a real run (corrected on the goal's order to align the documents exactly).
 - DS-001 puts `judge_models.py` in C-4 while `TeacherIdentity` belongs with the cache (C-3); component ids skip C-5.
 - Pass 4 findings not listed above were minor wording and were not individually verified.
 
-## Pass 5: every RTM row against its test (fresh Sonnet subagent, 2026-11-29)
+## Pass 5: every RTM row against its test (fresh Sonnet subagent)
 All 123 RTM rows were checked by reading each named test's assertions. Seven mismatches were found and folded. PRD-003 FR-6, AC-6.1 and AC-6.2 described per-quant heatmaps and a comparison heatmap; the code (`adapters/report.py:230`, `report_plots.py:118`) writes one `heatmap.png` with the quants side by side on one shared scale, so the PRD now says that (DS-003 already did). TS-003 AC-6.1 and AC-6.2 now state what the tests check (the file list and the dB floor; the shared scale and the images are not asserted). TS-003 AC-5.1 states that only the absence of the word "sentence" is asserted. TS-001 AC-6.2 and TS-005 AC-7.1 name the `local NMSE (dB)` column the test asserts (the swap-KL heading is asserted in `unit/shell_extra/test_layer_views_extra.py`). TS-005 AC-1.3 names `heatmap.png`. TS-005 AC-7.2 states the stored size is None, not half the weight count. TS-001 AC-1.2 and TS-002 AC-1.3 state only what the tests assert, the ValueError message, and make no claim about model loading.

@@ -16,7 +16,7 @@ We will use option B. `EvalProtocol.kl_method` is `KlMethod.TOPK` by default, wi
 
 - A top-k run says in its caveats that its KL is a lower bound on the full-vocabulary KL, and `exact_windows = N` adds an `ExactCheck` (full against top-k KL on the first N windows) so the gap is measured, not argued.
 - Results carry `config.protocol.kl_method` (results schema 5), so a top-k number is never read as a full one.
-- This amends ADR-0001 item 3 (the other items stand); the earlier draft of this ADR made full the default and was reversed by the maintainer on 2026-11-28.
+- This amends ADR-0001 item 3 (the other items stand); the earlier draft of this ADR made full the default and was reversed by the maintainer.
 
 ## Consequences
 - Ranking runs are cheap: a recipe's cache is about 0.2 GB, and each model loads once.
