@@ -73,6 +73,11 @@ file = "configs/demo-cpu.toml"
 reason = "the CPU demo writes to results/demo, not a folder named after its config"
 
 [[allow]]
+rule = "RESULTS-DIR-EXISTS"
+file = "configs/qwen3.5-0.8b.toml"
+reason = "recipe read by the real-checkpoint e2e test, not a published result"
+
+[[allow]]
 rule = "TREE-SIZE-MEDIUM"
 file = "docs/assets/banner.svg"
 reason = "README banner, a vector image kept as one file"
