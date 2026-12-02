@@ -72,4 +72,4 @@ The run scores KL over the reference's top-k tokens plus one tail bucket, a lowe
 
 ## Environment
 
-python 3.12.13, torch 2.14.0, transformers 5.17.0, gpu NVIDIA GeForce RTX 4090, git 1a93ce24af353a0ec3aed42ec61f13d64f2ef42a
+python 3.12.13, torch 2.14.0, transformers 5.17.0, gpu NVIDIA GeForce RTX 4090, git 4c93b8906e58be967533181fcc41540b8739e50b

@@ -15,13 +15,13 @@ Noise floor (mean KL, reference vs itself), per corpus:
 
 | quant | GiB | bits/weight | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- |
-| rtn-int4 | n/a | n/a | 0.2044 [0.1948, 0.2150] | >10,000x | above noise | 0.716 [0.697, 0.733] |
+| rtn-int4 | n/a | n/a | 0.2041 [0.1946, 0.2148] | >10,000x | above noise | 0.717 [0.699, 0.733] |
 
 Tail of the KL distribution and perplexity:
 
 | quant | median KL | p99 KL | p99.9 KL | max KL | delta token PPL [95% CI] | calibrated on eval data |
 | --- | --- | --- | --- | --- | --- | --- |
-| rtn-int4 | 0.1437 | 1.2674 | 2.9637 | 5.7520 | 13.122 [11.684, 14.735] | - |
+| rtn-int4 | 0.1432 | 1.2069 | 3.0735 | 5.7842 | 13.198 [11.747, 14.849] | - |
 
 ![mean KL](kl_wikitext2.png)
 
@@ -32,4 +32,4 @@ Tail of the KL distribution and perplexity:
 
 ## Environment
 
-python 3.12.13, torch 2.14.0, transformers 5.17.0, gpu NVIDIA GeForce RTX 4090, git 1a93ce24af353a0ec3aed42ec61f13d64f2ef42a
+python 3.12.13, torch 2.14.0, transformers 5.17.0, gpu none, git 4c93b8906e58be967533181fcc41540b8739e50b
