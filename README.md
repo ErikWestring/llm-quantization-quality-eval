@@ -4,13 +4,13 @@
 
 ![license MIT](https://img.shields.io/badge/license-MIT-blue) ![python 3.12](https://img.shields.io/badge/python-3.12-blue) ![line coverage 99%+](https://img.shields.io/badge/line%20coverage-99%25%2B%20enforced-brightgreen) [![ci](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikWestring/llm-quantization-quality-eval/actions/workflows/ci.yml)
 
-**Which quant can you trust? Measure the quality loss of quantized LLMs, with confidence intervals and a noise floor.**
+**Measures the quality loss of quantized LLMs, with confidence intervals and a noise floor.**
 
 ## When to use this repo
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
-| **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.2x as far as noise does and keeps the top token 96.9% of the time; GPTQ 52.8x and 90.4% |
+| **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.3x as far as noise does and keeps the top token 96.9% of the time; GPTQ 53.9x and 90.5% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
 | **Tell a real gap from noise** | nothing extra | a noise floor of 0.0011, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
@@ -27,8 +27,8 @@ keeping in higher precision.
 
 [Quickstart](#quickstart) · [Use it on your models](#using-it-on-your-own-models) · [Results](#results) · [How it works](#how-it-works) · [Sample report](results/qwen3.5-4b/report.md) · [Per-layer view](results/qwen3.5-4b/layers.md)
 
-A quantized model is a different model. `qeval` shows how far it moved, and where. Four terms carry
-every number below:
+`qeval` measures how far a quantized model's output moves from that of the original, and which layers
+account for it. The results below use four terms:
 
 - **KL** (Kullback-Leibler divergence): how far the quant's next-token probabilities moved from the
   BF16 model's, averaged over every scored token. 0 means identical.
@@ -105,7 +105,7 @@ The headline table above shows the first three items; the rest come from the sam
 - **Noise floor**: the BF16 model compared with itself under different batch sizes (0.0011 on
   wikitext2 here), so every mean is also shown as a multiple of it and labelled "above noise" or
   "within noise".
-- **Confidence intervals**: a 95% bootstrap interval on every mean, never a bare number.
+- **Confidence intervals**: a 95% bootstrap interval on every mean.
 - **Per-layer damage**: for FP8, the attention blocks of layers 15 and 11 have the largest local
   error (about 7 percent relative L2); `layers.md` lists the top modules and `heatmap.png`
   shows all layers.
@@ -221,9 +221,10 @@ an index page.
 `--extra recipes` for all of them. [docs/recipes.md](docs/recipes.md) explains how to run a recipe
 and how to write your own.
 
-`qeval --version` prints the version. Exit codes: 0 success, 1 an error (printed as one line on
-stderr, never a traceback: a bad config, a failed run, a corrupt results file), 2 a usage error
-(unknown command, missing file argument).
+`qeval --version` prints the version. Exit codes: 0 success, 1 an error, 2 a usage error
+(unknown command, missing file argument). A recognised error (a bad config, a failed run, a corrupt
+results file, a full disk) is printed as one line on stderr. An unexpected one, such as running out
+of GPU memory, shows its traceback.
 
 The BF16 model's output on each text is stored in `cache/` the first time and reused. Scoring
 another quant later does not load the BF16 model again.
