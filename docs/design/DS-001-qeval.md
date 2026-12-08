@@ -99,7 +99,7 @@ verified_by: [TS-001]
 
 ## 1. Implements
 
-PRD-001: quantized checkpoints are compared by a single number that hides both noise and damage to the output distribution. The reader needs the loss against the reference, with its uncertainty.
+PRD-001: quantized checkpoints are often compared by a single number that shows neither the measurement noise nor the damage to the output distribution. This design measures each checkpoint's loss against the BF16 reference and reports it with its uncertainty and a measured noise floor, so that a reader can judge whether the loss is larger than the noise.
 
 ## 2. AC coverage map
 
@@ -153,11 +153,11 @@ Layers run `core <- adapters <- app <- cli`; the layer rules and enforced contra
 | Orchestration (no component) | `app/run_eval.py`, `app/run_all.py`, `app/wiring.py`, `app/context.py`, `app/logging_setup.py`, `cli/main.py` |
 | Per-layer analysis (owned by DS-003) | `app/layer_views.py`, `app/layer_swap.py` |
 
-The within-noise label (`noise_label`, `adapters/report.py`) lives in the report renderer and is owned by C-6. The report renderer loads no model for a related reason that is enforced: the import-linter contract "adapters are independent" (`pyproject.toml`) forbids `adapters/report.py` from importing `adapters/hf_model.py`, directly or indirectly.
+The within-noise label (`noise_label`, `adapters/report.py`) lives in the report renderer and is owned by C-6. The report renderer also loads no model, and this is enforced: the import-linter contract "adapters are independent" (`pyproject.toml`) forbids `adapters/report.py` from importing `adapters/hf_model.py`, directly or indirectly.
 
-The noise floor: quantized checkpoints are scored at batch size 1 (the default of `score_windows` in `app/score_quant.py`), the same batch size as the cached reference, so the batch-size-1 side of the floor matches the scoring the floor multiple divides; the teacher cache holds the reference scored at batch size 1; the A/A arm scores the same reference again at `AA_BATCH_SIZE = 2` (`app/eval_stages.py:81`). The floor is the mean of the per-window divergence between the two (the point estimate of `bootstrap_mean_ci`, which also yields an interval that the run does not use for the divisor; the within-noise label does use the floor's upper bound, `floor.high`), and the divisor of a floor multiple is the larger of the floor and 1e-7 nats (`FLOOR_RESOLUTION_NATS`, `app/run_eval.py`). A floor at or below that resolution means the two batch sizes took numerically indistinguishable kernel paths. It does not show that noise is zero on other hardware.
+The noise floor compares two scorings of the reference. The teacher cache holds the reference scored at batch size 1, and the A/A arm scores the same reference again at `AA_BATCH_SIZE = 2` (`app/eval_stages.py:81`). Quantized checkpoints are also scored at batch size 1 (the default of `score_windows` in `app/score_quant.py`), so the batch-size-1 side of the floor matches the scoring that the floor multiple divides. The floor is the mean of the per-window divergence between the two reference scorings, taken as the point estimate of `bootstrap_mean_ci`. That call also yields an interval. The divisor of a floor multiple does not use the interval, but the within-noise label does use its upper bound, `floor.high`. The divisor is the larger of the floor and 1e-7 nats (`FLOOR_RESOLUTION_NATS`, `app/run_eval.py`). A floor at or below that resolution means the two batch sizes took numerically indistinguishable kernel paths. It does not show that noise is zero on other hardware.
 
-Window overlap: refused. `protocol.stride` has no default and must equal the context length (`EvalProtocol` in `core/schema.py` rejects a smaller stride), because overlapping windows are not independent and the bootstrap would give an interval that is too narrow. No block resampling is implemented.
+Overlapping windows are refused. `protocol.stride` has no default and must equal the context length (`EvalProtocol` in `core/schema.py` rejects a smaller stride), because overlapping windows are not independent and the bootstrap would give an interval that is too narrow. No block resampling is implemented.
 
 
 ## 4. Interfaces & data shapes
@@ -235,7 +235,7 @@ Checkpoint production (the tool never quantizes); the model hubs' formats; the u
 
 ## 10. Spawned: ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0010
 
-DS-002 (measurement), DS-003 (layer analysis), DS-004 (reporting) and DS-005 (CLI and operations) refine parts of this design, and those parts are specified there. This document is the umbrella. Sec 2 gives the design answer per AC at the level of component and decision, and DS-002..005 carry the mechanism detail. Where they differ, the child document that describes the code governs.
+DS-002 (measurement), DS-003 (layer analysis), DS-004 (reporting) and DS-005 (CLI and operations) refine and specify parts of this design. This document is the umbrella: Sec 2 gives the design answer per AC at the level of component and decision, and DS-002..005 carry the mechanism detail. Where they differ, the child document that describes the code governs.
 
 ## Source cross-references
 

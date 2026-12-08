@@ -2,13 +2,13 @@
 
 ## Purpose
 
-`qeval` measures the quality a quantized LLM checkpoint loses relative to its BF16 reference, and determines whether that loss exceeds measurement noise. This prevents checkpoints from being ranked on differences that noise could explain.
+`qeval` measures how much quality a quantized LLM checkpoint loses relative to its BF16 reference and states whether that loss exceeds measurement noise. The purpose is to keep readers from ranking checkpoints on differences that noise could explain.
 
 This document defines the scope and goals of the tool. PRD-002 to PRD-005 specify measurement, layer analysis, reporting and the command-line interface.
 
 ## Problem in context
 
-Quantized models are usually ranked by one number per checkpoint, and a small gap is read as a winner. Two things hide in that number: run-to-run noise that is as large as the gap, and damage to the output distribution that perplexity does not show. The reader needs the loss against the reference, with its uncertainty, in one place.
+Quantized checkpoints are commonly ranked by a single number each, and even a small gap is taken as a meaningful difference. Such a number has two weaknesses. It does not show whether the measurement noise is as large as the gap. Perplexity, the usual choice, can also miss damage to the output distribution. A reader choosing a checkpoint needs its loss against the reference and the uncertainty of that loss, reported together.
 
 ## Goals
 
@@ -23,7 +23,7 @@ Quantized models are usually ranked by one number per checkpoint, and a small ga
 
 - A practitioner choosing between quantized checkpoints of one model.
 - A reader of the published results who wants to rerun a row from pinned inputs.
-- A maintainer who wants a no-GPU, no-download self-test before spending GPU time.
+- A maintainer who wants to run a self-test, needing no GPU and no download, before spending GPU time.
 
 ## Non-goals
 
@@ -59,7 +59,7 @@ Terms:
 
 ## Alternatives
 
-A perplexity-only table is not used: it hides distribution damage and gives no noise estimate.
+A table of perplexity alone was rejected. It can miss damage to the output distribution and gives no estimate of noise.
 
 <!-- requirements:start (generated from the spec file) -->
 

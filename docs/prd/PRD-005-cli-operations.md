@@ -4,7 +4,7 @@ The tool is designed to be installed and run with a single command, but the cost
 ## Key terms
 - Run configuration: a file naming the reference, the quants, the corpora and the protocol, every model pinned to a revision.
 - Suite: a file listing run configurations by name.
-- Self-test: `qeval smoke`, with no configuration it scores a rounded copy of a tiny model on a CPU.
+- Self-test: `qeval smoke`. With no configuration it scores a rounded copy of a tiny model on a CPU.
 - Finished configuration: a run folder whose stored results parse and carry a configuration equal, field by field after parsing, to the one requested.
 - Model work: loading a model's weights and running it; the metadata queries to the model hub that the gated-model check makes are not model work.
 - Divergence (the "score" of the self-test): the KL divergence of the quant's next-token distribution from the reference's, defined in PRD-001; zero when the two are identical, up to float32 rounding (about 1e-7).
