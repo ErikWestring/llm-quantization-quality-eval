@@ -276,6 +276,19 @@ def test_commit_subject_and_email_rules_fire(repo: Path) -> None:
     assert {"COMMIT-SUBJECT-FORMAT", "COMMIT-AUTHOR-EMAIL"} <= _fired(repo)
 
 
+def test_a_dependabot_commit_made_on_github_is_allowed(repo: Path) -> None:
+    message = f"build(deps): bump x\n\nSigned-off-by: dependabot[bot] <support{'@'}github.com>"
+    env = {"GIT_COMMITTER_EMAIL": f"noreply{'@'}github.com"}
+    _ = _git(repo, "commit", "-q", "--allow-empty", "-m", message, env=env)
+    assert not {"COMMIT-COMMITTER-EMAIL", "COMMIT-MSG-PRIVATE"} & _fired(repo)
+
+
+def test_the_github_committer_address_is_not_accepted_as_an_author(repo: Path) -> None:
+    env = {"GIT_AUTHOR_EMAIL": f"noreply{'@'}github.com"}
+    _ = _git(repo, "commit", "-q", "--allow-empty", "-m", "fix: adjust", env=env)
+    assert "COMMIT-AUTHOR-EMAIL" in _fired(repo)
+
+
 def test_unpinned_dependency_and_ci_action_fire(repo: Path) -> None:
     pyproject = '[project]\nname = "x"\ndependencies = ["numpy>=1.0"]\n'
     workflow = "name: ci\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n"

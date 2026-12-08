@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 NOREPLY_SUFFIX = "@users.noreply.github.com"
+# GitHub's own public addresses: the committer of commits made on GitHub, and Dependabot's sign-off.
+GITHUB_COMMITTER = "noreply" + "@github.com"
+DEPENDABOT_SIGNOFF = "support" + "@github.com"
 
 EMAIL = r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
 

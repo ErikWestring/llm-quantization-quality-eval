@@ -65,7 +65,8 @@ def scan_emails(ctx: Context, rule: str, role: str) -> Scan:
     hits = []
     for c in ctx.commits:
         email = c.author_email if role == "author" else c.committer_email
-        if not email.endswith(pat.NOREPLY_SUFFIX):
+        is_github = role == "committer" and email == pat.GITHUB_COMMITTER
+        if not (is_github or email.endswith(pat.NOREPLY_SUFFIX)):
             hits.append(_hit(c, rule, f"{role} email is not the noreply form: {email}"))
     return Scan(len(ctx.commits), tuple(hits))
 
@@ -79,6 +80,8 @@ def _message_check(rule: str, summary: str, regexes: tuple[str, ...], flags: int
 
 
 def _not_noreply(address: str) -> bool:
+    if address == pat.DEPENDABOT_SIGNOFF:
+        return False
     return "@" not in address or not address.endswith(pat.NOREPLY_SUFFIX)
 
 
