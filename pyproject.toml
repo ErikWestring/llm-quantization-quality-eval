@@ -174,7 +174,7 @@ venvPath = "."
 venv = ".venv"
 pythonVersion = "3.12"
 extraPaths = ["src"]
-exclude = ["scripts", ".venv", "**/__pycache__"]
+exclude = ["scripts", ".venv", "**/__pycache__", "docs/metrics"]
 # Never infer return types from library source (torch and co.); use py.typed packages and stubs.
 useLibraryCodeForTypes = false
 reportUnknownParameterType = true
