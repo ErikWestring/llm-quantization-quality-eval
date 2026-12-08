@@ -2,16 +2,22 @@
 
 ## Purpose
 
-`qeval` measures how much quality a quantized LLM checkpoint lost against its BF16 reference, and whether that loss is larger than the measurement noise. It exists so that nobody picks a winner from a gap that could be noise. This PRD states the purpose and goals of the whole tool; PRD-002 (measurement), PRD-003 (layer analysis), PRD-004 (reporting and reproducibility) and PRD-005 (command line and operations) each refine one confined part of it, and each has this PRD as its parent.
+`qeval` measures the quality a quantized LLM checkpoint loses relative to its BF16 reference, and determines whether that loss exceeds measurement noise. This prevents checkpoints from being ranked on differences that noise could explain.
+
+This document defines the scope and goals of the tool. PRD-002 to PRD-005 specify measurement, layer analysis, reporting and the command-line interface.
+
+## Problem in context
+
+Quantized models are usually ranked by one number per checkpoint, and a small gap is read as a winner. Two things hide in that number: run-to-run noise that is as large as the gap, and damage to the output distribution that perplexity does not show. The reader needs the loss against the reference, with its uncertainty, in one place.
 
 ## Goals
 
-1. Honest numbers: every reported quality number carries its uncertainty, and the report says whether a loss is within the measured noise floor.
-2. Damage that perplexity hides: divergence from the reference distribution and top-1 agreement come first, perplexity second.
-3. Reproducible: pinned revisions and the recorded environment reproduce the same numbers, from stored results without a GPU and by rerunning on the same hardware.
-4. Limits first: the known weaknesses of the measurement sit next to the numbers they qualify.
-5. Misses kept: null and negative results stay in the table with their numbers.
-6. Works on the first try: a clean clone reaches a real result with one install and one command.
+1. Every quality metric is reported with its uncertainty, and each loss is classified as within or above the noise floor.
+2. Divergence from the reference distribution and top-1 agreement are the primary metrics; perplexity is secondary.
+3. Results are reproducible: model and dataset revisions are pinned and the environment is recorded. Reports can be regenerated without a GPU. Rerunning on the same hardware yields the same results.
+4. Known limitations of the measurement are stated alongside the results they affect.
+5. All completed results are reported, including null and negative ones.
+6. A clean checkout produces a demo report with one installation step and one command.
 
 ## Users
 
@@ -28,32 +34,28 @@
 
 ## Success measures
 
-- Every result row of a published run carries an interval and a noise-floor multiple (SM-1 in the spec sidecar); a run with a row lacking an interval is not published. The publication gate in the spec sidecar checks the interval only; the noise-floor multiple is a reported measure that the gate does not enforce.
+- Every published result includes a confidence interval and a noise-floor multiple (SM-1). A run with a missing interval is not published; a missing noise-floor multiple does not block publication.
 - The self-test and the demo run on a clean checkout with no GPU and exit zero (AC-6.1, AC-6.2).
 - Real runs exist for Qwen3.5-4B and Gemma 4 E4B under `results/`; those are the baseline SM-1 refers to.
 
 ## Child PRDs
 
-| PRD | Confined topic |
+| PRD | Covers |
 |---|---|
 | PRD-002 | the divergence, interval and noise-floor measurement |
 | PRD-003 | per-layer analysis of where a build loses quality |
 | PRD-004 | the report, stored results and reproducibility |
 | PRD-005 | the commands, configs, preflight checks and failure behaviour |
 
-## Problem in context
-
-Quantized models are usually ranked by one number per checkpoint, and a small gap is read as a winner. Two things hide in that number: run-to-run noise that is as large as the gap, and damage to the output distribution that perplexity does not show. The reader needs the loss against the reference, with its uncertainty, in one place. The six goals (listed in `PRD-001-qeval.spec.yaml` under `product_goals`) are the outcomes the child PRDs serve; the mapping of each FR to its goal is carried in the child PRDs, not in this umbrella.
-
-## Evidence
+## Scope and terms
 
 Scope: runnable examples for common community quantizations of Qwen3.5-4B and Gemma 4 E4B, and a Qwen3.5-0.8B CPU demo that quantizes on the fly. Only public checkpoints are used; the tool never trains or fine-tunes.
 
 Terms:
 - Reference: the BF16 checkpoint of the model a quantized checkpoint was made from.
 - Divergence: how far a checkpoint's next-token distribution is from the reference's, averaged over evaluation tokens.
-- Noise floor: the divergence between the reference's cached log-probabilities (scored at batch size 1) and a second scoring of the same reference, weights and tokens at a larger batch size; the two differ only because the batch size changes the order of floating-point reductions in the kernels. It measures batch-composition spread, not the spread between two reruns on the same hardware, which is deterministic. Its smallest value is 1e-7 nats, the resolution of the stored float32 log-probabilities.
-- Within noise: a checkpoint whose divergence interval starts at or below the upper end of the noise floor's interval. The tool scores each checkpoint against the reference only; it draws no comparison or ranking between checkpoints.
+- Noise floor: how much the reference differs from itself when scored at a different batch size (the cached log-probabilities at batch size 1 against a second scoring at a larger one). Weights and tokens are identical; only the order of floating-point operations changes. This is not rerun variation, since reruns on the same hardware are deterministic. The smallest value it can take is 1e-7 nats, the precision of the stored float32 log-probabilities.
+- Within noise: a checkpoint whose divergence interval starts at or below the upper end of the noise floor's interval.
 
 ## Alternatives
 
