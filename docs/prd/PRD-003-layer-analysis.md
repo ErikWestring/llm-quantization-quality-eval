@@ -1,8 +1,7 @@
 # Layer analysis of a quantized model (PRD-003)
 ## Problem in context
-A quant's divergence says how much was lost, not where. Quantization damage is uneven: some layers and weight types carry most of it, and a recipe can be repaired by treating them differently. This PRD therefore describes diagnostic views of where the error sits. They explain the headline numbers of PRD-002 and never replace them. The FR, AC, NFR and SM fields are in `PRD-003-layer-analysis.spec.yaml`; "Approved" there approves the specification, and the implementation state is per FR. The umbrella is PRD-001; placement in the report is PRD-004.
-## Evidence
-Key terms:
+Divergence shows how much quality was lost, but not where. The damage is uneven: a few layers and weight types often account for most of it, and a recipe can be improved by treating them differently. This document specifies diagnostic views that locate the error. They supplement the headline metrics of PRD-002 and do not replace them. "Approved" status applies to the specification; implementation state is tracked per requirement. See PRD-001 for overall scope and PRD-004 for placement in the report.
+## Key terms
 - Isolated error: output error of one layer when it alone is quantized and fed the reference input.
 - Accumulated error: output error of a layer when the quantized build runs freely, so it includes all upstream error.
 - Weight type: a module group inside a layer. The rendered views use the groups `self_attn` and `mlp`; per-linear values (for example `mlp.down_proj`) are measured and stored but not rendered.
@@ -11,7 +10,7 @@ Key terms:
 - Layer layout: the number and order of decoder layers and their weight types.
 - Packed format: a storage format whose layer tensors cannot be loaded into the reference's layers even when the layout above matches; it is refused by the layer swap, so it gets the FR-7 warning and no swap result.
 ## Alternatives
-Reading the weak layers off the aggregate divergence alone is not done: the aggregate cannot localise damage. Non-goal: any recommendation of a recipe, which stays a non-goal.
+Inferring weak layers from the aggregate divergence was rejected because an aggregate cannot localise damage. Recommending a recipe is out of scope.
 
 <!-- requirements:start (generated from the spec file) -->
 

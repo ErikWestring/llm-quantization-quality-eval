@@ -1,8 +1,7 @@
 # Reporting and reproducibility (PRD-004)
 ## Problem in context
-A quantization table is only as good as the data behind it. A run on a large model takes hours of GPU time, so a table that cannot be rebuilt from stored data cannot, in practice, be audited. The run folder therefore stores the per-window values next to the aggregate record, and the report is rendered from the aggregate record alone. The per-window file is a consistency gate on regeneration (its per-quant, per-corpus mean KL must match the record within a relative 1e-6), and regeneration re-serialises the aggregate record from what it loaded, so its measured values are unchanged and only hand edits to the file are lost. The umbrella is PRD-001; invoking these behaviours from the command line is PRD-005.
-## Evidence
-Key terms:
+A quantization table is only as reliable as the data behind it. A run on a large model takes hours of GPU time, so a table that cannot be rebuilt from stored data cannot realistically be audited. Each run folder stores per-window values alongside the aggregate record, and the report is rendered from the aggregate record alone. On regeneration, the mean KL per quant and corpus in the per-window file must match the record within a relative 1e-6. The record is then rewritten from the loaded data: measured values are unchanged, and manual edits to the file are lost. See PRD-001 for overall scope and PRD-005 for the command line.
+## Key terms
 - Run folder: the one directory a single run writes all its outputs into.
 - Report: the human-readable file in the run folder (`report.md`).
 - Results record: the schema-validated aggregate result (`results.json`).
@@ -13,7 +12,7 @@ Key terms:
 - Failed run: a single run (`qeval run`) that raised an exception other than an interrupt before writing all three outputs (`results.json`, `report.md` and `per_window.parquet`).
 - Interrupted write: a write that did not finish; it leaves the previous file or nothing.
 ## Alternatives
-Regenerating the report by rerunning the evaluation was considered and is not done: it needs the GPU and the model downloads, which defeats checking by a third party. Non-goal: any "rerun to verify" path as the only route to a report, and any path that needs the GPU, the model weights or live in-run objects.
+Regenerating the report by rerunning the evaluation was rejected because it needs the GPU and the model downloads, which prevents third-party checking. It is out of scope for rerunning to be the only route to a report, or for report regeneration to need the GPU, the model weights or live in-run objects.
 
 <!-- requirements:start (generated from the spec file) -->
 

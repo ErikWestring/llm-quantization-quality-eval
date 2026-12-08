@@ -1,9 +1,7 @@
 # CLI and operations (PRD-005)
 ## Problem in context
-The tool is meant to be installed and used in one command, but its jobs differ widely in cost: a CPU self-test takes seconds, a suite on a 4B model takes hours of GPU time. A setup error found late (a gated model, a full disk, an unwritable folder) throws that cost away. So the command layer owns the cheap checks that run first, and the single-line failure contract that follows. The umbrella is PRD-001; what the commands write is PRD-004.
-## Evidence
-Failures must surface in minutes, not after hours of GPU time.
-Key terms:
+The tool is designed to be installed and run with a single command, but the cost of its jobs varies widely: the CPU self-test takes seconds, while a suite on a 4B model takes hours of GPU time. A setup error found late, such as a gated model, a full disk or an unwritable folder, wastes that time. Failures must surface in minutes, so the command layer runs inexpensive checks first and reports any failure on a single line. See PRD-001 for overall scope and PRD-004 for what the commands write.
+## Key terms
 - Run configuration: a file naming the reference, the quants, the corpora and the protocol, every model pinned to a revision.
 - Suite: a file listing run configurations by name.
 - Self-test: `qeval smoke`, with no configuration it scores a rounded copy of a tiny model on a CPU.
@@ -15,7 +13,7 @@ Key terms:
 - Demo: `qeval demo`.
 - Dry run: resolve revisions and check disk room only.
 ## Alternatives
-Letting each command fail wherever the problem first appears is not done: a gated model would then surface after the reference had been cached. That rejection holds for the self-test and the suite command only; run and demo still fail at model load. Non-goal: a design in which no setup problem is checked before model loading; the self-test's GPU comparison is a post-load verification, not a pre-flight check.
+Letting each command fail wherever a problem first appears was rejected for the self-test and the suite command: a gated model would surface only after the reference had been cached. The run and demo commands still fail at model load. The self-test's GPU comparison runs after loading and is not a pre-flight check.
 
 <!-- requirements:start (generated from the spec file) -->
 
