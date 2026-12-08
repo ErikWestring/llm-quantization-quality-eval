@@ -10,7 +10,7 @@
 
 | You want to | You give it | You get back (example, Qwen3.5-4B) |
 | --- | --- | --- |
-| **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.3x as far as noise does and keeps the top token 96.9% of the time; GPTQ 53.9x and 90.5% |
+| **Compare quants from Hugging Face** | the BF16 model and 2 or more quantized builds of it (FP8, GPTQ, AutoRound, bnb 4-bit) | FP8 moves the output 8.3x as far as noise does and keeps the top token 98.1% of the time; GPTQ 53.9x and 91.8% |
 | **Check your own quant** before you ship it | your checkpoint next to its BF16 original | one KL value with a 95% interval, in the same table as any other quant |
 | **Tell a real gap from noise** | nothing extra | a noise floor of 0.0011, measured as BF16 against itself, and each quant as a multiple of it |
 | **Find where the damage is** | nothing extra | KL per decoder layer, with full-attention layers separate from the others |
@@ -43,9 +43,9 @@ column left out). GPTQ moves the model 53.9x more than noise does:
 
 | quant | GiB | mean KL [95% CI] | x floor | vs floor | same top-1 [95% CI] | top-k gap |
 | --- | --- | --- | --- | --- | --- | --- |
-| fp8-dynamic | 6.86 | 0.0088 [0.0077, 0.0113] | 8.3x | above noise | 0.969 [0.967, 0.970] | 5.2% |
-| gptq-w4a16 | 4.52 | 0.0573 [0.0537, 0.0631] | 53.9x | above noise | 0.905 [0.902, 0.908] | 6.5% |
-| autoround-int4 | 3.65 | 0.0461 [0.0422, 0.0522] | 43.3x | above noise | 0.918 [0.915, 0.921] | 5.9% |
+| fp8-dynamic | 6.86 | 0.0088 [0.0077, 0.0113] | 8.3x | above noise | 0.981 [0.979, 0.982] | 5.2% |
+| gptq-w4a16 | 4.52 | 0.0573 [0.0537, 0.0631] | 53.9x | above noise | 0.918 [0.916, 0.921] | 6.5% |
+| autoround-int4 | 3.65 | 0.0461 [0.0422, 0.0522] | 43.3x | above noise | 0.932 [0.929, 0.934] | 5.9% |
 
 "top-k gap" is how much lower the headline top-128 KL is than the full-vocabulary KL, as a share of
 the full value, on the first 16 of the 32 windows. Across all 12 quant and corpus rows of the three
