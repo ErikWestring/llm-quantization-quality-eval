@@ -74,14 +74,23 @@ def _layers(
 ) -> None:
     """Swap KL against decoder layer, one line per quant: higher means that layer hurts more.
 
-    The x position is the layer index, so a layer without a measurement leaves a gap."""
+    The x position is the layer index, so a layer without a measurement leaves a gap. A log axis
+    cannot show 0, so a layer with KL exactly 0 is a triangle on the x axis."""
+    note = ""
     for color, (name, by_layer) in zip(itertools.cycle(colors), swap.items(), strict=False):
         layers = sorted(by_layer)
-        ax.plot(layers, [by_layer[i] for i in layers], color=color, linewidth=width, label=name)
+        values = [by_layer[i] or float("nan") for i in layers]
+        # the dot keeps a layer visible when both neighbours are gaps
+        ax.plot(layers, values, color=color, linewidth=width, marker=".", label=name)
+        zeros = [i for i in layers if by_layer[i] == 0]
+        if zeros:
+            on_axis = ax.get_xaxis_transform()
+            ax.plot(zeros, [0.04] * len(zeros), "v", color=color, transform=on_axis)
+            note = " (triangle: KL 0)"
     _grid_log(ax, alpha)
     ax.set_xlabel("decoder layer")
     ax.set_ylabel("KL (log scale)")
-    ax.set_title("Which layers hurt: KL when only that one layer is quantized")
+    ax.set_title(f"Which layers hurt: KL when only that one layer is quantized{note}")
     ax.margins(x=0.01)
 
 
@@ -147,7 +156,7 @@ def _draw(
             _layers(swap, fig.add_subplot(grid[2 * row + 1, :]), colors, width, alpha)
         fig.tight_layout()
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out_path)
+        fig.savefig(out_path, pil_kwargs={"optimize": True})
         plt.close(fig)
 
 
