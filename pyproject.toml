@@ -28,16 +28,16 @@ dependencies = [
     "typer==0.29.3",
     "pyarrow==26.0.1",
     "accelerate==1.16.0",
-    "nvidia-ml-py==13.615.71",
+    "nvidia-ml-py==13.620.70",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "basedpyright==1.40.2",
     "scipy-stubs==1.18.1.1",
     "pytest==9.2.0",
-    "hypothesis==6.170.28",
+    "hypothesis==6.173.2",
     "import-linter==2.17",
     "griffe==2.4.1",
     "pyyaml==6.0.4",
@@ -51,12 +51,12 @@ autoround = [
     "auto-round==0.16.1",
 ]
 bnb = [
-    "bitsandbytes==0.50.2",
+    "bitsandbytes==0.51.0",
 ]
 recipes = [
     "compressed-tensors==0.20.1",
     "auto-round==0.16.1",
-    "bitsandbytes==0.50.2",
+    "bitsandbytes==0.51.0",
 ]
 
 [project.urls]
@@ -256,5 +256,5 @@ markers = [
 [dependency-groups]
 dev = [
     "pytest-cov==7.1.0",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
 ]
