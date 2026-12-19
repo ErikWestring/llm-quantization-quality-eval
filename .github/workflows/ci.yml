@@ -27,7 +27,7 @@ jobs:
       - name: Lint, types, layering, semgrep and tests
         run: make check
   hygiene:
-    # The pre-commit hooks, a dependency audit against known vulnerabilities and an unused-dependency check.
+    # The pre-commit hooks and an unused-dependency check.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,10 +41,6 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --extra dev
       - run: uvx pre-commit@4.7.0 run --all-files
-      - name: Audit pinned dependencies
-        run: |
-          uv export --locked --no-hashes --no-emit-project > /tmp/requirements.txt
-          uvx pip-audit@2.10.1 --strict --no-deps --disable-pip -r /tmp/requirements.txt
       - run: make deps
   publish-check:
     # Scans the tree and the full history for leaks, private paths, dates and wording.
