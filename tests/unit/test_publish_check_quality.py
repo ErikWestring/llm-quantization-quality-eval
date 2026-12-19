@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from publish_check_rules.allow import Allow
 from publish_check_rules.context import Context
 from publish_check_rules.quality import GENERATOR, QUALITY_DOC, scan_quality_fresh, source_digest
@@ -49,3 +50,19 @@ def test_changed_source_makes_the_report_stale(tmp_path: Path) -> None:
     _record(tmp_path)
     _ = (tmp_path / "src" / "mod.py").write_text("X = 2\n", encoding="utf-8")
     assert _rules(ctx) == ["QUALITY-STALE"]
+
+
+@pytest.mark.parametrize(
+    ("after", "expected"),
+    [('  "ruff==2.0",\n', []), ('  "ruff==1.0",\n  "rich==1.0",\n', ["QUALITY-STALE"])],
+    ids=["version-bump", "added-dependency"],
+)
+def test_only_a_changed_dependency_set_makes_pyproject_stale(
+    tmp_path: Path, after: str, expected: list[str]
+) -> None:
+    ctx = _repo(tmp_path)
+    project = tmp_path / "pyproject.toml"
+    _ = project.write_text('dev = [\n  "ruff==1.0",\n]\n', encoding="utf-8")
+    _record(tmp_path)
+    _ = project.write_text(f"dev = [\n{after}]\n", encoding="utf-8")
+    assert _rules(ctx) == expected

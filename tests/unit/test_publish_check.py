@@ -101,6 +101,19 @@ def test_without_user_name_the_head_author_feeds_the_name_rules(repo: Path) -> N
     assert "TEXT-NAME" in set(_HIT_LINE.findall(done.stdout)), done.stdout + done.stderr
 
 
+def test_the_project_author_feeds_the_name_rules_whoever_committed_last(repo: Path) -> None:
+    _plant_name(repo)
+    _commit(repo, {"pyproject.toml": '[project]\nauthors = [{ name = "Ada Lovelace" }]\n'})
+    bot = "--author=dependabot[bot] <bot@users.noreply.github.com>"
+    _ = _git(repo, "commit", "-q", "--amend", "--no-edit", bot)
+    _ = _git(repo, "config", "--unset", "user.name")
+    argv = [sys.executable, str(_SCRIPT), "all", "--root", str(repo), "--no-external"]
+    done = subprocess.run(
+        argv, capture_output=True, text=True, check=False, env={**os.environ, **_GIT_ENV}
+    )
+    assert "TEXT-NAME" in set(_HIT_LINE.findall(done.stdout)), done.stdout + done.stderr
+
+
 def _fired(root: Path, group: str = "all") -> set[str]:
     return set(_HIT_LINE.findall(_run(root, group).stdout))
 

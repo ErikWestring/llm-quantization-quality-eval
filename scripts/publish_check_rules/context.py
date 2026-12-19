@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -50,6 +51,19 @@ def _git_config(root: Path, key: str) -> str:
         return ""
 
 
+def _project_author(root: Path) -> str:
+    """The first pyproject.toml author: a CI runner has no user.name, and on a pull request the
+    checked-out commit belongs to whoever opened it."""
+    path = root / "pyproject.toml"
+    if not path.is_file():
+        return ""
+    match tomllib.loads(path.read_text(encoding="utf-8")).get("project"):
+        case {"authors": [{"name": str(name)}, *_]}:
+            return name
+        case _:
+            return ""
+
+
 def _head_author(root: Path) -> str:
     """The HEAD commit's author: a CI runner has no user.name, but the history it checks has one."""
     try:
@@ -80,10 +94,14 @@ class Context:
 
     @cached_property
     def identity(self) -> Identity:
-        name = _git_config(self.root, "user.name") or _head_author(self.root)
+        name = (
+            _git_config(self.root, "user.name")
+            or _project_author(self.root)
+            or _head_author(self.root)
+        )
         if not name:
             raise PublishCheckError(
-                "git config user.name is empty and HEAD has no author: cannot derive the name rules"
+                "no git user.name, pyproject author or HEAD author: cannot derive the name rules"
             )
         parts = tuple(p for p in re.split(r"\s+", name) if len(p) >= _MIN_NAME_PART_LEN)
         return Identity(name=name, parts=parts, login=_login(self.root))

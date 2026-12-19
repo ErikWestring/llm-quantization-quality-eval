@@ -15,6 +15,13 @@ QUALITY_DOC = "docs/quality.md"
 GENERATOR = "scripts/make_quality.py"
 DIGEST_PATTERN = re.compile(r"<!-- source-digest: ([0-9a-f]{64}) -->")
 _SOURCE_GLOBS = ("src/**/*.py", "tests/**/*.py", ".semgrep/*.yml", "pyproject.toml")
+_PINNED_VERSION = re.compile(rb'(?m)^(\s*"[A-Za-z0-9._\[\]-]+==)[^"\n]+(")')
+
+
+def _measured_bytes(path: Path) -> bytes:
+    """File bytes; pyproject.toml without pinned versions, so a version bump leaves it fresh."""
+    data = path.read_bytes()
+    return _PINNED_VERSION.sub(rb"\1\2", data) if path.name == "pyproject.toml" else data
 
 
 def source_digest(root: Path) -> str:
@@ -24,7 +31,7 @@ def source_digest(root: Path) -> str:
     for path in paths:
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(b"\0")
-        digest.update(path.read_bytes())
+        digest.update(_measured_bytes(path))
         digest.update(b"\0")
     return digest.hexdigest()
 

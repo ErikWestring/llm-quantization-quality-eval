@@ -9,6 +9,8 @@ updates:
       - dependency-name: torch
       - dependency-name: transformers
       - dependency-name: auto-round
+      # Held by the transformers pin; a newer release does not resolve against it.
+      - dependency-name: huggingface-hub
     groups:
       uv-minor-patch:
         update-types: [minor, patch]
