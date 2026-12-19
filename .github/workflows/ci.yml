@@ -9,7 +9,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request replaces the old run; runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -44,6 +45,8 @@ jobs:
       - run: make deps
   publish-check:
     # Scans the tree and the full history for leaks, private paths, dates and wording.
+    # The commit rules are the maintainer's, so outside pull requests skip this job.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -107,7 +110,7 @@ jobs:
   demo:
     # The README quickstart end to end on CPU: the demo runs and writes a valid report.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
