@@ -33,15 +33,15 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "ruff==0.17.6",
+    "ruff==0.17.8",
     "basedpyright==1.40.2",
     "scipy-stubs==1.18.1.1",
     "pytest==9.2.0",
-    "hypothesis==6.170.28",
-    "import-linter==2.17",
+    "hypothesis==6.177.1",
+    "import-linter==2.18",
     "griffe==2.4.1",
-    "pyyaml==6.0.4",
-    "types-pyyaml==6.0.12.20261122",
+    "pyyaml==6.0.5",
+    "types-pyyaml==6.0.12.20261217",
 ]
 # One extra per checkpoint format the shipped configs load; `recipes` is all of them.
 ct = [
@@ -68,7 +68,7 @@ Changelog = "https://github.com/ErikWestring/llm-quantization-quality-eval/blob/
 qeval = "llm_quantization_quality_eval.cli.main:app"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
@@ -256,5 +256,5 @@ markers = [
 [dependency-groups]
 dev = [
     "pytest-cov==7.1.0",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
 ]

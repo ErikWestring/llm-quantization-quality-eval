@@ -40,11 +40,11 @@ jobs:
           version: "0.12.9"
           enable-cache: true
       - run: uv sync --locked --extra dev
-      - run: uvx pre-commit run --all-files
+      - run: uvx pre-commit@4.7.0 run --all-files
       - name: Audit pinned dependencies
         run: |
           uv export --locked --no-hashes --no-emit-project > /tmp/requirements.txt
-          uvx pip-audit --strict --no-deps --disable-pip -r /tmp/requirements.txt
+          uvx pip-audit@2.10.1 --strict --no-deps --disable-pip -r /tmp/requirements.txt
       - run: make deps
   publish-check:
     # Scans the tree and the full history for leaks, private paths, dates and wording.
