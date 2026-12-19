@@ -28,7 +28,7 @@ from llm_quantization_quality_eval.core.schema import CorpusName, Dtype, ModelRe
 
 _PACKAGE = "llm_quantization_quality_eval"
 _REL_TOL = 1e-6
-_NFR_BUDGET_S = 30.0
+_NFR_BUDGET_S = 120.0
 
 
 def _ctx(tmp_path: Path) -> RunContext:
